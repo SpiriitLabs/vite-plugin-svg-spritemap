@@ -24,7 +24,10 @@ catalog:
   '@types/less': ^3.0.8
   '@types/node': ^24.13.3
   '@types/picomatch': ^4.0.3
+  '@types/react': 19.3.0
+  '@types/react-dom': ^19.3.0
   '@types/stylus': ^0.48.43
+  '@vitejs/plugin-react': ^5.2.0
   '@vitejs/plugin-vue': ^6.0.8
   '@vitest/coverage-v8': ^4.1.11
   '@xmldom/xmldom': ^0.9.12
@@ -40,6 +43,8 @@ catalog:
   playwright: ^1.62.1
   postcss: ^8.5.26
   pug: ^3.0.4
+  react: ^19.3.1
+  react-dom: ^19.3.1
   rollup: ^4.62.5
   sass: ^1.103.1
   stylus: ^0.64.0

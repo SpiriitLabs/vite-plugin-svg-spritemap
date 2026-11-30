@@ -1,0 +1,32 @@
+body {
+  background-color: #ddd;
+  margin: 10vw;
+  font-family: Avenir, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1 {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+h2 {
+  margin-top: 0;
+}
+
+.example {
+  margin-top: 4rem;
+}
+
+.example__svgs {
+  display: flex;
+  align-items: center;
+  margin: -0.5rem;
+}
+
+.icon {
+  width: 4rem;
+  height: 4rem;
+  margin: 0.5rem;
+}
