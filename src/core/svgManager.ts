@@ -44,6 +44,8 @@ export class SVGManager {
   private _warned = new Map<string, string>()
   private _variablesLangWarned = false
   private _routeUrl: string
+  /** The scan in flight, joined by any `updateAll()` called before it settles. */
+  private _updatingAll: Promise<void> | null = null
 
   constructor(iconsPattern: Glob, options: Options, config: ResolvedConfig, routeUrl: string) {
     this._parser = new DOMParser()
@@ -306,9 +308,20 @@ export class SVGManager {
 
   /**
    * Update all SVG files in the glob pattern
+   *
+   * Concurrent environment builds share this manager (#144), and a second scan
+   * starting over would empty the set the first is still loading, so a call made
+   * while one runs joins it rather than starting its own.
    * @param mode - The mode of operation, either 'create' or 'update' (default: 'create')
    */
-  async updateAll(mode: 'create' | 'update' = 'create'): Promise<void> {
+  updateAll(mode: 'create' | 'update' = 'create'): Promise<void> {
+    this._updatingAll ??= this._updateAll(mode).finally(() => {
+      this._updatingAll = null
+    })
+    return this._updatingAll
+  }
+
+  private async _updateAll(mode: 'create' | 'update'): Promise<void> {
     const iconsPath = await glob(this._iconsPattern, {
       cwd: this._config.root,
       absolute: true,
