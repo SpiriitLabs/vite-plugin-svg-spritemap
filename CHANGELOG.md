@@ -86,6 +86,11 @@ so early releases summarise the most user-facing changes rather than every commi
   build now keeps its own reference, takes `base` and `assetsDir` from its own
   environment rather than whichever resolved last, and joins a scan already
   running instead of starting over ([#144]).
+- The dev server sent no cache headers with the spritemap, so every icon mounted
+  again downloaded the whole sprite again and showed blank until it arrived. It
+  now sends an `ETag` with `Cache-Control: no-cache`: the browser paints the copy
+  it holds while it revalidates, and an unchanged sprite costs an empty `304`.
+  `HEAD` gets the same headers ([#141]).
 
 ## [7.2.0] - 2026-08-25
 
@@ -612,6 +617,7 @@ so early releases summarise the most user-facing changes rather than every commi
 [#135]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/135
 [#136]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/136
 [#138]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/138
+[#141]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/141
 [#143]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/143
 [#144]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/144
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
