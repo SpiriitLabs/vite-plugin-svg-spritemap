@@ -62,7 +62,9 @@ export class Types {
    * Ids of the icons whose file path matches the group glob(s).
    */
   private _matchIds(icons: IconEntry[], glob: Glob): string[] {
-    const patterns = (Array.isArray(glob) ? glob : [glob])
+    const patterns = (Array.isArray(glob)
+      ? glob
+      : [glob])
       .map(pattern => normalizePath(resolve(this._root, pattern)))
     const isMatch = picomatch(patterns, { dot: true })
 
@@ -77,11 +79,15 @@ export class Types {
    */
   private _declareType(name: string, ids: string[]): string {
     const isEmpty = ids.length === 0
-    const union = isEmpty ? 'never' : ids.map(id => `'${id}'`).join(' | ')
+    const union = isEmpty
+      ? 'never'
+      : ids.map(id => `'${id}'`).join(' | ')
     const lines = [`export type ${name} = ${union};`]
 
     if (this._options.prefix) {
-      const prefixed = isEmpty ? 'never' : `\`\${${PREFIX_TYPE}}\${${name}}\``
+      const prefixed = isEmpty
+        ? 'never'
+        : `\`\${${PREFIX_TYPE}}\${${name}}\``
       lines.push(`export type ${name}Prefixed = ${prefixed};`)
     }
 

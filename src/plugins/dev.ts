@@ -101,7 +101,12 @@ export default function DevPlugin(shared: Shared): Plugin {
     },
     load: {
       filter: {
-        id: [virtualModuleId, moduleIds.object, moduleIds.url, moduleIds.raw],
+        id: [
+          virtualModuleId,
+          moduleIds.object,
+          moduleIds.url,
+          moduleIds.raw,
+        ],
       },
       handler(id) {
         /* v8 ignore if -- @preserve */
@@ -231,7 +236,12 @@ export default function DevPlugin(shared: Shared): Plugin {
       const iconsChanged = iconsBefore.length !== iconsAfter.length
         || iconsBefore.some((id, index) => id !== iconsAfter[index])
 
-      const stale = [...(iconsChanged ? [moduleIds.object] : []), moduleIds.raw]
+      const stale = [
+        ...(iconsChanged
+          ? [moduleIds.object]
+          : []),
+        moduleIds.raw,
+      ]
         .map(id => this.environment.moduleGraph.getModuleById(id))
         .filter(module => typeof module !== 'undefined')
 

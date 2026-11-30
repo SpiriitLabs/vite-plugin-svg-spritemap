@@ -12,7 +12,9 @@ import VitePluginSvgSpritemap from '@spiriit/vite-plugin-svg-spritemap'
 
 export default {
   base: '/my-repo/',
-  plugins: [VitePluginSvgSpritemap('./src/icons/*.svg')]
+  plugins: [
+    VitePluginSvgSpritemap('./src/icons/*.svg')
+  ]
 }
 ```
 

@@ -191,7 +191,9 @@ packages/ui      → imports 'virtual:spritemap', configures nothing
 ```ts
 // apps/site/vite.config.ts
 export default {
-  plugins: [VitePluginSvgSpritemap('./src/icons/*.svg')]
+  plugins: [
+    VitePluginSvgSpritemap('./src/icons/*.svg')
+  ]
 }
 ```
 
@@ -229,8 +231,13 @@ A component library can import `virtual:spritemap` and let the application it is
 // the library's vite.config.ts
 export default {
   build: {
-    lib: { entry: './src/index.js', formats: ['es'] },
-    rollupOptions: { external: [/^virtual:spritemap/] },
+    lib: {
+      entry: './src/index.js',
+      formats: ['es']
+    },
+    rollupOptions: {
+      external: [/^virtual:spritemap/]
+    },
   },
 }
 ```

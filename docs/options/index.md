@@ -7,7 +7,9 @@ The first argument is a glob path (using [tinyglobby](https://github.com/Superch
 import VitePluginSvgSpritemap from '@spiriit/vite-plugin-svg-spritemap'
 
 export default {
-  plugins: [VitePluginSvgSpritemap('./src/icons/*.svg')]
+  plugins: [
+    VitePluginSvgSpritemap('./src/icons/*.svg')
+  ]
 }
 ```
 
@@ -20,7 +22,10 @@ The second argument is an object with several options. **See below for more deta
 import type { UserOptions, VariablesSpritemapMode } from '@spiriit/vite-plugin-svg-spritemap'
 
 const spritemap: VariablesSpritemapMode = 'resolve'
-export const icons: UserOptions = { prefix: 'icon-', variables: { spritemap } }
+export const icons: UserOptions = {
+  prefix: 'icon-',
+  variables: { spritemap }
+}
 ```
 
 Every shape the plugin hands back is exported too, which is what an extracted [`styles.callback`](/guide/customize-styles-output) or `idify` needs: `StylesCallback` and its parts (`StylesCallbackContext`, `SpritemapGenerator`), `Options`, `SvgMapObject`, `SvgDataUriMapObject`, `SvgVariables`, and the option types themselves (`OptionsStyles`, `OptionsVariables`, `StylesLang`, `StylesInclude`, …). Inline callbacks infer without any of them.

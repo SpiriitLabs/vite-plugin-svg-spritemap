@@ -10,7 +10,9 @@ import { getPath } from './helpers/path'
 
 // Hooks are declared as plain methods, but the type allows the object form
 function handlerOf(hook: unknown): (...args: never[]) => unknown {
-  return (typeof hook === 'function' ? hook : (hook as { handler: never }).handler) as never
+  return (typeof hook === 'function'
+    ? hook
+    : (hook as { handler: never }).handler) as never
 }
 
 const ROUTE = '/__spritemap'
@@ -32,17 +34,47 @@ afterAll(async () => {
 
 describe('parseVirtualSpritemapId', () => {
   it.each([
-    [VIRTUAL, { name: 'spritemap', kind: 'object' }],
-    [`${VIRTUAL}/flags`, { name: 'flags', kind: 'object' }],
-    [`${VIRTUAL}?url`, { name: 'spritemap', kind: 'url' }],
-    [`${VIRTUAL}?raw`, { name: 'spritemap', kind: 'raw' }],
-    [`${VIRTUAL}/flags?url`, { name: 'flags', kind: 'url' }],
-    [`${VIRTUAL}/flags?raw`, { name: 'flags', kind: 'raw' }],
-    [`${VIRTUAL}/flags?raw&t=1`, { name: 'flags', kind: 'raw' }],
+    [
+      VIRTUAL,
+      { name: 'spritemap', kind: 'object' },
+    ],
+    [
+      `${VIRTUAL}/flags`,
+      { name: 'flags', kind: 'object' },
+    ],
+    [
+      `${VIRTUAL}?url`,
+      { name: 'spritemap', kind: 'url' },
+    ],
+    [
+      `${VIRTUAL}?raw`,
+      { name: 'spritemap', kind: 'raw' },
+    ],
+    [
+      `${VIRTUAL}/flags?url`,
+      { name: 'flags', kind: 'url' },
+    ],
+    [
+      `${VIRTUAL}/flags?raw`,
+      { name: 'flags', kind: 'raw' },
+    ],
+    [
+      `${VIRTUAL}/flags?raw&t=1`,
+      { name: 'flags', kind: 'raw' },
+    ],
     // params Vite appends, in either order, must not change the verdict
-    [`${VIRTUAL}?url&t=123`, { name: 'spritemap', kind: 'url' }],
-    [`${VIRTUAL}?import&raw`, { name: 'spritemap', kind: 'raw' }],
-    [`${VIRTUAL}?t=123`, { name: 'spritemap', kind: 'object' }],
+    [
+      `${VIRTUAL}?url&t=123`,
+      { name: 'spritemap', kind: 'url' },
+    ],
+    [
+      `${VIRTUAL}?import&raw`,
+      { name: 'spritemap', kind: 'raw' },
+    ],
+    [
+      `${VIRTUAL}?t=123`,
+      { name: 'spritemap', kind: 'object' },
+    ],
   ])('parses %s', (id, expected) => {
     expect(parseVirtualSpritemapId(id)).toEqual(expected)
   })
@@ -63,7 +95,10 @@ describe('parseVirtualSpritemapId', () => {
 describe('duplicate route names', () => {
   it('warns, naming the option that separates them', () => {
     const warnings: string[] = []
-    const logger = { ...createLogger('silent'), warn: (message: string) => warnings.push(message) }
+    const logger = {
+      ...createLogger('silent'),
+      warn: (message: string) => warnings.push(message),
+    }
     const plugins = VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
       route: '/spritemap',
       styles: false,
@@ -76,7 +111,14 @@ describe('duplicate route names', () => {
       logger,
       command: 'serve',
       base: '/',
-      plugins: [{ api: { routeName: 'spritemap' } }, { api: { routeName: 'spritemap' } }],
+      plugins: [
+        {
+          api: { routeName: 'spritemap' },
+        },
+        {
+          api: { routeName: 'spritemap' },
+        },
+      ],
     } as unknown as ResolvedConfig as never)
 
     expect(warnings.join('\n')).toMatch(/share the route name "spritemap".*route\.name/s)
@@ -84,7 +126,10 @@ describe('duplicate route names', () => {
 
   it('stays quiet when every instance has its own name', () => {
     const warnings: string[] = []
-    const logger = { ...createLogger('silent'), warn: (message: string) => warnings.push(message) }
+    const logger = {
+      ...createLogger('silent'),
+      warn: (message: string) => warnings.push(message),
+    }
     const plugins = VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
       styles: false,
       types: false,
@@ -96,7 +141,14 @@ describe('duplicate route names', () => {
       logger,
       command: 'serve',
       base: '/',
-      plugins: [{ api: { routeName: 'spritemap' } }, { api: { routeName: '__flags' } }],
+      plugins: [
+        {
+          api: { routeName: 'spritemap' },
+        },
+        {
+          api: { routeName: '__flags' },
+        },
+      ],
     } as unknown as ResolvedConfig as never)
 
     expect(warnings.join('\n')).not.toMatch(/share the route name/)
@@ -110,7 +162,14 @@ describe('virtual:spritemap', () => {
     async function devPlugins({ route, base = '/', siblings, pattern, idify }: { route?: string, base?: string, siblings?: string[], pattern?: string, idify?: UserOptions['idify'] } = {}) {
       const plugins = VitePluginSvgSpritemap(
         pattern ?? getPath('./fixtures/basic/svg/*.svg'),
-        { svgo: false, oxvg: false, styles: false, types: false, ...(route && { route }), ...(idify && { idify }) },
+        {
+          svgo: false,
+          oxvg: false,
+          styles: false,
+          types: false,
+          ...(route && { route }),
+          ...(idify && { idify }),
+        },
       )
       const common = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:common')!
       const dev = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:dev')!
@@ -122,12 +181,18 @@ describe('virtual:spritemap', () => {
         command: 'serve',
         base,
         // What `collectRouteNames` reads: each instance publishes its route name
-        ...(siblings && { plugins: siblings.map(routeName => ({ api: { routeName } })) }),
+        ...(siblings && {
+          plugins: siblings.map(routeName => ({
+            api: { routeName },
+          })),
+        }),
       } as unknown as ResolvedConfig
 
       await handlerOf(common.configResolved).call(undefined as never, config as never)
       handlerOf(dev.configResolved).call(undefined as never, config as never)
-      await handlerOf(dev.buildStart).call({ addWatchFile: () => {} } as never)
+      await handlerOf(dev.buildStart).call({
+        addWatchFile: () => {},
+      } as never)
 
       return dev
     }
@@ -202,7 +267,10 @@ describe('virtual:spritemap', () => {
     // The suffix is `route.name`, which defaults to the url minus its leading
     // slash: `/__flags` gives `virtual:spritemap/__flags`
     it('claims only its own suffix, leaving a sibling\'s to that sibling', async () => {
-      const dev = await devPlugins({ route: '/__flags', siblings: ['__flags', 'spritemap'] })
+      const dev = await devPlugins({
+        route: '/__flags',
+        siblings: ['__flags', 'spritemap'],
+      })
       expect(handlerOf(dev.resolveId).call(errorContext as never, `${VIRTUAL}/__flags` as never))
         .toBe(createRouteModuleId('/__flags', 'object'))
       // both queries ride along with the named form
@@ -218,7 +286,10 @@ describe('virtual:spritemap', () => {
     // Adding an instance must not change what an existing import means, so the
     // verdict comes from the names alone, never from how many there are
     it('lists every configured instance when an id names none', async () => {
-      const dev = await devPlugins({ route: '/__flags', siblings: ['__flags', 'spritemap'] })
+      const dev = await devPlugins({
+        route: '/__flags',
+        siblings: ['__flags', 'spritemap'],
+      })
       expect(() => handlerOf(dev.resolveId).call(errorContext as never, `${VIRTUAL}/typo` as never))
         .toThrow(/"virtual:spritemap\/__flags", "virtual:spritemap\/spritemap"/)
     })
@@ -252,9 +323,18 @@ describe('virtual:spritemap', () => {
     function hotUpdateContext(root: string) {
       const invalidated: string[] = []
       const modules = new Map([
-        [OBJECT_ID, { id: OBJECT_ID }],
-        [RAW_ID, { id: RAW_ID }],
-        [MODULE_ID, { id: MODULE_ID }],
+        [
+          OBJECT_ID,
+          { id: OBJECT_ID },
+        ],
+        [
+          RAW_ID,
+          { id: RAW_ID },
+        ],
+        [
+          MODULE_ID,
+          { id: MODULE_ID },
+        ],
       ])
 
       return {
@@ -262,7 +342,9 @@ describe('virtual:spritemap', () => {
         context: {
           environment: {
             config: { root },
-            hot: { send: () => {} },
+            hot: {
+              send: () => {},
+            },
             moduleGraph: {
               getModuleById: (id: string) => modules.get(id) ?? null,
               invalidateModule: (module: { id: string }) => invalidated.push(module.id),
@@ -340,10 +422,12 @@ describe('virtual:spritemap', () => {
         root: getPath('./fixtures/basic'),
         optimizeDeps: { noDiscovery: true },
         server: { port: 5305 },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+          }),
+        ],
       })
       await server.listen()
       const resolved = await server.environments.client.pluginContainer.resolveId(VIRTUAL)
@@ -376,10 +460,12 @@ describe('virtual:spritemap', () => {
             preserveEntrySignatures: 'strict',
           },
         },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+          }),
+        ],
       }) as RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
@@ -403,10 +489,12 @@ describe('virtual:spritemap', () => {
             preserveEntrySignatures: 'strict',
           },
         },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+          }),
+        ],
       }) as RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
@@ -427,10 +515,12 @@ describe('virtual:spritemap', () => {
             preserveEntrySignatures: 'strict',
           },
         },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+          }),
+        ],
       }) as RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
@@ -453,10 +543,12 @@ describe('virtual:spritemap', () => {
             preserveEntrySignatures: 'strict',
           },
         },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+          }),
+        ],
       }) as RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
@@ -491,7 +583,9 @@ describe('virtual:spritemap', () => {
       }) as RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
-      const code = chunk.type === 'chunk' ? chunk.code : ''
+      const code = chunk.type === 'chunk'
+        ? chunk.code
+        : ''
       const assets = result.output.filter(file => file.type === 'asset')
       const flags = assets.find(asset => String(asset.source).includes('sprite-CH'))!
       const icons = assets.find(asset => String(asset.source).includes('sprite-vite'))!
@@ -545,7 +639,9 @@ describe('virtual:spritemap', () => {
         root: getPath('./fixtures/basic'),
         build: {
           write: false,
-          rollupOptions: { input: getPath('./fixtures/basic/import-virtual-unknown.js') },
+          rollupOptions: {
+            input: getPath('./fixtures/basic/import-virtual-unknown.js'),
+          },
         },
         plugins: [
           VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), { styles: false, types: false }),
@@ -574,11 +670,13 @@ describe('virtual:spritemap', () => {
             preserveEntrySignatures: 'strict',
           },
         },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-          output: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+            output: false,
+          }),
+        ],
       }) as RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
@@ -598,13 +696,17 @@ describe('virtual:spritemap', () => {
         root: getPath('./fixtures/basic'),
         build: {
           write: false,
-          rollupOptions: { input: getPath('./fixtures/basic/import-virtual.js') },
+          rollupOptions: {
+            input: getPath('./fixtures/basic/import-virtual.js'),
+          },
         },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-          output: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+            output: false,
+          }),
+        ],
       })
 
       await expect(build2).rejects.toThrow(/`output` option is false/)

@@ -43,7 +43,10 @@ describe('output generation', () => {
     if (Object.hasOwn(outputConfigs, key)) {
       it.concurrent(key, async () => {
         const output = outputConfigs[key]
-        const result = await buildVite({ name: `output_${key}`, options: { output } })
+        const result = await buildVite({
+          name: `output_${key}`,
+          options: { output },
+        })
         const asset = 'output' in result
           ? result.output.find(
               asset =>
@@ -51,7 +54,9 @@ describe('output generation', () => {
             )
           : undefined
 
-        expect(asset)[output === false ? 'toBeUndefined' : 'toBeDefined']()
+        expect(asset)[output === false
+          ? 'toBeUndefined'
+          : 'toBeDefined']()
 
         if (asset && 'source' in asset) {
           const source = asset.source.toString()
@@ -137,7 +142,9 @@ describe('output manifest generation', () => {
     if (Object.hasOwn(outputManifestConfigs, key)) {
       it.concurrent(key, async () => {
         const output = outputManifestConfigs[key]
-        const manifestKey = (typeof output === 'object' ? output.name : null) || 'spritemap.svg'
+        const manifestKey = (typeof output === 'object'
+          ? output.name
+          : null) || 'spritemap.svg'
         const result = await buildVite({
           name: `output_manifest_${key}`,
           options: {

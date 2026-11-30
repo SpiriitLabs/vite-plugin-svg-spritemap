@@ -3,7 +3,9 @@ import { createOptions } from '../src/helpers/options'
 
 describe('createOptions route', () => {
   it('derives the name from an object url without leading slash', () => {
-    const { options, logs } = createOptions({ route: { url: '__icons' } })
+    const { options, logs } = createOptions({
+      route: { url: '__icons' },
+    })
 
     expect(options.route.name).toBe('__icons')
     expect(options.route.url).toBe('/__icons')
@@ -22,7 +24,9 @@ describe('createOptions route', () => {
   })
 
   it('keeps an explicit name when refusing a root route', () => {
-    const { options } = createOptions({ route: { url: '/', name: 'icons' } })
+    const { options } = createOptions({
+      route: { url: '/', name: 'icons' },
+    })
 
     expect(options.route.url).toBe('/__spritemap')
     expect(options.route.name).toBe('icons')
@@ -52,7 +56,9 @@ describe('createOptions styles lang', () => {
     ['out.CSS', 'css'],
   ])('reads %s as %s', (filename, lang) => {
     const fromString = createOptions({ styles: filename })
-    const fromObject = createOptions({ styles: { filename } })
+    const fromObject = createOptions({
+      styles: { filename },
+    })
 
     for (const { options, logs } of [fromString, fromObject]) {
       expect(typeof options.styles === 'object' && options.styles.lang).toBe(lang)
@@ -90,7 +96,12 @@ describe('createOptions styles include', () => {
   // on its own the mixin generates a stylesheet whose first call is an undefined
   // variable, in all three languages
   it('adds the declarations the mixin cannot do without', () => {
-    const { options, logs } = createOptions({ styles: { filename: 'out.scss', include: ['mixin'] } })
+    const { options, logs } = createOptions({
+      styles: {
+        filename: 'out.scss',
+        include: ['mixin'],
+      },
+    })
 
     expect(typeof options.styles === 'object' && options.styles.include).toEqual(['mixin', 'data'])
     expect(logs.warn).toContainEqual(expect.stringContaining('"mixin" needs "data"'))
@@ -99,11 +110,19 @@ describe('createOptions styles include', () => {
   it.each([
     [true],
     [false],
-    [['mixin', 'data']],
-    [['data']],
-    [['bg', 'mask']],
+    [
+      ['mixin', 'data'],
+    ],
+    [
+      ['data'],
+    ],
+    [
+      ['bg', 'mask'],
+    ],
   ] as const)('leaves %s alone', (include) => {
-    const { options, logs } = createOptions({ styles: { filename: 'out.scss', include } })
+    const { options, logs } = createOptions({
+      styles: { filename: 'out.scss', include },
+    })
 
     expect(typeof options.styles === 'object' && options.styles.include).toEqual(include)
     expect(logs.warn.filter(warning => warning.includes('include'))).toEqual([])
@@ -112,7 +131,12 @@ describe('createOptions styles include', () => {
   // the pre-7.2 name of the declarations block, from before an icon could declare
   // a variable of its own
   it('renames the deprecated "variables" entry', () => {
-    const { options, logs } = createOptions({ styles: { filename: 'out.scss', include: ['variables', 'mixin'] } })
+    const { options, logs } = createOptions({
+      styles: {
+        filename: 'out.scss',
+        include: ['variables', 'mixin'],
+      },
+    })
 
     expect(typeof options.styles === 'object' && options.styles.include).toEqual(['data', 'mixin'])
     expect(logs.warn).toContainEqual(expect.stringContaining('"variables" is now "data"'))
@@ -120,7 +144,12 @@ describe('createOptions styles include', () => {
   })
 
   it('renames a "variables" entry sitting next to a "data" one only once', () => {
-    const { options } = createOptions({ styles: { filename: 'out.scss', include: ['data', 'variables'] } })
+    const { options } = createOptions({
+      styles: {
+        filename: 'out.scss',
+        include: ['data', 'variables'],
+      },
+    })
 
     expect(typeof options.styles === 'object' && options.styles.include).toEqual(['data'])
   })
@@ -141,7 +170,9 @@ describe('createOptions variables', () => {
   })
 
   it.each(['preserve', 'resolve'] as const)('passes %s through', (spritemap) => {
-    expect(createOptions({ variables: { spritemap } }).options.variables).toEqual({ spritemap })
+    expect(createOptions({
+      variables: { spritemap },
+    }).options.variables).toEqual({ spritemap })
   })
 
   it('warns and falls back on an unknown spritemap mode', () => {
@@ -166,32 +197,52 @@ describe('createOptions variables', () => {
     expect(logs.warn).toContainEqual(expect.stringContaining('Invalid variables value'))
   })
 
-  it.each([undefined, true, false, { spritemap: 'resolve' }] as const)('stays quiet on %s', (variables) => {
+  it.each([
+    undefined,
+    true,
+    false,
+    { spritemap: 'resolve' },
+  ] as const)('stays quiet on %s', (variables) => {
     const { logs } = createOptions({ variables })
     expect(logs.warn.filter(warning => warning.includes('Invalid variables value'))).toEqual([])
   })
 
   it('defaults the variables map name', () => {
-    for (const styles of ['out.scss', { filename: 'out.scss' }]) {
+    for (const styles of [
+      'out.scss',
+      { filename: 'out.scss' },
+    ]) {
       const { options } = createOptions({ styles })
       expect(typeof options.styles === 'object' && options.styles.names.variables).toBe('sprites-variables')
     }
   })
 
   it('takes a custom variables map name', () => {
-    const { options } = createOptions({ styles: { filename: 'out.scss', names: { variables: 'themes' } } })
+    const { options } = createOptions({
+      styles: {
+        filename: 'out.scss',
+        names: { variables: 'themes' },
+      },
+    })
     expect(typeof options.styles === 'object' && options.styles.names.variables).toBe('themes')
   })
 
   // two names collapse into one declaration and the second silently wins, which
   // compiles to nothing rather than failing
   it('warns when two styles names collide', () => {
-    const { logs } = createOptions({ styles: { filename: 'out.scss', names: { sprites: 'x', variables: 'x' } } })
+    const { logs } = createOptions({
+      styles: {
+        filename: 'out.scss',
+        names: { sprites: 'x', variables: 'x' },
+      },
+    })
     expect(logs.warn).toContainEqual(expect.stringContaining('Duplicate styles name "x"'))
   })
 
   it('stays quiet when every styles name is distinct', () => {
-    const { logs } = createOptions({ styles: { filename: 'out.scss' } })
+    const { logs } = createOptions({
+      styles: { filename: 'out.scss' },
+    })
     expect(logs.warn.filter(warning => warning.includes('Duplicate styles name'))).toEqual([])
   })
 })

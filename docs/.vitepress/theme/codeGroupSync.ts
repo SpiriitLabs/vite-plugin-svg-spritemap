@@ -16,7 +16,9 @@ function keyOf(labels: string[]) {
 function read(): Preferences {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
-    return stored && typeof stored === 'object' ? stored : {}
+    return stored && typeof stored === 'object'
+      ? stored
+      : {}
   }
   catch {
     return {}
@@ -70,7 +72,10 @@ export function useCodeGroupSync() {
     if (!chosen)
       return
 
-    const preferences = { ...read(), [keyOf(labels)]: chosen }
+    const preferences = {
+      ...read(),
+      [keyOf(labels)]: chosen,
+    }
     write(preferences)
     apply(preferences)
   })

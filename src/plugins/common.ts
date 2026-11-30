@@ -23,8 +23,13 @@ export default function CommonPlugin(shared: Shared, iconsPattern: Glob, logsOpt
       // Every instance reaches the same verdict, so warn from the one that owns
       // a duplicated name rather than once per instance
       const duplicates = duplicateRouteNames(collectRouteNames(_config.plugins, shared.options.route.name))
-      if (duplicates.includes(shared.options.route.name))
-        log({ level: 'warn', message: duplicateRouteNameWarning(duplicates), logger: config.logger })
+      if (duplicates.includes(shared.options.route.name)) {
+        log({
+          level: 'warn',
+          message: duplicateRouteNameWarning(duplicates),
+          logger: config.logger,
+        })
+      }
 
       // Raw, base-agnostic route. Stays identical in dev and build so the
       // generated style/type artifacts are deterministic.
@@ -40,9 +45,13 @@ export default function CommonPlugin(shared: Shared, iconsPattern: Glob, logsOpt
         if (base && base !== '/') {
           // guards only: Vite bases end with '/', route urls start with '/'
           /* v8 ignore next -- @preserve */
-          const normalizedBase = base.endsWith('/') ? base.slice(0, -1) : base
+          const normalizedBase = base.endsWith('/')
+            ? base.slice(0, -1)
+            : base
           /* v8 ignore next -- @preserve */
-          const normalizedUrl = shared.routeUrl.startsWith('/') ? shared.routeUrl : `/${shared.routeUrl}`
+          const normalizedUrl = shared.routeUrl.startsWith('/')
+            ? shared.routeUrl
+            : `/${shared.routeUrl}`
           shared.routeUrlBase = `${normalizedBase}${normalizedUrl}`
         }
       }

@@ -43,7 +43,9 @@ Add all your SVGs icons in one folder (like below `/src/icons` folder for exampl
 import VitePluginSvgSpritemap from '@spiriit/vite-plugin-svg-spritemap'
 
 export default {
-  plugins: [VitePluginSvgSpritemap('./src/icons/*.svg')]
+  plugins: [
+    VitePluginSvgSpritemap('./src/icons/*.svg')
+  ]
 }
 ```
 

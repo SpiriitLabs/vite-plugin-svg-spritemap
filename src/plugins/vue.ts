@@ -49,16 +49,24 @@ export default function VuePlugin(shared: Shared): Plugin {
           log({ level: 'warn', message: `You need to enable the output.view and the output.use option to load ${id} as component with the ?view query.`, logger: config.logger })
         }
         else if (query === 'view') {
-          const width = svg.width ? `width="${Math.ceil(svg.width)}"` : ''
-          const height = svg.height ? `height="${Math.ceil(svg.height)}"` : ''
+          const width = svg.width
+            ? `width="${Math.ceil(svg.width)}"`
+            : ''
+          const height = svg.height
+            ? `height="${Math.ceil(svg.height)}"`
+            : ''
           source = `<img src="${routeUrl}#${options.prefix + svg.id}-view" ${[width, height].filter(item => item.length > 0).join(' ')}/>`
         }
         else {
           const reference = `${routeUrl}#${options.prefix + svg.id}`
           const hrefAttribute = options.output.hrefAttribute
           const attributes = [
-            hrefAttribute !== 'xlink:href' ? `href="${reference}"` : '',
-            hrefAttribute !== 'href' ? `xlink:href="${reference}"` : '',
+            hrefAttribute !== 'xlink:href'
+              ? `href="${reference}"`
+              : '',
+            hrefAttribute !== 'href'
+              ? `xlink:href="${reference}"`
+              : '',
           ].filter(Boolean).join(' ')
           source = `<svg><slot/><use ${attributes}></use></svg>`
         }

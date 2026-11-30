@@ -12,7 +12,12 @@ const ROUTE = '/__spritemap'
 const buildOpts = { dot: true, numbered: false } as const
 
 describe('createRouteRegExp', () => {
-  const siblingRoutes = [`${ROUTE}-docs`, `${ROUTE}-flags`, `${ROUTE}x`, `${ROUTE}_alt`]
+  const siblingRoutes = [
+    `${ROUTE}-docs`,
+    `${ROUTE}-flags`,
+    `${ROUTE}x`,
+    `${ROUTE}_alt`,
+  ]
 
   it('is global, so replace() rewrites every occurrence', () => {
     expect(createRouteRegExp(ROUTE).global).toBe(true)
@@ -153,7 +158,12 @@ describe('createRouteImportRegExp', () => {
 })
 
 describe('createRouteModuleRegExp', () => {
-  const moduleIds = [ROUTE, `.${ROUTE}`, `${ROUTE}__a1b2c3`, `${ROUTE}__1a2b3c4d`]
+  const moduleIds = [
+    ROUTE,
+    `.${ROUTE}`,
+    `${ROUTE}__a1b2c3`,
+    `${ROUTE}__1a2b3c4d`,
+  ]
   const lookalikeIds = [
     `${ROUTE}-docs`,
     `${ROUTE}x`,
@@ -240,12 +250,14 @@ describe('rollup external wiring', () => {
       name: 'route_regexp_external',
       options: { route: '/fla', output: true },
       viteConfig: {
-        plugins: [{
-          name: 'read-config',
-          configResolved(config) {
-            external = config.build.rollupOptions.external
+        plugins: [
+          {
+            name: 'read-config',
+            configResolved(config) {
+              external = config.build.rollupOptions.external
+            },
           },
-        }],
+        ],
       },
     })
 

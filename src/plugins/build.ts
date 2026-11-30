@@ -174,7 +174,9 @@ export default function BuildPlugin(shared: Shared): Plugin {
           // A relative base keeps the leading dot, as a route reference does
           () => {
             const emitted = emittedUrl(this)
-            return isRelativeBase() ? `.${emitted}` : emitted
+            return isRelativeBase()
+              ? `.${emitted}`
+              : emitted
           },
         ))
       },

@@ -28,7 +28,14 @@ describe('oxvg getOptions', () => {
   })
 
   it('returns custom config when object', async () => {
-    const config = { prefixIds: { delim: '-', prefixClassNames: true, prefixIds: true, prefix: { type: 'Prefix' as const, prefix: 'prefix' } } }
+    const config = {
+      prefixIds: {
+        delim: '-',
+        prefixClassNames: true,
+        prefixIds: true,
+        prefix: { type: 'Prefix' as const, prefix: 'prefix' },
+      },
+    }
     expect(await getOptions(config, 'sprite-')).toEqual(config)
   })
 
@@ -233,7 +240,9 @@ describe('oxvg variables', () => {
       return
 
     const asset = result.output.find(chunk => chunk.fileName.endsWith('.svg'))
-    const source = asset && 'source' in asset ? String(asset.source) : ''
+    const source = asset && 'source' in asset
+      ? String(asset.source)
+      : ''
 
     expect(source).toContain('stroke="var(--color, #fff)"')
     expect(source).toContain('stroke-width="var(--weight, 2)"')
@@ -252,7 +261,9 @@ describe('oxvg variables', () => {
       return
 
     const asset = result.output.find(chunk => chunk.fileName.endsWith('.svg'))
-    const source = asset && 'source' in asset ? String(asset.source) : ''
+    const source = asset && 'source' in asset
+      ? String(asset.source)
+      : ''
 
     expect(source).toContain('var(--color')
     // still optimized: minifyStyles dropped the space after the comma

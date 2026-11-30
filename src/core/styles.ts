@@ -52,7 +52,9 @@ export class Styles {
           ? resolveVariableTokens(svg.variables.sourceTemplate, svg.variables.defaults)
           : svg.source
 
-        uris = { svgDataUri: Styles.encodeInnerUrlReferences(svgToMiniDataURI(source)) }
+        uris = {
+          svgDataUri: Styles.encodeInnerUrlReferences(svgToMiniDataURI(source)),
+        }
         dataUriCache.set(svg, uris)
       }
 
@@ -126,7 +128,9 @@ export class Styles {
    * existence, so `_generate_less()` keeps writing every sprite.
    */
   private createVariablesMap(generator: (svg: ThemableSprite, isLast: boolean) => string): string {
-    const themable = [...this._svgs.values()].filter(
+    const themable = [
+      ...this._svgs.values(),
+    ].filter(
       (svg): svg is ThemableSprite => typeof svg.variableDefaults !== 'undefined',
     )
     return themable
@@ -223,7 +227,9 @@ export class Styles {
         sprite += `\n\t\turi-template: "${svg.svgDataUriTemplate}",`
       sprite += `\n\t\twidth: ${this.formatSize(svg.width)},`
       sprite += `\n\t\theight: ${this.formatSize(svg.height)}`
-      sprite += `\n\t${!isLast ? '),' : ')'}`
+      sprite += `\n\t${!isLast
+        ? '),'
+        : ')'}`
       return sprite
     })
     insert += ');\n'
@@ -255,7 +261,9 @@ export class Styles {
         sprite += `\n\t\turi-template: "${svg.svgDataUriTemplate}",`
       sprite += `\n\t\twidth: ${this.formatSize(svg.width)},`
       sprite += `\n\t\theight: ${this.formatSize(svg.height)}`
-      sprite += `\n\t${!isLast ? '},' : '}'}`
+      sprite += `\n\t${!isLast
+        ? '},'
+        : '}'}`
       return sprite
     })
     insert += '}\n'

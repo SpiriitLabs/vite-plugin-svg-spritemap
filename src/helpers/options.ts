@@ -71,7 +71,11 @@ export function createOptions(options: UserOptions = {}): { options: Options, lo
     if (typeof userInclude !== 'undefined') {
       include = Array.isArray(userInclude)
         // the set drops the duplicate a `['variables', 'data']` pair renames into
-        ? [...new Set(userInclude.map((entry): StylesInclude => (entry === 'variables' ? 'data' : entry)))]
+        ? [
+            ...new Set(userInclude.map((entry): StylesInclude => (entry === 'variables'
+              ? 'data'
+              : entry))),
+          ]
         : userInclude
 
       if (Array.isArray(userInclude) && userInclude.includes('variables'))
@@ -145,11 +149,15 @@ export function createOptions(options: UserOptions = {}): { options: Options, lo
   }
   if (typeof options.route === 'string') {
     route.url = options.route
-    route.name = route.url.startsWith('/') ? options.route.slice(1) : options.route
+    route.name = route.url.startsWith('/')
+      ? options.route.slice(1)
+      : options.route
   }
   else if (typeof options.route === 'object' && options.route.url) {
     route.url = options.route.url
-    route.name = options.route.name || (route.url.startsWith('/') ? options.route.url.slice(1) : options.route.url)
+    route.name = options.route.name || (route.url.startsWith('/')
+      ? options.route.url.slice(1)
+      : options.route.url)
   }
 
   if (!route.url.startsWith('/')) {
@@ -197,7 +205,11 @@ export function createOptions(options: UserOptions = {}): { options: Options, lo
     if (typeof spritemap !== 'undefined' && spritemap !== 'preserve' && spritemap !== 'resolve')
       logs.warn.push(`Invalid variables.spritemap value "${spritemap}", fallback to "preserve".`)
 
-    variables = { spritemap: spritemap === 'resolve' ? 'resolve' : 'preserve' }
+    variables = {
+      spritemap: spritemap === 'resolve'
+        ? 'resolve'
+        : 'preserve',
+    }
   }
   else if (typeof options.variables !== 'undefined' && options.variables !== true) {
     // `variables: 'resolve'` is the slip worth catching: that string belongs to

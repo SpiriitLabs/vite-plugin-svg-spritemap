@@ -71,7 +71,9 @@ describe('route options', { sequential: true }, () => {
     if (Object.hasOwn(routeConfigs, key)) {
       it(key, async () => {
         port += index
-        const routeValue = typeof route.value === 'string' ? route.value : route.value?.url
+        const routeValue = typeof route.value === 'string'
+          ? route.value
+          : route.value?.url
         const shouldMockConsoleWarn = routeValue && !routeValue.startsWith('/')
 
         const page = await browser.newPage()
@@ -147,15 +149,25 @@ describe('route with custom base', { sequential: true }, () => {
     const filename = getPath('./fixtures/basic/styles/_base_consistency.scss')
     const readRoute = async () =>
       (await fs.readFile(filename, 'utf8')).match(/\$route: '([^']*)'/)?.[1]
-    const stylesOption = { styles: { filename, lang: 'scss' as const, include: ['mixin' as const] } }
+    const stylesOption = {
+      styles: {
+        filename,
+        lang: 'scss' as const,
+        include: ['mixin' as const],
+      },
+    }
 
     await build({
       configFile: false,
       logLevel: 'silent',
       root: getPath('./fixtures/basic'),
       base,
-      build: { outDir: getPath('./fixtures/basic/dist/_base_consistency') },
-      plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), stylesOption)],
+      build: {
+        outDir: getPath('./fixtures/basic/dist/_base_consistency'),
+      },
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), stylesOption),
+      ],
     })
     const buildRoute = await readRoute()
 
@@ -167,7 +179,9 @@ describe('route with custom base', { sequential: true }, () => {
       base,
       optimizeDeps: { noDiscovery: true },
       server: { port },
-      plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), stylesOption)],
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), stylesOption),
+      ],
     })
     await server.listen()
     const devRoute = await readRoute()
@@ -192,10 +206,17 @@ describe('route with custom base', { sequential: true }, () => {
       logLevel: 'silent',
       root: getPath('./fixtures/basic'),
       base: '/example/',
-      build: { write: false, outDir: getPath('./fixtures/basic/dist/_base_build') },
-      plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'))],
+      build: {
+        write: false,
+        outDir: getPath('./fixtures/basic/dist/_base_build'),
+      },
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
+      ],
     })
-    const outputs = (Array.isArray(result) ? result : [result]) as Array<{ output: any[] }>
+    const outputs = (Array.isArray(result)
+      ? result
+      : [result]) as Array<{ output: any[] }>
     const html = outputs
       .flatMap(o => o.output)
       .find(file => file.fileName.endsWith('.html'))
@@ -220,11 +241,17 @@ describe('route with custom base', { sequential: true }, () => {
       build: {
         write: false,
         outDir: getPath('./fixtures/basic/dist/_relative_abs'),
-        rollupOptions: { input: getPath('./fixtures/basic/relative.html') },
+        rollupOptions: {
+          input: getPath('./fixtures/basic/relative.html'),
+        },
       },
-      plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'))],
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
+      ],
     })
-    const outputs = (Array.isArray(result) ? result : [result]) as Array<{ output: any[] }>
+    const outputs = (Array.isArray(result)
+      ? result
+      : [result]) as Array<{ output: any[] }>
     const html = outputs.flatMap(o => o.output).find(file => file.fileName.endsWith('.html'))
     const source = String(html.source)
 
@@ -245,11 +272,17 @@ describe('route with custom base', { sequential: true }, () => {
       build: {
         write: false,
         outDir: getPath('./fixtures/basic/dist/_relative_rel'),
-        rollupOptions: { input: getPath('./fixtures/basic/relative.html') },
+        rollupOptions: {
+          input: getPath('./fixtures/basic/relative.html'),
+        },
       },
-      plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'))],
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
+      ],
     })
-    const outputs = (Array.isArray(result) ? result : [result]) as Array<{ output: any[] }>
+    const outputs = (Array.isArray(result)
+      ? result
+      : [result]) as Array<{ output: any[] }>
     const html = outputs.flatMap(o => o.output).find(file => file.fileName.endsWith('.html'))
     const source = String(html.source)
 
@@ -270,11 +303,17 @@ describe('route with custom base', { sequential: true }, () => {
       build: {
         write: false,
         outDir: getPath('./fixtures/basic/dist/_absolute_rel'),
-        rollupOptions: { input: getPath('./fixtures/basic/index.html') },
+        rollupOptions: {
+          input: getPath('./fixtures/basic/index.html'),
+        },
       },
-      plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'))],
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
+      ],
     })
-    const outputs = (Array.isArray(result) ? result : [result]) as Array<{ output: any[] }>
+    const outputs = (Array.isArray(result)
+      ? result
+      : [result]) as Array<{ output: any[] }>
     const html = outputs.flatMap(o => o.output).find(file => file.fileName.endsWith('.html'))
     const source = String(html.source)
 
@@ -295,7 +334,9 @@ describe('route with custom base', { sequential: true }, () => {
       base,
       optimizeDeps: { noDiscovery: true },
       server: { port },
-      plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'))],
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
+      ],
     })
     await server.listen()
     const result = await server.transformRequest('/use-spritemap.js')
@@ -318,7 +359,9 @@ describe('route with custom base', { sequential: true }, () => {
       base,
       optimizeDeps: { noDiscovery: true },
       server: { port },
-      plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'))],
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
+      ],
     })
     await server.listen()
     const result = await server.transformRequest('/use-spritemap-relative.js')
@@ -342,7 +385,9 @@ describe('route with custom base', { sequential: true }, () => {
       base,
       optimizeDeps: { noDiscovery: true },
       server: { port },
-      plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'))],
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
+      ],
     })
     await server.listen()
     await page.goto(server.resolvedUrls!.local[0])

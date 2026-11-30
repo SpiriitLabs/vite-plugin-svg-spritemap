@@ -26,13 +26,19 @@ async function createVueServer(port: number, options: UserOptions | undefined = 
     server: {
       port,
       watch: {
-        ignored: [getPath('./fixtures/vue/dist')],
+        ignored: [
+          getPath('./fixtures/vue/dist'),
+        ],
       },
     },
     plugins: [
       // A nested array is a normal shape (presets, conditional plugin lists),
       // and `vite:vue` must still be found inside one.
-      nestVuePlugin ? [vue()] : vue(),
+      nestVuePlugin
+        ? [
+            vue(),
+          ]
+        : vue(),
       VitePluginSvgSpritemap(getPath('./fixtures/vue/svg/*.svg'), options),
     ],
   })
@@ -151,7 +157,15 @@ describe('vue plugin unit', () => {
   const iconPath = getPath('./fixtures/vue/svg/spiriit.svg')
 
   function svgObject(overrides: Partial<SvgMapObject> = {}): SvgMapObject {
-    return { id: 'spiriit', filePath: iconPath, width: 24, height: 24, viewBox: [0, 0, 24, 24], source: '<svg/>', ...overrides }
+    return {
+      id: 'spiriit',
+      filePath: iconPath,
+      width: 24,
+      height: 24,
+      viewBox: [0, 0, 24, 24],
+      source: '<svg/>',
+      ...overrides,
+    }
   }
 
   function createPlugin(input: { svgs?: Map<string, SvgMapObject>, command?: 'serve' | 'build' } = {}) {
@@ -159,9 +173,17 @@ describe('vue plugin unit', () => {
     const svgManager = input.svgs
       ? { svgs: input.svgs, hash: 'testhash' } as unknown as SVGManager
       : null
-    const shared: Shared = { options, svgManager, routeUrl: '/__spritemap', routeUrlBase: '/__spritemap' }
+    const shared: Shared = {
+      options,
+      svgManager,
+      routeUrl: '/__spritemap',
+      routeUrlBase: '/__spritemap',
+    }
     const plugin = VuePlugin(shared) as any
-    plugin.configResolved({ command: input.command ?? 'serve', logger: createLogger('silent') } as ResolvedConfig)
+    plugin.configResolved({
+      command: input.command ?? 'serve',
+      logger: createLogger('silent'),
+    } as ResolvedConfig)
     return plugin
   }
 
@@ -176,19 +198,36 @@ describe('vue plugin unit', () => {
   })
 
   it('ignores files the manager does not know', async () => {
-    const plugin = createPlugin({ svgs: new Map() })
+    const plugin = createPlugin({
+      svgs: new Map(),
+    })
     await expect(plugin.load.handler(`${iconPath}?use`)).resolves.toBeUndefined()
   })
 
   it('bakes the raw route without the dev hash in build', async () => {
-    const plugin = createPlugin({ svgs: new Map([[iconPath, svgObject()]]), command: 'build' })
+    const plugin = createPlugin({
+      svgs: new Map([
+        [
+          iconPath,
+          svgObject(),
+        ],
+      ]),
+      command: 'build',
+    })
     const code = await plugin.load.handler(`${iconPath}?use`)
     expect(code).toContain('/__spritemap#sprite-spiriit')
     expect(code).not.toContain('testhash')
   })
 
   it('omits the size attributes on ?view when the svg reports none', async () => {
-    const plugin = createPlugin({ svgs: new Map([[iconPath, svgObject({ width: 0, height: 0 })]]) })
+    const plugin = createPlugin({
+      svgs: new Map([
+        [
+          iconPath,
+          svgObject({ width: 0, height: 0 }),
+        ],
+      ]),
+    })
     const code = await plugin.load.handler(`${iconPath}?view`)
     expect(code).toContain('/__spritemap__testhash#sprite-spiriit-view')
     expect(code).not.toContain('width')

@@ -28,7 +28,10 @@ describe('public types', () => {
     const options: UserOptions = {
       prefix: 'icon-',
       variables: { spritemap: 'resolve' },
-      types: { filename: 'src/spritemap.d.ts', groups: { Ui: './icons/ui/*.svg' } },
+      types: {
+        filename: 'src/spritemap.d.ts',
+        groups: { Ui: './icons/ui/*.svg' },
+      },
       styles: {
         filename: 'src/spritemap.scss',
         include: ['data', 'mixin'],
@@ -48,7 +51,10 @@ describe('public types', () => {
     const idify = (name: string, svg: Omit<SvgMapObject, 'id'>): string =>
       `${name}-${svg.viewBox.join('-')}${svg.variables ? '-themed' : ''}`
 
-    const options: UserOptions = { styles: { filename: 'a.scss', callback }, idify }
+    const options: UserOptions = {
+      styles: { filename: 'a.scss', callback },
+      idify,
+    }
 
     expect(typeof options.idify).toBe('function')
   })

@@ -96,7 +96,9 @@ export function withoutVariablesJobs<Config>(svg: string, config: Config): Confi
     mitigatedConfigs.set(config as object, mitigated)
   }
 
-  return (hasStyleVariable(svg) ? mitigated.style : mitigated.plain) as Config
+  return (hasStyleVariable(svg)
+    ? mitigated.style
+    : mitigated.plain) as Config
 }
 
 /**

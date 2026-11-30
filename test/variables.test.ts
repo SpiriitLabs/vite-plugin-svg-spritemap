@@ -24,13 +24,18 @@ function generate(name: string, lang: 'scss' | 'styl' | 'less' | 'css', options:
   return buildVite({
     name: `variables_${name}_${lang}`,
     path,
-    options: { styles: { filename, lang }, ...options },
+    options: {
+      styles: { filename, lang },
+      ...options,
+    },
   }).then(() => fs.readFile(filename, 'utf8'))
 }
 
 /** Read to the closing quote: a `var()` left in the uri contributes a `)`. */
 function urls(css: string): string[] {
-  return [...css.matchAll(/url\((?:"([^"]*)"|([^)]*))\)/g)].map(match => match[1] ?? match[2])
+  return [
+    ...css.matchAll(/url\((?:"([^"]*)"|([^)]*))\)/g),
+  ].map(match => match[1] ?? match[2])
 }
 
 /** Indented lines of a rule body, so a leaked one cannot go unnoticed. */
@@ -87,7 +92,9 @@ describe('variables parsing', () => {
 
   it('extracts name, default and token', () => {
     const result = extractSvgVariables('<svg><path fill="var(--color, #fff)"/></svg>')
-    expect(result?.defaults).toEqual(new Map([['color', '#fff']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['color', '#fff'],
+    ]))
     expect(result?.template).toBe('<svg><path fill="___color___"/></svg>')
     expect(resolve(result!)).toBe('<svg><path fill="#fff"/></svg>')
     expect(result?.warnings).toEqual([])
@@ -105,7 +112,10 @@ describe('variables parsing', () => {
 
   it('substitutes several vars inside one attribute value', () => {
     const result = extractSvgVariables('<svg stroke-dasharray="var(--a,2) var(--b,4)"/>')
-    expect(result?.defaults).toEqual(new Map([['a', '2'], ['b', '4']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['a', '2'],
+      ['b', '4'],
+    ]))
     expect(result?.template).toBe('<svg stroke-dasharray="___a___ ___b___"/>')
     expect(resolve(result!)).toBe('<svg stroke-dasharray="2 4"/>')
   })
@@ -115,7 +125,9 @@ describe('variables parsing', () => {
     expect(result?.defaults.get('c')).toBe('#fff')
     // the winning default is what both occurrences resolve to
     expect(resolve(result!)).toBe('<svg><a fill="#fff"/><b fill="#fff"/></svg>')
-    expect(result?.warnings).toEqual([expect.stringContaining('Conflicting defaults for `--c`')])
+    expect(result?.warnings).toEqual([
+      expect.stringContaining('Conflicting defaults for `--c`'),
+    ])
   })
 
   it('prefers a non-empty default over an empty one without warning', () => {
@@ -125,29 +137,42 @@ describe('variables parsing', () => {
   })
 
   // `--12` is the one css allows that an object would list first, undoing the sort
-  it.each(['var(--1color, #fff)', 'var(--12, #fff)', 'var(--, #fff)', 'var(--a b, #fff)'])('rejects the invalid name in %s', (value) => {
+  it.each([
+    'var(--1color, #fff)',
+    'var(--12, #fff)',
+    'var(--, #fff)',
+    'var(--a b, #fff)',
+  ])('rejects the invalid name in %s', (value) => {
     const result = extractSvgVariables(`<svg fill="${value}"/>`)
     expect(result?.defaults.size).toBe(0)
     expect(result?.template).toBe(`<svg fill="${value}"/>`)
-    expect(result?.warnings).toEqual([expect.stringContaining('Invalid variable name')])
+    expect(result?.warnings).toEqual([
+      expect.stringContaining('Invalid variable name'),
+    ])
   })
 
   it('abandons an unbalanced var()', () => {
     const result = extractSvgVariables('<svg fill="var(--c, #fff"/>')
     expect(result?.defaults.size).toBe(0)
-    expect(result?.warnings).toEqual([expect.stringContaining('Unbalanced')])
+    expect(result?.warnings).toEqual([
+      expect.stringContaining('Unbalanced'),
+    ])
   })
 
   it('keeps a nested var() as the default and warns', () => {
     const result = extractSvgVariables('<svg fill="var(--a, var(--b, 2))"/>')
     expect(result?.defaults.get('a')).toBe('var(--b, 2)')
     expect(result?.template).toBe('<svg fill="___a___"/>')
-    expect(result?.warnings).toEqual([expect.stringContaining('nested `var()`')])
+    expect(result?.warnings).toEqual([
+      expect.stringContaining('nested `var()`'),
+    ])
   })
 
   it('warns on an external url() default', () => {
     const result = extractSvgVariables('<svg fill="var(--a, url(paint.svg))"/>')
-    expect(result?.warnings).toEqual([expect.stringContaining('external `url()`')])
+    expect(result?.warnings).toEqual([
+      expect.stringContaining('external `url()`'),
+    ])
   })
 
   // it resolves against the icon's own document, which the data uri carries along
@@ -163,14 +188,19 @@ describe('variables parsing', () => {
   // (`transform-origin`, `mix-blend-mode`) have no usable attribute form
   it('extracts a style attribute like any other', () => {
     const result = extractSvgVariables('<svg style="mix-blend-mode:var(--blend, normal)"/>')
-    expect(result?.defaults).toEqual(new Map([['blend', 'normal']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['blend', 'normal'],
+    ]))
     expect(result?.template).toBe('<svg style="mix-blend-mode:___blend___"/>')
     expect(result?.warnings).toEqual([])
   })
 
   it('extracts several declarations of one style attribute', () => {
     const result = extractSvgVariables('<svg style="fill:var(--color, #fff);stroke-width:var(--weight, 2)"/>')
-    expect(result?.defaults).toEqual(new Map([['color', '#fff'], ['weight', '2']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['color', '#fff'],
+      ['weight', '2'],
+    ]))
     expect(result?.template).toBe('<svg style="fill:___color___;stroke-width:___weight___"/>')
   })
 
@@ -178,7 +208,9 @@ describe('variables parsing', () => {
   // `@media` rule survives, and a `<style>` element is the only way to write one
   it('extracts a var() from a style element', () => {
     const result = extractSvgVariables('<svg><style>.a:hover{fill:var(--hover, #f00)}</style><path class="a"/></svg>')
-    expect(result?.defaults).toEqual(new Map([['hover', '#f00']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['hover', '#f00'],
+    ]))
     expect(result?.template).toBe('<svg><style>.a:hover{fill:___hover___}</style><path class="a"/></svg>')
     expect(result?.warnings).toEqual([])
   })
@@ -186,14 +218,19 @@ describe('variables parsing', () => {
   it('extracts from a style element and an attribute in source order', () => {
     const result = extractSvgVariables('<svg><style>.a{stroke:var(--edge, blue)}</style><path fill="var(--color, #fff)"/></svg>')
     expect(result?.template).toBe('<svg><style>.a{stroke:___edge___}</style><path fill="___color___"/></svg>')
-    expect(result?.defaults).toEqual(new Map([['edge', 'blue'], ['color', '#fff']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['edge', 'blue'],
+      ['color', '#fff'],
+    ]))
   })
 
   // an editor may write every element out with its namespace prefix, and it is the
   // same element: leaving it out both misses the variable and aborts OXVG
   it('extracts a var() from a namespaced style element', () => {
     const result = extractSvgVariables('<svg:svg><svg:style>.a{fill:var(--hover, #f00)}</svg:style></svg:svg>')
-    expect(result?.defaults).toEqual(new Map([['hover', '#f00']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['hover', '#f00'],
+    ]))
     expect(result?.template).toBe('<svg:svg><svg:style>.a{fill:___hover___}</svg:style></svg:svg>')
   })
 
@@ -204,14 +241,18 @@ describe('variables parsing', () => {
 
   it('names the style element in a warning', () => {
     const result = extractSvgVariables('<svg><style>.a{fill:var(--1bad, red)}</style></svg>')
-    expect(result?.warnings).toEqual([expect.stringContaining('in `<style>`')])
+    expect(result?.warnings).toEqual([
+      expect.stringContaining('in `<style>`'),
+    ])
   })
 
   // it is css there, not an attribute of the document
   it('ignores an attribute selector inside a style element', () => {
     const source = '<svg><style>[data-x="var(--c, red)"]{fill:blue}</style></svg>'
     const result = extractSvgVariables(source)
-    expect(result?.defaults).toEqual(new Map([['c', 'red']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['c', 'red'],
+    ]))
     expect(result?.template).toBe('<svg><style>[data-x="___c___"]{fill:blue}</style></svg>')
   })
 
@@ -221,13 +262,17 @@ describe('variables parsing', () => {
 
   it('skips the var namespace declaration', () => {
     const result = extractSvgVariables('<svg xmlns:var="var(--x, 1)" fill="var(--c, red)"/>')
-    expect(result?.defaults).toEqual(new Map([['c', 'red']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['c', 'red'],
+    ]))
     expect(result?.warnings).toEqual([])
   })
 
   it('matches the call case-insensitively, as css matches a function name', () => {
     const result = extractSvgVariables('<svg><path fill="VAR(--color, #fff)"/></svg>')
-    expect(result?.defaults).toEqual(new Map([['color', '#fff']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['color', '#fff'],
+    ]))
     expect(result?.template).toBe('<svg><path fill="___color___"/></svg>')
   })
 
@@ -238,13 +283,17 @@ describe('variables parsing', () => {
   it('ignores a commented out attribute', () => {
     const source = '<svg><!-- <path fill="var(--ghost, red)"/> --><path fill="var(--c, blue)"/></svg>'
     const result = extractSvgVariables(source)
-    expect(result?.defaults).toEqual(new Map([['c', 'blue']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['c', 'blue'],
+    ]))
     expect(result?.template).toBe('<svg><!-- <path fill="var(--ghost, red)"/> --><path fill="___c___"/></svg>')
   })
 
   it('closes the call past a quoted delimiter escaped with a backslash', () => {
     const result = extractSvgVariables('<svg><path fill=\'var(--a, "x\\")y")\'/></svg>')
-    expect(result?.defaults).toEqual(new Map([['a', '"x\\")y"']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['a', '"x\\")y"'],
+    ]))
     expect(result?.template).toBe('<svg><path fill=\'___a___\'/></svg>')
   })
 
@@ -252,18 +301,25 @@ describe('variables parsing', () => {
   it('ignores an attribute written inside a text node', () => {
     const source = '<svg><desc>fill="var(--ghost, red)"</desc><path fill="var(--c, blue)"/></svg>'
     const result = extractSvgVariables(source)
-    expect(result?.defaults).toEqual(new Map([['c', 'blue']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['c', 'blue'],
+    ]))
     expect(result?.template).toBe('<svg><desc>fill="var(--ghost, red)"</desc><path fill="___c___"/></svg>')
   })
 
   it('keeps scanning past an attribute value holding a closing bracket', () => {
     const result = extractSvgVariables('<svg><path data-x="a>b" fill="var(--c, red)"/></svg>')
-    expect(result?.defaults).toEqual(new Map([['c', 'red']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['c', 'red'],
+    ]))
     expect(result?.template).toBe('<svg><path data-x="a>b" fill="___c___"/></svg>')
   })
 
   it('resolves two tokens that sit next to each other', () => {
-    const defaults = sortVariableDefaults(new Map([['a', '1'], ['b', '2']]))
+    const defaults = sortVariableDefaults(new Map([
+      ['a', '1'],
+      ['b', '2'],
+    ]))
     expect(resolveVariableTokens('___a______b___', defaults)).toBe('12')
   })
 
@@ -275,13 +331,17 @@ describe('variables parsing', () => {
   it('ignores an attribute written inside a cdata section', () => {
     const source = '<svg><![CDATA[fill="var(--ghost, red)"]]><path fill="var(--c, blue)"/></svg>'
     const result = extractSvgVariables(source)
-    expect(result?.defaults).toEqual(new Map([['c', 'blue']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['c', 'blue'],
+    ]))
     expect(result?.template).toBe('<svg><![CDATA[fill="var(--ghost, red)"]]><path fill="___c___"/></svg>')
   })
 
   it('still reads the attributes of a tag that is never closed', () => {
     const result = extractSvgVariables('<svg fill="var(--c, red)"')
-    expect(result?.defaults).toEqual(new Map([['c', 'red']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['c', 'red'],
+    ]))
     expect(result?.template).toBe('<svg fill="___c___"')
   })
 
@@ -289,7 +349,9 @@ describe('variables parsing', () => {
   // but the walk still has to end rather than read past the source
   it('reads a style element that is never closed to the end of the source', () => {
     const result = extractSvgVariables('<svg><style>.a{fill:var(--c, red)}')
-    expect(result?.defaults).toEqual(new Map([['c', 'red']]))
+    expect(result?.defaults).toEqual(new Map([
+      ['c', 'red'],
+    ]))
     expect(result?.template).toBe('<svg><style>.a{fill:___c___}')
   })
 
@@ -301,7 +363,11 @@ describe('variables parsing', () => {
   })
 
   it('orders defaults longest name first so tokens cannot shadow one another', () => {
-    const defaults = new Map([['a', '1'], ['a-b', '2'], ['b', '3']])
+    const defaults = new Map([
+      ['a', '1'],
+      ['a-b', '2'],
+      ['b', '3'],
+    ])
     expect(Object.keys(sortVariableDefaults(defaults))).toEqual(['a-b', 'a', 'b'])
   })
 
@@ -359,7 +425,9 @@ describe('variables generation', () => {
       await buildVite({
         name: `variables_${name}`,
         path: VARIABLES_GLOB,
-        options: { styles: { filename, lang: 'scss', include } },
+        options: {
+          styles: { filename, lang: 'scss', include },
+        },
       })
       return fs.readFile(filename, 'utf8')
     }
@@ -387,8 +455,19 @@ describe('variables generation', () => {
     const on = getPath('./fixtures/basic/styles/spritemap_invariant_on.scss')
     const off = getPath('./fixtures/basic/styles/spritemap_invariant_off.scss')
 
-    await buildVite({ name: 'variables_invariant_on', options: { styles: { filename: on, lang: 'scss' } } })
-    await buildVite({ name: 'variables_invariant_off', options: { styles: { filename: off, lang: 'scss' }, variables: false } })
+    await buildVite({
+      name: 'variables_invariant_on',
+      options: {
+        styles: { filename: on, lang: 'scss' },
+      },
+    })
+    await buildVite({
+      name: 'variables_invariant_off',
+      options: {
+        styles: { filename: off, lang: 'scss' },
+        variables: false,
+      },
+    })
 
     const withFeature = await fs.readFile(on, 'utf8')
     const withoutFeature = await fs.readFile(off, 'utf8')
@@ -443,7 +522,11 @@ describe('variables spritemap output', () => {
     const output = await buildVite({
       name: 'variables_spritemap_normalize',
       path: QUOTING_GLOB,
-      options: { variables: { spritemap: 'resolve' }, svgo: false, oxvg: false },
+      options: {
+        variables: { spritemap: 'resolve' },
+        svgo: false,
+        oxvg: false,
+      },
     }) as { output: Array<{ fileName: string, source?: string }> }
 
     const spritemap = String(output.output.find(chunk => chunk.fileName.endsWith('.svg'))?.source)
@@ -456,7 +539,9 @@ describe('variables spritemap output', () => {
     const output = await buildVite({
       name: `variables_spritemap_${spritemap}`,
       path: VARIABLES_GLOB,
-      options: { variables: { spritemap } },
+      options: {
+        variables: { spritemap },
+      },
     }) as { output: Array<{ fileName: string, source?: string }> }
 
     const asset = output.output.find(chunk => chunk.fileName.endsWith('.svg'))
@@ -510,7 +595,9 @@ describe('variables substitution', () => {
     await buildVite({
       name: 'variables_style_element',
       path: './fixtures/basic/variables-style/hover-element.svg',
-      options: { styles: { filename, lang: 'scss' } },
+      options: {
+        styles: { filename, lang: 'scss' },
+      },
     })
 
     const { css } = sass.compileString(`${await fs.readFile(filename, 'utf8')}
@@ -530,7 +617,9 @@ describe('variables substitution', () => {
     await buildVite({
       name: 'variables_style_attr',
       path: './fixtures/basic/variables-style/style-attr.svg',
-      options: { styles: { filename, lang: 'scss' } },
+      options: {
+        styles: { filename, lang: 'scss' },
+      },
     })
 
     const { css } = sass.compileString(`${await fs.readFile(filename, 'utf8')}
@@ -648,7 +737,9 @@ describe('variables substitution', () => {
     expect(decoded).toContain('&lt;')
 
     const errors: string[] = []
-    new DOMParser({ onError: message => errors.push(String(message)) }).parseFromString(decoded, 'image/svg+xml')
+    new DOMParser({
+      onError: message => errors.push(String(message)),
+    }).parseFromString(decoded, 'image/svg+xml')
     expect(errors).toEqual([])
   })
 
@@ -660,12 +751,18 @@ describe('variables substitution', () => {
     const warnings: string[] = []
     const { css } = sass.compileString(
       `${generated}\n.a { @include sprite('themable', $variables: ('color': red)); }`,
-      { logger: { warn: message => warnings.push(message) } },
+      {
+        logger: {
+          warn: message => warnings.push(message),
+        },
+      },
     )
 
     // nothing was extracted, so the authored `var()` survives verbatim
     expect(decodeUri(urls(css)[0])).toContain('fill=\'var(--color, white)\'')
-    expect(warnings).toEqual([expect.stringContaining('does not declare any variable')])
+    expect(warnings).toEqual([
+      expect.stringContaining('does not declare any variable'),
+    ])
   })
 
   it('applies the mode and size arguments alongside variables', async () => {
@@ -683,11 +780,17 @@ describe('variables substitution', () => {
     const warnings: string[] = []
     const { css } = sass.compileString(
       `${generated}\n.a { @include sprite('themable', $type: 'fragment', $variables: ('color': red)); }`,
-      { logger: { warn: message => warnings.push(message) } },
+      {
+        logger: {
+          warn: message => warnings.push(message),
+        },
+      },
     )
 
     expect(css).toContain('#sprite-themable-view')
-    expect(warnings).toEqual([expect.stringContaining('cannot be applied to the "fragment" type')])
+    expect(warnings).toEqual([
+      expect.stringContaining('cannot be applied to the "fragment" type'),
+    ])
   })
 
   it.each([
@@ -700,9 +803,15 @@ describe('variables substitution', () => {
   ])('warns on %s', async (_name, call, expected) => {
     const generated = await generate('warn', 'scss')
     const warnings: string[] = []
-    sass.compileString(`${generated}\n${call}`, { logger: { warn: message => warnings.push(message) } })
+    sass.compileString(`${generated}\n${call}`, {
+      logger: {
+        warn: message => warnings.push(message),
+      },
+    })
 
-    expect(warnings).toEqual([expect.stringContaining(expected)])
+    expect(warnings).toEqual([
+      expect.stringContaining(expected),
+    ])
   })
 
   // a function token is an identifier immediately followed by `(`, so a name that
@@ -713,7 +822,11 @@ describe('variables substitution', () => {
     const warnings: string[] = []
     sass.compileString(
       `${await generate('guard', 'scss')}\n.a { @include sprite('themable', $variables: ('color': '${value}')); }`,
-      { logger: { warn: warning => warnings.push(warning) } },
+      {
+        logger: {
+          warn: warning => warnings.push(warning),
+        },
+      },
     )
     expect(warnings.join('\n')).not.toContain(message)
 
@@ -812,7 +925,9 @@ describe('variables substitution (less)', () => {
     expect(decoded).toContain('&lt;')
 
     const errors: string[] = []
-    new DOMParser({ onError: message => errors.push(String(message)) }).parseFromString(decoded, 'image/svg+xml')
+    new DOMParser({
+      onError: message => errors.push(String(message)),
+    }).parseFromString(decoded, 'image/svg+xml')
     expect(errors).toEqual([])
   })
 
@@ -852,14 +967,18 @@ describe('variables substitution (less)', () => {
 describe('variables cross-language equivalence', () => {
   /** Property names only: the uri differs per engine and is compared elsewhere. */
   function properties(css: string): string[] {
-    return [...css.matchAll(/^\s+([\w-]+):/gm)].map(match => match[1])
+    return [
+      ...css.matchAll(/^\s+([\w-]+):/gm),
+    ].map(match => match[1])
   }
 
   // `@{mode}` keeps the quotes of a quoted value and emits `'mask':`, and Less reads
   // `box` and `'box'` as two values where sass and stylus compare them equal: either
   // slip drops a declaration silently, and the docs quote both arguments everywhere
   it.each(['quoted', 'bare'] as const)('emits the same properties for a %s mode and size', async (form) => {
-    const q = form === 'quoted' ? '\'' : ''
+    const q = form === 'quoted'
+      ? '\''
+      : ''
 
     const scssCss = sass.compileString(`${await generate(`mode_${form}`, 'scss')}
 .a { @include sprite('themable', $include-size: ${q}box${q}, $mode: ${q}mask${q}, $variables: ('color': red)); }`).css
@@ -880,7 +999,9 @@ describe('variables cross-language equivalence', () => {
 
   // the same slip on `$type` emitted nothing at all in Less, not even a partial
   it.each(['quoted', 'bare'] as const)('renders the %s fragment type in every lang', async (form) => {
-    const q = form === 'quoted' ? '\'' : ''
+    const q = form === 'quoted'
+      ? '\''
+      : ''
 
     const scssCss = sass.compileString(`${await generate(`type_${form}`, 'scss')}
 .a { @include sprite('themable', $type: ${q}fragment${q}); }`).css
@@ -1007,7 +1128,10 @@ describe('variables cross-language equivalence', () => {
       expect(themed).toContain('fill=\'#f00\'')
       // an entity and the character itself parse to the same document, the doubled
       // `\\` the escaping used to emit does not
-      for (const text of [styleText(themed), styleText(untouched)]) {
+      for (const text of [
+        styleText(themed),
+        styleText(untouched),
+      ]) {
         expect(text).toContain('\\2014')
         expect(text).not.toContain('\\\\')
       }

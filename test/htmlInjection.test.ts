@@ -8,7 +8,9 @@ const CLIENT = 'vite-plugin-svg-spritemap/client'
 
 // Hooks are declared as plain methods, but the type allows the object form
 function handlerOf(hook: unknown): (...args: never[]) => never {
-  return (typeof hook === 'function' ? hook : (hook as { handler: never }).handler) as never
+  return (typeof hook === 'function'
+    ? hook
+    : (hook as { handler: never }).handler) as never
 }
 
 async function transformIndexHtml(html: string): Promise<string> {
@@ -28,7 +30,9 @@ async function transformIndexHtml(html: string): Promise<string> {
   } as unknown as ResolvedConfig
 
   handlerOf(common.configResolved).call(undefined as never, config as never)
-  await handlerOf(dev.buildStart).call({ addWatchFile: () => {} } as never)
+  await handlerOf(dev.buildStart).call({
+    addWatchFile: () => {},
+  } as never)
 
   return handlerOf(dev.transformIndexHtml).call({} as never, html as never)
 }
