@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createIdFilterRegExp,
   createRouteFilterRegExp,
   createRouteImportRegExp,
   createRouteModuleRegExp,
   createRouteRegExp,
 } from '../src/helpers/routeRegExp'
+import VitePluginSvgSpritemap from '../src/index'
 import { buildVite } from './helpers/build'
 
 const ROUTE = '/__spritemap'
@@ -267,5 +269,32 @@ describe('rollup external wiring', () => {
     expect(re.test('/fla#sprite-vite')).toBe(true)
     expect(re.test('svelte/internal/flags/async')).toBe(false)
     expect(re.test('/flags')).toBe(false)
+  })
+})
+
+describe('createIdFilterRegExp', () => {
+  it('matches the id alone, its characters taken literally', () => {
+    const filter = createIdFilterRegExp('/@vite-plugin-svg-spritemap/url/__spritemap.v2')
+    expect(filter.test('/@vite-plugin-svg-spritemap/url/__spritemap.v2')).toBe(true)
+    expect(filter.test('/@vite-plugin-svg-spritemap/url/__spritemapxv2')).toBe(false)
+    expect(filter.test('/@vite-plugin-svg-spritemap/url/__spritemap.v2?url')).toBe(false)
+    expect(filter.test('C:/@vite-plugin-svg-spritemap/url/__spritemap.v2')).toBe(false)
+  })
+
+  // A bare string is a path glob to Rolldown, which never matches a virtual id
+  // on Windows: the build failed there with UNLOADABLE_DEPENDENCY
+  it('leaves no hook filtering ids on a bare string', () => {
+    const ids = VitePluginSvgSpritemap('./icons/*.svg').flatMap(plugin =>
+      (['resolveId', 'load', 'transform'] as const).flatMap((hook) => {
+        const value = plugin[hook]
+        const filter = typeof value === 'object' && value !== null && 'filter' in value
+          ? value.filter
+          : undefined
+        return [filter?.id].flat().filter(id => typeof id !== 'undefined')
+      }))
+
+    expect(ids.length).toBeGreaterThan(0)
+    for (const id of ids)
+      expect(id).toBeInstanceOf(RegExp)
   })
 })

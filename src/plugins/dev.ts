@@ -6,7 +6,7 @@ import picomatch from 'picomatch'
 import { generateHMR } from '@/core/hmr'
 import { iconIds } from '@/helpers/icons'
 import { collectRouteNames, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
-import { createRouteFilterRegExp, createRouteModuleRegExp, createRouteRegExp } from '@/helpers/routeRegExp'
+import { createIdFilterRegExp, createRouteFilterRegExp, createRouteModuleRegExp, createRouteRegExp } from '@/helpers/routeRegExp'
 import { parseSvgQuery } from '@/helpers/svgQuery'
 
 const filterSVG = /\.svg$/
@@ -84,7 +84,11 @@ export default function DevPlugin(shared: Shared): Plugin {
       // `routeUrlBase` is only known at `configResolved`, after this filter is
       // built: gate loosely here, match exactly in the handler
       filter: {
-        id: [virtualModuleId, virtualSpritemapFilter, routeFilter],
+        id: [
+          createIdFilterRegExp(virtualModuleId),
+          virtualSpritemapFilter,
+          routeFilter,
+        ],
       },
       handler(id) {
         if (id === virtualModuleId)
@@ -114,7 +118,7 @@ export default function DevPlugin(shared: Shared): Plugin {
           moduleIds.object,
           moduleIds.url,
           moduleIds.raw,
-        ],
+        ].map(createIdFilterRegExp),
       },
       handler(id) {
         /* v8 ignore if -- @preserve */
