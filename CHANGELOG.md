@@ -118,12 +118,6 @@ so early releases summarise the most user-facing changes rather than every commi
   build: references pointed at `https:/cdn.example.com/app/assets/…`, and a
   protocol-relative `//cdn.example.com/app/` became root-relative. The emitted
   path is now joined to the base as a URL, as Vite joins its own assets.
-- Adding or removing an icon in dev left the server-rendered side with the old
-  `virtual:spritemap` `icons` list and `?raw` markup. Vite runs the update once
-  per environment, and once the client had applied it to the shared icon set,
-  the ssr environment saw nothing left to do. Every environment now regenerates
-  its modules from the one update, and an edited icon is processed once instead
-  of once per environment.
 
 ## [7.2.0] - 2026-08-25
 
