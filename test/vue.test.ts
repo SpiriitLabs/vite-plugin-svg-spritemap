@@ -141,15 +141,11 @@ describe('vue components', { timeout: 60000 }, () => {
     await server.close()
     await browser.close()
 
-    const calls = spy.mock.calls
-    const files = ['spiriit', 'vite']
-    for (let index = 0; index < calls.length; index++) {
-      const call = calls[index]
-      const id = files[index]
-      expect(call).toStrictEqual([
-        logMessage(`You need to enable the output.view and the output.use option to load ${getPath('./fixtures/vue/svg/')}/${id}.svg?view as component with the ?view query.`),
-      ])
-    }
+    // both imports are transformed concurrently, so the warnings arrive in either order
+    const calls = spy.mock.calls.map(call => call.join(' ')).sort()
+    expect(calls).toStrictEqual(['spiriit', 'vite'].map(id =>
+      logMessage(`You need to enable the output.view and the output.use option to load ${getPath('./fixtures/vue/svg/')}/${id}.svg?view as component with the ?view query.`),
+    ))
   })
 })
 
