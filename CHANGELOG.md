@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries prior to this file were reconstructed from git tags and commit history,
 so early releases summarise the most user-facing changes rather than every commit.
 
-## [7.3.0] - Unreleased
+## [7.3.0] - 2026-11-30
 
 ### Added
 
@@ -548,7 +548,7 @@ so early releases summarise the most user-facing changes rather than every commi
   matched by a glob, with optional SVGO optimization, stylesheet generation, and
   HMR in dev.
 
-[7.3.0]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.2.0...HEAD
+[7.3.0]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.2.0...v7.3.0
 [7.2.0]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.1.1...v7.2.0
 [7.1.1]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.1.0...v7.1.1
 [7.1.0]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.0.1...v7.1.0
