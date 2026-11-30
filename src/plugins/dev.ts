@@ -44,6 +44,14 @@ export default function DevPlugin(shared: Shared): Plugin {
   }
 
   /**
+   * Whether an `If-None-Match` header names `etag`, weak or strong, or is `*`
+   */
+  function matchesEtag(header: string | undefined, etag: string): boolean {
+    return typeof header === 'string'
+      && header.split(',').some(tag => ['*', etag, `W/${etag}`].includes(tag.trim()))
+  }
+
+  /**
    * Vite strips `config.base` before resolving an import, but a consumer that
    * resolves ids itself (vite-node, which Nuxt renders through) does not (#138)
    */
@@ -141,18 +149,33 @@ export default function DevPlugin(shared: Shared): Plugin {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         // req.url is always set on server requests
-        /* v8 ignore next 2 -- @preserve */
-        if (req.method !== 'GET' || !isSpritemapRequest(req.url || ''))
+        /* v8 ignore next -- @preserve */
+        const isRoute = isSpritemapRequest(req.url || '')
+        if ((req.method !== 'GET' && req.method !== 'HEAD') || !isRoute)
           return next()
 
         /* v8 ignore if -- @preserve */
         if (!shared.svgManager)
           return next()
 
+        // Every hash answers with the current spritemap, so a response is only
+        // ever reused after asking. The browser paints its copy meanwhile, and an
+        // unchanged sprite costs an empty 304 instead of the whole file (#141)
+        const etag = `"${shared.svgManager.hash}"`
+        res.setHeader('ETag', etag)
+        res.setHeader('Cache-Control', 'no-cache')
+        res.setHeader('Access-Control-Allow-Origin', '*')
+
+        if (matchesEtag(req.headers['if-none-match'], etag)) {
+          res.statusCode = 304
+          res.end()
+          return
+        }
+
         res.statusCode = 200
         res.setHeader('Content-Type', 'image/svg+xml')
-        res.setHeader('Access-Control-Allow-Origin', '*')
-        res.write(shared.svgManager.spritemap, 'utf-8')
+        if (req.method === 'GET')
+          res.write(shared.svgManager.spritemap, 'utf-8')
         res.end()
       })
     },
