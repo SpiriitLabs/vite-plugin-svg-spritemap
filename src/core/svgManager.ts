@@ -176,8 +176,8 @@ export class SVGManager {
    */
   private _releaseId(id: string, filePath: string): void {
     const owners = this._ids.get(id)
-    /* v8 ignore next 3 -- @preserve */
     // callers only release an id they just read off a tracked file
+    /* v8 ignore next 2 -- @preserve */
     if (!owners)
       return
 

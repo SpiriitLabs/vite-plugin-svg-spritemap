@@ -14,7 +14,7 @@ const oxvgConfigs: Record<string, UserOptions['oxvg']> = {
       delim: '-',
       prefixClassNames: true,
       prefixIds: true,
-      prefix: { type: 'Prefix', field0: 'prefix' },
+      prefix: { type: 'Prefix', prefix: 'prefix' },
     },
   },
   // custom: {
@@ -28,7 +28,7 @@ describe('oxvg getOptions', () => {
   })
 
   it('returns custom config when object', async () => {
-    const config = { prefixIds: { delim: '-', prefixClassNames: true, prefixIds: true, prefix: { type: 'Prefix' as const, field0: 'prefix' } } }
+    const config = { prefixIds: { delim: '-', prefixClassNames: true, prefixIds: true, prefix: { type: 'Prefix' as const, prefix: 'prefix' } } }
     expect(await getOptions(config, 'sprite-')).toEqual(config)
   })
 

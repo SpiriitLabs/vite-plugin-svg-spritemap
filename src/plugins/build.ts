@@ -1,5 +1,4 @@
-import type { ExternalOption, PluginContext } from 'rollup'
-import type { Plugin, ResolvedConfig } from 'vite'
+import type { Plugin, ResolvedConfig, Rollup } from 'vite'
 import type { Shared } from '@/types'
 import { posix as path } from 'node:path'
 import { getFileName } from '@helpers/filename'
@@ -25,7 +24,7 @@ export default function BuildPlugin(shared: Shared): Plugin {
   }
 
   /** Url of the emitted spritemap, what a route reference is rewritten to */
-  function emittedUrl(context: PluginContext): string {
+  function emittedUrl(context: Pick<Rollup.PluginContext, 'getFileName'>): string {
     // prevent sveltekit rewrite
     const base = isRelativeBase()
       ? config.base.substring(1)
@@ -39,7 +38,7 @@ export default function BuildPlugin(shared: Shared): Plugin {
     apply: 'build',
     config(config) {
       const configExternal = config.build?.rollupOptions?.external
-      let finalExternal: ExternalOption = pluginExternal
+      let finalExternal: Rollup.ExternalOption = pluginExternal
 
       if (Array.isArray(configExternal)) {
         finalExternal = [...configExternal, pluginExternal]
@@ -90,7 +89,6 @@ export default function BuildPlugin(shared: Shared): Plugin {
         const filePath = path.join(config.build.assetsDir, fileName)
         fileRef = this.emitFile({
           type: 'asset',
-          needsCodeReference: false,
           name: shared.options.output.name,
           source: shared.svgManager.spritemap,
           fileName: filePath,
