@@ -91,6 +91,15 @@ so early releases summarise the most user-facing changes rather than every commi
   now sends an `ETag` with `Cache-Control: no-cache`: the browser paints the copy
   it holds while it revalidates, and an unchanged sprite costs an empty `304`.
   `HEAD` gets the same headers ([#141]).
+- Two icons sharing an inner id, a gradient, a clip path, a mask or a filter,
+  drew with whichever came first in the spritemap, which is one document: a red
+  icon could fill with another icon's blue gradient. SVGO and OXVG made it
+  likely, since `cleanupIds` shortens every icon's ids to `a`, `b` on its own.
+  Each id inside an icon is now `<symbol id>__<id>` in the spritemap, as SVGO's
+  `prefixIds` writes it, along with every reference to it: `url()`, `href`,
+  SMIL timing, aria id lists and the selectors of its `<style>`. Something
+  outside the spritemap that pointed at an inner id by its old name has to use
+  the new one ([#142]).
 - With two instances whose routes start alike, `/__sprite` and `/__spritemap`,
   updating the first one's icons in dev rewrote the second one's references in
   the page to the first route.
@@ -621,6 +630,7 @@ so early releases summarise the most user-facing changes rather than every commi
 [#136]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/136
 [#138]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/138
 [#141]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/141
+[#142]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/142
 [#143]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/143
 [#144]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/144
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264

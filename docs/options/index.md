@@ -232,6 +232,10 @@ This option is recommended to prevent conflict with other SVG or ids in your pro
 
 Take an SVGO Options object. If `true`, it will use the [default SVGO preset](https://github.com/svg/svgo#default-preset), if `false`, it will disable SVGO optimization.
 
+::: tip Leave `prefixIds` off
+The plugin already scopes the ids inside each icon to its symbol (see [Styles inside an icon](/guide/styles-inside-an-icon)). SVGO's `prefixIds` plugin rewrites every `#` reference, so an icon reusing another sprite (`<use href="#sprite-arrow"/>`) would point at an id that does not exist.
+:::
+
 ::: warning
 Since the version 3.0, you need to install `svgo` manually as a dependency of your project if you want `vite-plugin-svg-spritemap` to process SVG file with it.
 :::
@@ -309,6 +313,10 @@ Gutter (in pixels) between each sprite to help prevent overlap.
 Take an OXVG Options object. If `false`, it will disable OXVG optimization.
 
 If `true`, it runs the same configuration as the [svgo](#svgo) option, translated to OXVG jobs, so both optimizers enable the same set of jobs and disable the same ones.
+
+::: tip Leave `prefixIds` off
+The plugin already scopes the ids inside each icon to its symbol (see [Styles inside an icon](/guide/styles-inside-an-icon)). OXVG's `prefixIds` job rewrites every `#` reference, so an icon reusing another sprite (`<use href="#sprite-arrow"/>`) would point at an id that does not exist.
+:::
 
 ::: tip
 SVGO takes precedence over OXVG: OXVG is only used when SVGO is not installed, or when [svgo](#svgo) is set to `false`.
