@@ -4,7 +4,7 @@ layout: home
 
 hero:
   name: "vite-plugin-svg-spritemap"
-  tagline: A Vite plugin to generate SVG spritemap
+  tagline: A Vite plugin that packs your SVG files into a single spritemap
   actions:
     - theme: brand
       text: Getting started
@@ -19,13 +19,19 @@ features:
     icon: 📦
   - title: Flexible SVG usage in tags and styles
     icon: ✨
-    details: Use your SVGs in &lt;svg> or &lt;img> tags, or directly in CSS/SCSS/Stylus/Less.
-  - title: Import SVG Fragments as VueJS components
+    details: Use your SVGs in &lt;svg> or &lt;img> tags, or directly in CSS/SCSS/Stylus/Less as backgrounds and masks.
+  - title: Import icons as Vue components
     icon: 🍕
-    details: Easily import SVG fragments as VueJS components
+    details: Add ?use or ?view to an SVG import and render the icon as a component, in Vue and Nuxt.
+  - title: Reach the sprite from JavaScript
+    icon: 🔗
+    details: Import virtual:spritemap to get the URL and the icon list as values, in your app, a workspace package or a library.
   - title: Theme an icon per usage with variables
     icon: 🎨
     details: Mark any value with var() and override it from the mixin at each call site, or theme it live with CSS custom properties.
+  - title: Typed icon names
+    icon: 🛡️
+    details: Generate a TypeScript union of your icon names, kept up to date as icons come and go.
   - title: Hot Module Replacement (HMR) Support
     icon: 🔥
     details: Real-time updates with HMR for faster development.

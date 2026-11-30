@@ -1,14 +1,9 @@
 # Vue components
 
-`vite-plugin-svg-spritemap` allows you to load icons and create `<use>` as `<svg>` and `<view>` as `<img>` tags like Vue components.
+With Vue, an icon of the spritemap can be imported as a component: add the `?use` or the `?view` query to the import of an `.svg` file matched by the plugin's glob.
 
-To do that, import the icons loaded by `vite-svg-spritemap` and add the `?use` or `?view` query. The plugin will transform the component.
-
-::: tip Variables and these components
-`?use` renders a `<use>` element, so [variables](/guide/variables) can be themed at runtime by setting
-the custom property on the component. `?view` renders an `<img>`, which is its own document and always
-renders the defaults.
-:::
+- `?use` renders an `<svg>` holding a `<use>` reference to the icon
+- `?view` renders an `<img>` pointing at the fragment of the icon, with its `width` and `height`
 
 ```vue
 <script setup lang="ts">
@@ -20,7 +15,7 @@ import ViteView from './icons/vite.svg?view'
 
 <template>
   <SpiriitUse>
-    <!-- You can use the slot to pass a title before the use tag generation -->
+    <!-- The slot is rendered before the use tag, for a title for example -->
     <title>My superb logo</title>
   </SpiriitUse>
   <ViteUse />
@@ -43,6 +38,14 @@ will generate
 <img src="/__spritemap#sprite-spiriit-view" width="118" height="38">
 <img src="/__spritemap#sprite-vite-view" width="31" height="32">
 ```
+
+The attribute written on the `<use>` follows the [`output.hrefAttribute`](/options/output#output-hrefattribute) option, and `?view` needs both [`output.use`](/options/output#output-use) and [`output.view`](/options/output#output-view) enabled, as they are by default.
+
+::: tip Variables and these components
+`?use` renders a `<use>` element, so [variables](/guide/variables) can be themed at runtime by setting
+the custom property on the component. `?view` renders an `<img>`, which is its own document and always
+renders the defaults.
+:::
 
 You can see the usage in the [corresponding demo folder](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/vue/src/App.vue).
 
@@ -68,7 +71,7 @@ instead of writing it: see [virtual:spritemap](/guide/virtual-spritemap).
 
 ## TypeScript
 
-For TypeScript, you need to load the type definitions inside `vite-env.d.ts` to fix errors with `?use`/`?view` query.
+To type the `?use` and `?view` imports, reference the client types of the plugin in `vite-env.d.ts`:
 
 ```ts
 /// <reference types="vite/client" />
@@ -77,53 +80,59 @@ For TypeScript, you need to load the type definitions inside `vite-env.d.ts` to 
 
 ### Type-safe icon props
 
-You can use the [types option](/options/#types) to generate TypeScript types for all your icons, allowing you to type your icon props for better type safety.
+The [`types`](/options/#types) option generates a TypeScript union of all your icon names, which you can use to type the props of your own components.
 
 ```ts
 // vite.config.ts
 import VitePluginSvgSpritemap from '@spiriit/vite-plugin-svg-spritemap'
+import vue from '@vitejs/plugin-vue'
 
 export default {
   plugins: [
-    VitePluginSvgSpritemap('./assets/icons/*.svg', {
+    vue(),
+    VitePluginSvgSpritemap('./src/icons/*.svg', {
       types: 'src/types/spritemap.d.ts',
     }),
   ],
 }
 ```
 
-Then use the generated types in your Vue components. For example, with a reusable Icon component:
+For example, with a reusable `Icon` component loading the right `?use` component from a name:
 
 ```vue
+<!-- src/components/Icon.vue -->
 <script lang="ts" setup>
-import type { Icons } from './types/spritemap'
+import type { Icons } from '../types/spritemap'
+import { computed, defineAsyncComponent } from 'vue'
 
 const props = defineProps<{
-  name?: Icons
+  name: Icons
 }>()
 
 const Icon = computed(() => {
-  return props.name
-    ? defineAsyncComponent(() => import(`assets/icons/${props.name}.svg?use`))
-    : null
+  return defineAsyncComponent(() => import(`../icons/${props.name}.svg?use`))
 })
 </script>
 
 <template>
-  <component :is="Icon" v-if="name" :class="`icon icon-${name}`">
+  <component :is="Icon" :class="`icon icon-${name}`">
     <slot />
   </component>
 </template>
 ```
 
-Now the `name` prop is type-safe and will only accept valid icon names from your spritemap. TypeScript will provide autocomplete and catch invalid icon names at compile time.
+The `name` prop now only accepts the names of the icons in your spritemap: TypeScript autocompletes them and catches an invalid one at compile time.
+
+::: tip Keep the import path relative
+Vite can only resolve a dynamic import whose path starts with `./` or `../` (or an alias) and ends with a file extension, so keep the folder and the `.svg?use` ending literal and let the name alone vary.
+:::
 
 ## Nuxt 3/4
 
 > [!NOTE]
 > This plugin only works with Nuxt 3/4 and Vite as a bundler.
 
-You just need to install the plugin and set it in the right place for Nuxt 3.
+Add the plugin to the Vite plugins of your Nuxt config:
 
 ```ts
 // nuxt.config.ts
@@ -142,7 +151,7 @@ You can see the usage in the [corresponding demo folder](https://github.com/Spir
 
 ### HMR support
 
-The injection of the HMR script is not supported on Nuxt. You should add it manually by adding `<script type="module" src="/_nuxt/@vite-plugin-svg-spritemap/client"></script>` on development only.
+Nuxt does not go through the HTML entry the plugin injects its HMR script into, so add the script yourself, in development only:
 
 ```ts
 // nuxt.config.ts
@@ -159,19 +168,28 @@ export default defineNuxtConfig({
 })
 ```
 
-### Improve Nuxt performance
+### TypeScript
 
-You can improve performance by removing one instance of the plugin by using enable the [`viteEnvironmentApi`](https://nuxt.com/docs/4.x/guide/going-further/experimental-features#viteenvironmentapi) option. This Nuxt option is available since Nuxt 4.2 and will be activated by default in Nuxt 5.
-
-This will also [remove the log pollution](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/83) in the console.
-
->[!IMPORTANT]
-> On some setup this option can cause issues with plugins. Test your project with this option to ensure it works as expected.
-
-## TypeScript
-
-For usage with TypeScript, you will need to add in a `.d.ts` file the reference type to use the `?use`/`?view` query.
+Nuxt has no `vite-env.d.ts`, so reference the client types from any `.d.ts` file of your project to type the `?use` and `?view` imports:
 
 ```ts
 /// <reference types="@spiriit/vite-plugin-svg-spritemap/client" />
 ```
+
+### Improve Nuxt performance
+
+Nuxt runs Vite once for the client and once for the server, and the plugin with it. Enabling the [`viteEnvironmentApi`](https://nuxt.com/docs/4.x/guide/going-further/experimental-features#viteenvironmentapi) option makes both share a single instance of the plugin. This Nuxt option is available since Nuxt 4.2 and will be activated by default in Nuxt 5.
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  experimental: {
+    viteEnvironmentApi: true,
+  },
+})
+```
+
+It also [removes the log pollution](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/83) in the console.
+
+> [!IMPORTANT]
+> On some setups this option can cause issues with other plugins. Test your project with it to make sure everything works as expected.

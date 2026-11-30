@@ -1,12 +1,13 @@
 # Getting started
 
-This ViteJS plugin generates a single SVG [spritemap](https://css-tricks.com/svg-sprites-use-better-icon-fonts/) with `<symbol>`/`<view>`/`<use>` for each SVG files. It can also generate a stylesheet (CSS/SCSS/Stylus/Less) containing the sprites to be used directly (via a Data URI or SVG fragments).
+`vite-plugin-svg-spritemap` packs your `.svg` files into a single SVG [spritemap](https://css-tricks.com/svg-sprites-use-better-icon-fonts/): one file, one request, every icon addressable by its id. Each icon becomes a `<symbol>` to reference with `<use>`, and a `<view>` to reference from an `<img>` or from CSS. The plugin can also generate a stylesheet (CSS, SCSS, Stylus or Less) that uses the icons as backgrounds and masks.
 
 ## Features
-- ⚡ Fully integrated in your ViteJS environment
+
+- ⚡ Fully integrated in your Vite environment
 - 📦 Pack your SVG files in one ([spritemap](https://css-tricks.com/svg-sprites-use-better-icon-fonts/)) file
-- ✨ Use your SVG in an `<svg>` or `<img>` tags and also directly in your CSS/SCSS/Stylus/Less
-- 🍕 Import SVG fragment as VueJS components
+- ✨ Use your SVGs in `<svg>` or `<img>` tags, and directly in your CSS/SCSS/Stylus/Less
+- 🍕 Import an icon as a [Vue component](/guide/vue)
 - 🔗 Reach the sprite from anywhere with [`virtual:spritemap`](/guide/virtual-spritemap)
 - 🎨 Theme an icon per usage with [variables](/guide/variables)
 - 🛡️ Generate [TypeScript types](/options/#types) for your icon names
@@ -17,8 +18,8 @@ This ViteJS plugin generates a single SVG [spritemap](https://css-tricks.com/svg
 
 **Requirements**
 
-- Vite 8 or Vite 7
-- Node 20 or Node 22 and above
+- Vite 7 or 8
+- Node 20, or Node 22 and above
 
 ::: code-group
 
@@ -42,7 +43,7 @@ bun add -D @spiriit/vite-plugin-svg-spritemap
 
 ## Basic Usage
 
-Add all your SVGs icons in one folder (like below `/src/icons` folder for example) and pass the first argument as a glob path including your svg files.
+Put your icons in one folder, `src/icons` below, and pass a glob matching them as the first argument. An array of globs works too.
 
 ```ts
 // vite.config.js / vite.config.ts
@@ -55,15 +56,17 @@ export default {
 }
 ```
 
-You can access the spritemap via the route [`/__spritemap`](/options/#route). All files processed by ViteJS will transform the path of the file on build, following Vite's `base` if you serve the site from a sub-path (see [Deployment](/guide/deployment)). By default, you will need to use the prefix [`sprite-`](/options/#prefix).
+The spritemap is now served at the route [`/__spritemap`](/options/#route). Each icon is identified by its file name behind the [`sprite-`](/options/#prefix) prefix, so `src/icons/spiriit.svg` is `sprite-spiriit`.
+
+Write that route as it is in your HTML, CSS and JavaScript. In dev the plugin answers it, and on build every reference in a file processed by Vite is rewritten to the emitted, hashed asset, following Vite's `base` if the site is served from a sub-path (see [Deployment](/guide/deployment)).
 
 ## Access sprite
 
-By default, the plugin will generate a spritemap to support all methods described below (files populated with `<view>` for fragments and `<use>` for sprite).
+By default, the spritemap holds what every method below needs: a `<symbol>` per icon for the `<svg>` tag and, for fragments, a `<view>` per icon along with the `<use>` that draws it.
 
 ### With `<svg>` tag
 
-To access your svg sprite, you need to use the route name (by default [`__spritemap`](/options/#route)) and the [`prefix`](/options/#prefix) + the name of your svg sprite as an anchor.
+Reference the route (by default [`/__spritemap`](/options/#route)), with the [`prefix`](/options/#prefix) and the name of the icon as an anchor.
 
 ```html
 <svg>
@@ -71,23 +74,21 @@ To access your svg sprite, you need to use the route name (by default [`__sprite
 </svg>
 ```
 
-Under the hood, the spritemap generates `<use>` tags. This can be disabled by using the [`output.use`](/options/output#output-use) option.
+This is the method to prefer when the icon has to follow the page: a `<use>` inherits `currentColor` and CSS custom properties, which is what makes [variables](/guide/variables) themable at runtime.
 
 ### With `<img>` tag
 
-If you prefer, you can access your svg spritemap with an `<img>` tag.
-
-To access the fragment, you need to use the route name (by default [`__spritemap`](/options/#route)) and the [`prefix`](/options/#prefix) + the name of your svg sprite (with the suffix `-view`) as an anchor.
+An `<img>` points at the same route, with the suffix `-view` added to the anchor.
 
 ```html
 <img src="/__spritemap#sprite-spiriit-view" />
 ```
 
-Under the hood, the spritemap generates `<view>` tags. This can be disabled by using the [`output.view`](/options/output.html#output-view) option.
+Under the hood, the spritemap draws each icon with a `<use>` tag and frames it with a `<view>` tag. If you never use fragments, both can be left out with the [`output.use`](/options/output#output-use) and [`output.view`](/options/output#output-view) options.
 
 ### With `background-image` CSS
 
-You can also use the spritemap with the CSS `background-image` property. **Important:** You must use the `-view` suffix when referencing icons in `background-image`:
+The same fragment URL works in a CSS `background-image`:
 
 ```css
 .icon {
@@ -98,13 +99,15 @@ You can also use the spritemap with the CSS `background-image` property. **Impor
 }
 ```
 
-::: info Using the correct suffix
-When using `background-image` or `<img>` tags, always include the `-view` suffix (e.g., `#sprite-icon-name-view`). Without it, the browser will display the entire spritemap instead of just the referenced icon.
+To inline the icon as a data URI instead, or to use it as a mask, generate a [stylesheet](/guide/styles).
 
-- ✅ Correct: `url('/__spritemap#sprite-icon-name-view')`
-- ❌ Incorrect: `url('/__spritemap#sprite-icon-name')` (shows entire spritemap)
+::: info Always use the `-view` suffix outside of `<use>`
+In an `<img>` tag or a `background-image`, the anchor must end with `-view`. Without it, the browser displays the entire spritemap instead of the icon.
 
-This is because `<symbol>` elements (without `-view`) are designed for `<use>` tags only, while `<view>` elements (with `-view`) define a specific viewBox for fragment URLs. See [`output.view`](/options/output.html#output-view) for more details.
+- ✅ Correct: `url('/__spritemap#sprite-spiriit-view')`
+- ❌ Incorrect: `url('/__spritemap#sprite-spiriit')` (shows the entire spritemap)
+
+A `<symbol>` (no suffix) can only be rendered through a `<use>` tag, while a `<view>` (with `-view`) defines the viewBox a fragment URL crops the spritemap to. See [`output.view`](/options/output#output-view) for more details.
 :::
 
 ### From JavaScript
@@ -121,7 +124,7 @@ This is what a component library, a workspace sibling or a framework with no loa
 
 ## Going further
 
-You can pass, as a second argument, an object with options allowing you to control the svg output. This plugin is trying to cover a maximum of use cases, so check the [options](/options/) for the full list.
+The second argument is an object of options controlling the spritemap, the generated stylesheet and the generated types. The plugin tries to cover as many use cases as possible, so check the [options](/options/) for the full list.
 
 Where to go next:
 
@@ -135,5 +138,5 @@ And for the less common setups:
 - [Styles inside an icon](/guide/styles-inside-an-icon)
 - [Backend integration](/guide/backend-integration)
 - [Vue/Nuxt](/guide/vue)
-- [Customize Styles Output](/guide/customize-styles-output)
-- [Multiple Instance](/guide/multiple-instance)
+- [Customize styles output](/guide/customize-styles-output)
+- [Multiple instances](/guide/multiple-instances)
