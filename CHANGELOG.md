@@ -114,6 +114,10 @@ so early releases summarise the most user-facing changes rather than every commi
 - With two instances whose routes start alike, `/__sprite` and `/__spritemap`,
   updating the first one's icons in dev rewrote the second one's references in
   the page to the first route.
+- A `base` that is a full URL, `https://cdn.example.com/app/`, lost a slash in
+  build: references pointed at `https:/cdn.example.com/app/assets/…`, and a
+  protocol-relative `//cdn.example.com/app/` became root-relative. The emitted
+  path is now joined to the base as a URL, as Vite joins its own assets.
 
 ## [7.2.0] - 2026-08-25
 

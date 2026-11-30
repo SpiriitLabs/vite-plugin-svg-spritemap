@@ -227,6 +227,33 @@ describe('route with custom base', { sequential: true }, () => {
     expect(source).not.toContain('/example/example/')
   })
 
+  // A CDN base is a url, whose `//` a path join would collapse to `https:/cdn…`
+  it.each([
+    'https://cdn.example.com/app/',
+    '//cdn.example.com/app/',
+  ])('keeps a url base whole in build (%s)', async (base) => {
+    const result = await build({
+      configFile: false,
+      logLevel: 'silent',
+      root: getPath('./fixtures/basic'),
+      base,
+      build: {
+        write: false,
+        outDir: getPath('./fixtures/basic/dist/_url_base'),
+      },
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
+      ],
+    })
+    const outputs = (Array.isArray(result)
+      ? result
+      : [result]) as Array<{ output: any[] }>
+    const html = outputs.flatMap(o => o.output).find(file => file.fileName.endsWith('.html'))
+    const source = String(html.source)
+
+    expect(source).toMatch(new RegExp(`${base.replace(/\./g, '\\.')}assets/spritemap\\.[^"#]+\\.svg#sprite-vite`))
+  })
+
   // Regression for #102 (Case 2): with an absolute base, a *relative*
   // `./__spritemap` reference must resolve to the base-prefixed asset without
   // doubling the base. Previously the route regex matched `/__spritemap`
