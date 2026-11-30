@@ -3,7 +3,6 @@ catalogMode: strict
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - svgo@4.1.0
-  - eslint@10.9.1
   - picomatch@4.0.7
 
 trustPolicy: no-downgrade
