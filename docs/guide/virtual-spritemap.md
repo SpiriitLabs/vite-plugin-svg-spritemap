@@ -137,7 +137,7 @@ export function Icon({ name, title, ...props }: IconProps) {
 
 `Icons` comes from the [`types`](/options/#types) option. Without it, type `name` as a `string`.
 
-There is no React loader like [`?use`](/guide/vue), and none is planned for now: this component already gets the right URL in dev and in build.
+There is no React loader like [`?use`](/guide/vue), and none is planned for now: this component already gets the right URL in dev and in build. The [React demo](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/react) uses it as is.
 
 ## Choosing an instance
 
@@ -274,4 +274,5 @@ The module resolves in the SSR environment too, so Nuxt, SvelteKit and any other
 
 - [Basic](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/basic) — two instances, both string forms
 - [Svelte](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/svelte) and [SvelteKit](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/sveltekit) — the whole sprite enumerated through `icons` and `href`
+- [React](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/react) — the `Icon` component above, typed with the generated `Icons`
 - [Vue](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/vue) and [Nuxt](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/nuxt) — `href` next to the `?use` components
