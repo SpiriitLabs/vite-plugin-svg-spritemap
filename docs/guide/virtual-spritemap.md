@@ -102,7 +102,42 @@ markup is an injection point and `setAttribute` is not.
 
 Editing an icon patches the sprite in place, with no page reload: the URL you already hold keeps working whatever hash it carries, because the dev server answers every one of them. Adding, removing or renaming an icon changes `icons`, so the module is regenerated and the page reloads with the new list.
 
-The same shape wraps into a component in whatever framework you use: Svelte, SvelteKit, Solid, Angular, React. Vue and Nuxt have [dedicated components](/guide/vue), which give you a `<title>` slot and per-icon imports, so prefer those there.
+The same shape wraps into a component in whatever framework you use: Svelte, SvelteKit, Solid, Angular, [React](#react). Vue and Nuxt have [dedicated components](/guide/vue), which give you a `<title>` slot and per-icon imports, so prefer those there.
+
+## React
+
+A small component is all React needs:
+
+```tsx
+import type { SVGProps } from 'react'
+import type { Icons } from './types/spritemap'
+import spritemap from 'virtual:spritemap'
+
+interface IconProps extends SVGProps<SVGSVGElement> {
+  name: Icons
+  title?: string
+}
+
+export function Icon({ name, title, ...props }: IconProps) {
+  return (
+    <svg role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} {...props}>
+      {title && <title>{title}</title>}
+      <use href={spritemap.href(name)} />
+    </svg>
+  )
+}
+```
+
+```tsx
+<>
+  <Icon name="vite" width={24} height={24} />
+  <Icon name="spiriit" title="Spiriit" width={24} height={24} />
+</>
+```
+
+`Icons` comes from the [`types`](/options/#types) option. Without it, type `name` as a `string`.
+
+There is no React loader like [`?use`](/guide/vue), and none is planned for now: this component already gets the right URL in dev and in build.
 
 ## Choosing an instance
 
