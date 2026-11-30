@@ -43,10 +43,10 @@ spritemap.href('vite') // '/__spritemap__d016ad75#sprite-vite'
 Two queries give you a plain string instead of the object, following Vite's own meanings.
 
 ```js
+// The spritemap markup, the same document `injectSvgOnDev` inlines
 import spritemapSource from 'virtual:spritemap?raw'
 // The URL alone
 import spritemapUrl from 'virtual:spritemap?url'
-// The spritemap markup, the same document `injectSvgOnDev` inlines
 ```
 
 `?url` is the same module a hand-written route reference resolves to, so both spellings stay one entry in the module graph.
@@ -97,7 +97,7 @@ spritemap.icons.forEach(name => document.body.appendChild(renderIcon(name)))
 
 Set the attribute rather than building a markup string. An icon name is usually a
 literal or one of `spritemap.icons`, both of which come from your own filenames,
-but the moment a name arrives from data — a CMS field, a route param — string
+but the moment a name arrives from data (a CMS field, a route param), string
 markup is an injection point and `setAttribute` is not.
 
 Editing an icon patches the sprite in place, with no page reload: the URL you already hold keeps working whatever hash it carries, because the dev server answers every one of them. Adding, removing or renaming an icon changes `icons`, so the module is regenerated and the page reloads with the new list.
@@ -150,7 +150,7 @@ import flags from 'virtual:spritemap/__flags'
 
 The bare `virtual:spritemap` is the id of the instance named `spritemap`, which is the default name. It is not a "whichever instance is configured" fallback: adding a second instance can never change what an import already written in your code means.
 
-`route.name` defaults to the route URL without its leading slash, so the [multiple instance](/guide/multiple-instance) setup below answers to `virtual:spritemap` and `virtual:spritemap/__flags`:
+`route.name` defaults to the route URL without its leading slash, so the [multiple instance](/guide/multiple-instances) setup below answers to `virtual:spritemap` and `virtual:spritemap/__flags`:
 
 ```ts
 export default {
@@ -279,7 +279,7 @@ The module resolves in the SSR environment too, so Nuxt, SvelteKit and any other
 
 ## Where the demos use it
 
-- [Basic](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/basic) — two instances, both string forms
-- [Svelte](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/svelte) and [SvelteKit](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/sveltekit) — the whole sprite enumerated through `icons` and `href`
-- [React](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/react) — the `Icon` component above, typed with the generated `Icons`
-- [Vue](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/vue) and [Nuxt](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/nuxt) — `href` next to the `?use` components
+- [Basic](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/basic): two instances, both string forms
+- [Svelte](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/svelte) and [SvelteKit](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/sveltekit): the whole sprite enumerated through `icons` and `href`
+- [React](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/react): the `Icon` component above, typed with the generated `Icons`
+- [Vue](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/vue) and [Nuxt](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/nuxt): `href` next to the `?use` components

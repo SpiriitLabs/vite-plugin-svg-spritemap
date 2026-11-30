@@ -1,13 +1,13 @@
 # Styles
 
-You can also use the spritemap SVGs in your CSS. The plugin supports CSS (basic classes) and also SCSS, Stylus and Less (mixins and map with SVG Data URI and sizes).
+The plugin can generate a stylesheet to use your icons from CSS, as backgrounds or masks. In SCSS, Stylus and Less it holds a mixin and a map of every sprite (data URI and sizes). In plain CSS it holds ready-made classes.
 
-## Using SCSS/Less/Stylus mixins
+## Generating the stylesheet
 
-First you need to adjust the plugin options to set the output styles. For full styles options, check the [Options](/options/).
+Set the [`styles`](/options/styles) option to where the file should be written. The language is detected from the extension: `.scss`, `.styl`, `.less` or `.css`.
 
-::: code-group
-```ts [vite.config.ts]
+```ts
+// vite.config.js / vite.config.ts
 import VitePluginSvgSpritemap from '@spiriit/vite-plugin-svg-spritemap'
 
 export default {
@@ -19,25 +19,39 @@ export default {
 }
 ```
 
-```scss [main.scss]
-@import './spritemap.scss';
+The plugin writes that file itself and rewrites it whenever an icon changes, so do not edit it by hand. Load it from your own styles, and do not forget to [load those](https://vite.dev/guide/features#css) through Vite.
 
-.example {
-  @each $name, $sprite in $sprites {
-    &--frags .icon-#{$name} {
-      @include sprite($name, $type: 'fragment');
-    }
+## Using SCSS/Less/Stylus mixins
 
-    &--uri .icon-#{$name} {
-      @include sprite($name);
-    }
+The `sprite` mixin emits one icon on the element, as a `background` by default:
 
-    &--mask-uri .icon-#{$name}-mask {
-      @include sprite($name, $mode: 'mask');
-    }
-  }
+::: code-group
+```scss [SCSS]
+@use './spritemap' as *;
+
+.icon-alert {
+  @include sprite('alert');
 }
 ```
+
+```styl [Stylus]
+@import './spritemap.styl'
+
+.icon-alert
+  sprite('alert')
+```
+
+```less [Less]
+@import './spritemap.less';
+
+.icon-alert {
+  .sprite('alert');
+}
+```
+:::
+
+::: tip Sass namespaces
+`@use './spritemap' as *` loads the mixin and the map without a namespace. With one, as the [variables guide](/guide/variables) writes it (`@use './spritemap' as sprite`), they become `sprite.sprite()` and `sprite.$sprites`. The legacy `@import` still works, but Sass has deprecated it.
 :::
 
 ### Mixin arguments
@@ -67,20 +81,73 @@ sprite('alert', $include-size: 'box', $mode: 'mask')
 ```
 :::
 
-After that, you need to import the file in your current styles. Don't forget to [load the CSS](https://vitejs.dev/guide/features.html#css) via ViteJS.
-
-If you use a CSS preprocessing language (Less/SCSS/Sass/Stylus), you can use the mixin `sprite` and access a map with all sprites info.
-If you use regular CSS, you will only access to generated classes.
-
-You can see the usage with the [examples](/examples).
-
 To make an icon's colors or stroke widths overridable per call site, check the [variables](/guide/variables) guide.
 
-For advanced usage like customize styles output, check this [page](/guide/customize-styles-output.md)
+### The sprites map
+
+Next to the mixin, the stylesheet declares a `sprites` map holding each icon's data URI (`uri`), `width` and `height`. Loop over it to emit every icon at once, or read a size from it:
+
+::: code-group
+```scss [SCSS]
+@use 'sass:map';
+@use './spritemap' as *;
+
+@each $name, $sprite in $sprites {
+  .icon-#{$name} {
+    @include sprite($name);
+    width: map.get($sprite, width);
+    height: map.get($sprite, height);
+  }
+}
+```
+
+```styl [Stylus]
+@import './spritemap.styl'
+
+for $name, $sprite in $sprites
+  .icon-{$name}
+    sprite($name)
+    width: $sprite[width]
+    height: $sprite[height]
+```
+
+```less [Less]
+@import './spritemap.less';
+
+each(@sprites, {
+  @name: replace(@key, '^@', '');
+  .icon-@{name} {
+    .sprite(@name);
+    width: @value[width];
+    height: @value[height];
+  }
+});
+```
+:::
+
+Sizes are written in pixels by default, see [`styles.sizes`](/options/styles#styles-sizes) to output `em` or `rem` instead.
+
+The names of the mixin and of the map, and what the stylesheet holds, can all be changed: see [Customize styles output](/guide/customize-styles-output).
+
+## Using plain CSS classes
+
+With a `.css` filename there is no mixin. The plugin writes classes instead, three per icon, named after the [`prefix`](/options/#prefix) and the icon:
+
+| Class | Declaration | [`include`](/options/styles#styles-include) entry |
+| --- | --- | --- |
+| `.sprite-alert` | `background`, the icon as a data URI | `'bg'` |
+| `.sprite-alert-mask` | `mask`, the icon as a data URI | `'mask'` |
+| `.sprite-alert-frag` | `background`, a fragment reference to the spritemap | `'bg-frag'` |
+
+```html
+<i class="icon sprite-alert"></i>
+```
+
+The classes set no size, so give the element a `width` and a `height` of your own. The `-frag` class is only written when [`output.view`](/options/output#output-view) is enabled, since it references the `<view>` of the icon.
 
 ## Using background-image directly
 
-If you want to use the spritemap with `background-image` CSS property without generating style files, you can reference the spritemap directly using fragment URLs. With this method, you cannot access a sprite as a data URI. Only as a fragment URL.
+Without generating any stylesheet, you can still reference the spritemap from a `background-image` with a fragment URL. A data URI is not available this way, only the fragment.
 
 ```css
 .icon {
@@ -91,5 +158,7 @@ If you want to use the spritemap with `background-image` CSS property without ge
 ```
 
 ::: tip Remember the `-view` suffix
-When using `background-image` with fragment URLs, always include the `-view` suffix. Without it, the browser will display the entire spritemap instead of just the referenced icon. See [`output.view`](/options/output.html#output-view) for more details.
+A fragment URL in a `background-image` must end with `-view`. Without it, the browser displays the entire spritemap instead of the icon. See [`output.view`](/options/output#output-view) for more details.
 :::
+
+You can see all of this at work in the [examples](/examples).

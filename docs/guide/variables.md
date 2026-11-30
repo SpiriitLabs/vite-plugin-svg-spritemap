@@ -227,7 +227,7 @@ Substitution happens **at compile time**: each call site gets its own copy of th
 - Every themed call site adds one more copy of the icon.
 - A themable icon carries a second data URI in the generated stylesheet, the tokenised template the mixin substitutes into, so its entry is about twice the size of a plain one.
 
-Icons that declare nothing cost nothing: no template URI, and in SCSS and Stylus no entry in the defaults map, which is not written at all for a set where nothing is themable. Only the mixin can read a template URI, so [`styles.include`](/options/styles) without `'mixin'` drops it too.
+Icons that declare nothing cost nothing: no template URI, and in SCSS and Stylus no entry in the defaults map, which is not written at all for a set where nothing is themable. Only the mixin can read a template URI, so [`styles.include`](/options/styles#styles-include) without `'mixin'` drops it too.
 
 ## Language support
 
@@ -254,4 +254,4 @@ VitePluginSvgSpritemap('./src/icons/*.svg', {
 
 Nothing is parsed and no defaults map is generated. The `var()` you authored is left untouched everywhere it lands, so the spritemap stays themable at runtime through the cascade and a data URI renders the default; only the compile-time substitution goes away. The mixin keeps working, and warns if a call site still passes `$variables`.
 
-This, not [`styles.include`](/options/styles.html#styles-include), is the switch for the feature: an `include` entry says which declarations the stylesheet holds, and dropping `'data'` would take the sprites map the mixin looks an icon up in with it. See [`variables`](/options/#variables) and [`variables.spritemap`](/options/#variables-spritemap) for the full option reference.
+This, not [`styles.include`](/options/styles#styles-include), is the switch for the feature: an `include` entry says which declarations the stylesheet holds, and dropping `'data'` would take the sprites map the mixin looks an icon up in with it. See [`variables`](/options/#variables) and [`variables.spritemap`](/options/#variables-spritemap) for the full option reference.

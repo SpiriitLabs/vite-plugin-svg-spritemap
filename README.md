@@ -4,18 +4,20 @@
 
 > This plugin supports Vite 7 and 8.
 
-This ViteJS plugin generates a single SVG [spritemap](https://css-tricks.com/svg-sprites-use-better-icon-fonts/) with `<symbol>`/`<view>`/`<use>` for each SVG file. It can also generate a stylesheet (CSS/SCSS/Stylus/Less) containing the sprites to be used directly (via a Data URI or SVG fragments).
+This Vite plugin generates a single SVG [spritemap](https://css-tricks.com/svg-sprites-use-better-icon-fonts/) with `<symbol>`/`<view>`/`<use>` for each SVG file. It can also generate a stylesheet (CSS/SCSS/Stylus/Less) containing the sprites to be used directly (via a Data URI or SVG fragments).
 
 > [!NOTE]
 > This plugin is inspired by [svg-spritemap-webpack-plugin](https://github.com/cascornelissen/svg-spritemap-webpack-plugin) for Webpack.
 
 ## 🚀 Features
 
-- ⚡ Fully integrated in your ViteJS environment
+- ⚡ Fully integrated in your Vite environment
 - 📦 Pack your SVG files in one ([spritemap](https://css-tricks.com/svg-sprites-use-better-icon-fonts/)) file
 - ✨ Use your SVG in `<svg>` or `<img>` tags and also directly in your CSS/SCSS/Stylus/Less
-- 🍕 Import SVG fragments as VueJS components
-- 🎨 Theme an icon per usage with [variables](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/variables.html)
+- 🍕 Import an icon as a [Vue component](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/vue)
+- 🔗 Reach the sprite from anywhere with [`virtual:spritemap`](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/virtual-spritemap)
+- 🎨 Theme an icon per usage with [variables](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/variables)
+- 🛡️ Generate [TypeScript types](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/options/#types) for your icon names
 - 🔥 HMR support
 - ⚙️ Optimize your SVGs with SVGO or OXVG
 
@@ -36,7 +38,7 @@ bun add -D @spiriit/vite-plugin-svg-spritemap
 
 ## 👨‍💻 Quick start
 
-Add all your SVGs icons in one folder (like below `/src/icons` folder for example) and pass the first argument as a glob path including your svg files.
+Put your icons in one folder, `src/icons` below, and pass a glob matching them as the first argument.
 
 ```ts
 // vite.config.js / vite.config.ts
@@ -49,9 +51,9 @@ export default {
 }
 ```
 
-You can access the spritemap via the route `/__spritemap`. All files processed by ViteJS will transform the path of the file on build. The prefix is `sprite-` by default.
+The spritemap is now served at the route `/__spritemap`, and each icon is identified by its file name behind the `sprite-` prefix: `src/icons/spiriit.svg` is `sprite-spiriit`. On build, every reference to that route in a file processed by Vite is rewritten to the emitted asset.
 
-The plugin will generate a spritemap to support all methods described below (files populated with `<view>` for fragments and `<use>` for sprite). This can be configured through options.
+By default, the spritemap supports both methods below. This can be configured through options.
 
 **SVG**
 
@@ -65,7 +67,7 @@ By default the generated spritemap uses the deprecated `xlink:href` attribute in
 
 **Img**
 
-You need to add the suffix `-view` to access the fragment.
+Add the suffix `-view` to reference the icon as a fragment, in an `<img>` tag or a CSS `background-image`.
 
 ```html
 <img src="/__spritemap#sprite-spiriit-view" />
