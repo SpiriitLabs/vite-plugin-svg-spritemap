@@ -24,6 +24,11 @@ export default function BuildPlugin(shared: Shared): Plugin {
     return environment.config.base.startsWith('.')
   }
 
+  /** Vite's own `joinUrlSegments`: `path.join` would collapse the `//` of a url base */
+  function joinUrl(base: string, fileName: string): string {
+    return `${base.replace(/\/$/, '')}/${fileName.replace(/^\//, '')}`
+  }
+
   /** Url of the emitted spritemap, what a route reference is rewritten to */
   function emittedUrl(context: Pick<Rollup.PluginContext, 'getFileName'> & { environment: Environment }): string {
     const { base } = context.environment.config
@@ -32,7 +37,7 @@ export default function BuildPlugin(shared: Shared): Plugin {
       ? base.substring(1)
       : base
 
-    return path.join(prefix, context.getFileName(fileRefs.get(context.environment)!))
+    return joinUrl(prefix, context.getFileName(fileRefs.get(context.environment)!))
   }
 
   return <Plugin>{
