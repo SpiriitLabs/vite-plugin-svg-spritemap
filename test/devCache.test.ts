@@ -10,6 +10,8 @@ import { getPath } from './helpers/path'
 const icons = {
   // the instance under test
   '/__spritemap': getPath('./fixtures/cache/icons/vite.svg'),
+  // a second one whose route `/__spritemap` merely starts with
+  '/__sprite': getPath('./fixtures/cache/flags/flag.svg'),
 }
 type Route = keyof typeof icons
 
@@ -67,6 +69,7 @@ beforeAll(async () => {
     server: { port: 0 },
     plugins: [
       VitePluginSvgSpritemap(getPath('./fixtures/cache/icons/*.svg')),
+      VitePluginSvgSpritemap(getPath('./fixtures/cache/flags/*.svg'), { route: '/__sprite' }),
     ],
   })
   await server.listen()
@@ -149,6 +152,26 @@ describe('dev spritemap caching (#141)', () => {
     await vi.waitFor(async () => expect(await renderedRatio(page, '#mounts use')).toBe(4), { timeout: 5000, interval: 50 })
     // a reference already in the page is moved onto the new hash
     expect(await page.evaluate(() => document.querySelector('#first use')!.getAttribute('href'))).toBe(`/__spritemap__${next}#sprite-vite`)
+
+    await page.close()
+  })
+
+  it('updates each instance\'s references alone, routes that start alike included', async () => {
+    const page = await openPage()
+    const href = (selector: string) => page.evaluate(selector => document.querySelector(`${selector} use`)!.getAttribute('href'), selector)
+    const [spritemap, sprite] = [await currentEtag(), await currentEtag('/__sprite')].map(etag => etag.slice(1, -1))
+
+    // on load, each instance's transform wrote its own hash into its own route
+    expect(await href('#first')).toBe(`/__spritemap__${spritemap}#sprite-vite`)
+    expect(await href('#flag')).toBe(`/__sprite__${sprite}#sprite-flag`)
+
+    const updated = page.waitForEvent('console', message => message.text().includes('update for route __sprite'))
+    const next = await writeIcon(edited, '/__sprite')
+    await updated
+
+    // the shorter route moves, the longer one that merely starts like it stays
+    expect(await href('#flag')).toBe(`/__sprite__${next}#sprite-flag`)
+    expect(await href('#first')).toBe(`/__spritemap__${spritemap}#sprite-vite`)
 
     await page.close()
   })

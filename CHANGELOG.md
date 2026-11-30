@@ -91,6 +91,9 @@ so early releases summarise the most user-facing changes rather than every commi
   now sends an `ETag` with `Cache-Control: no-cache`: the browser paints the copy
   it holds while it revalidates, and an unchanged sprite costs an empty `304`.
   `HEAD` gets the same headers ([#141]).
+- With two instances whose routes start alike, `/__sprite` and `/__spritemap`,
+  updating the first one's icons in dev rewrote the second one's references in
+  the page to the first route.
 
 ## [7.2.0] - 2026-08-25
 
