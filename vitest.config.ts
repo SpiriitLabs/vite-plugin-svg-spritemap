@@ -19,7 +19,7 @@ export default defineConfig({
     hookTimeout: 15000,
     globalSetup: ['./test/globalSetup.ts'],
     coverage: {
-      include: ['src/*'],
+      include: ['src/**'],
       exclude: [
         'src/types.ts',
         'src/client.d.ts',
