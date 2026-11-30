@@ -18,6 +18,7 @@ import { Styles } from '@/core/styles'
 import { Types } from '@/core/types'
 import { calculateY } from '@/helpers/calculateY'
 import { cleanAttributes } from '@/helpers/cleanAttributes'
+import { scopeIds } from '@/helpers/scopeIds'
 
 /**
  * Manages SVG files for creating a sprite map
@@ -410,6 +411,9 @@ export class SVGManager {
       const document = this._parser.parseFromString(svg.source, 'image/svg+xml')
       const documentElement = document.documentElement
       // svg.source already parsed once, the root element is always there
+      /* v8 ignore else -- @preserve */
+      if (documentElement)
+        scopeIds(documentElement, this._options.prefix + svg.id)
       /* v8 ignore next 6 -- @preserve */
       let attributes = documentElement
         ? cleanAttributes(
