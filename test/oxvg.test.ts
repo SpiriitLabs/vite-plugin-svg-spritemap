@@ -2,7 +2,7 @@ import type { UserOptions } from '../src/types'
 import { createLogger } from 'vite'
 import { describe, expect, it, vi } from 'vitest'
 import { logMessage } from '../src/helpers/log'
-import { getOptimize, getOptions, hasStyleVariable, styleVariablesDisabledJobs, variablesDisabledJobs, withoutVariablesJobs } from '../src/helpers/oxvg'
+import { getOptimize, getOptions } from '../src/helpers/oxvg'
 import { defaultDisabledPlugins } from '../src/helpers/svgo'
 import { buildVite } from './helpers/build'
 
@@ -164,71 +164,15 @@ describe('oxvg', () => {
 })
 
 describe('oxvg variables', () => {
-  // OXVG aborts on these, so they take a narrower optimizer config
-  it.each([
-    ['<svg fill="var(--c, red)"/>', false],
-    ['<svg/>', false],
-    ['<svg style="fill:var(--c, red)"/>', true],
-    ['<svg style=\'fill:var(--c, red)\'/>', true],
-    ['<svg><style>.a{fill:var(--c, red)}</style></svg>', true],
-    ['<svg><style type="text/css">.a{fill:var(--c, red)}</style ></svg>', true],
-    // OXVG reads `<svg:style>` as the style element it is: missing it aborts the process
-    ['<svg:svg><svg:style>.a{fill:var(--c, red)}</svg:style></svg:svg>', true],
-    ['<svg:path svg:style="fill:var(--c, red)"/>', true],
-    // a css function name is case-insensitive, and missing one aborts the process
-    ['<svg style="fill:VAR(--c, red)"/>', true],
-    ['<svg><style>.a{fill:Var(--c, red)}</style></svg>', true],
-    // not a var() call, so the icon keeps the full optimizer config
-    ['<svg style="font-family:myvar(x)"/>', false],
-    // a presentation attribute merely ending in `style` is not a style declaration
-    ['<svg><text font-style="var(--s, italic)"/></svg>', false],
-    // an unthemed style declaration next to a themed attribute: only the narrower set goes
-    ['<svg fill="var(--c, red)"><path style="fill:red"/></svg>', false],
-    ['<svg fill="var(--c, red)"><style>.a{fill:red}</style></svg>', false],
-  ])('detects a var() in a style declaration: %s', (source, expected) => {
-    expect(hasStyleVariable(source)).toBe(expected)
-  })
-
-  it('drops the jobs that mangle the var() the sprite carries', async () => {
-    const plain = await getOptions(true, 'sprite-')
-    const forVariables = withoutVariablesJobs('<svg fill="var(--c, red)"/>', plain)
-    const forStyleVariables = withoutVariablesJobs('<svg style="fill:var(--c, red)"/>', plain)
-
-    for (const job of variablesDisabledJobs) {
-      expect(plain).toHaveProperty(job)
-      expect(forVariables).not.toHaveProperty(job)
-    }
-
-    // a `var()` in a style declaration needs the wider set
-    for (const job of styleVariablesDisabledJobs)
-      expect(forStyleVariables).not.toHaveProperty(job)
-
-    expect(forVariables).toHaveProperty('convertPathData')
-  })
-
-  it('hands the config straight back for a sprite without a var()', () => {
-    const config = { removeUselessStrokeAndFill: {} }
-    expect(withoutVariablesJobs('<svg fill="red"/>', config)).toBe(config)
-  })
-
-  it('leaves a disabled optimizer disabled', () => {
-    expect(withoutVariablesJobs('<svg style="fill:var(--c, red)"/>', undefined)).toBeUndefined()
-  })
-
-  // honoured verbatim otherwise, but the copy for `var()` sprites drops the job
-  it('protects a user supplied config without mutating it', async () => {
+  // a user config is passed through untouched, `var()` sprites included
+  it('honours a user supplied config verbatim', async () => {
     const config = { ...oxvgConfigs.custom as object, removeUselessStrokeAndFill: {} } as Exclude<UserOptions['oxvg'], boolean | undefined>
 
-    expect(await getOptions(config, 'sprite-')).toEqual(config)
-
-    const mitigated = withoutVariablesJobs('<svg stroke="var(--c, red)"/>', await getOptions(config, 'sprite-'))
-    expect(mitigated).not.toHaveProperty('removeUselessStrokeAndFill')
-    expect(mitigated).toHaveProperty('prefixIds')
-    expect(config).toHaveProperty('removeUselessStrokeAndFill')
+    expect(await getOptions(config, 'sprite-')).toBe(config)
   })
 
-  // the corruption is independent of the value being themable, so
-  // `variables: false` needs protecting too
+  // OXVG 0.0.7 read an unresolvable `var()` stroke as "no stroke" and deleted it,
+  // with or without the `variables` option
   it.each([undefined, false] as const)('keeps a var() stroke and its siblings (variables: %s)', async (variables) => {
     const result = await buildVite({
       name: `oxvg_variables_stroke_${variables}`,
@@ -248,8 +192,8 @@ describe('oxvg variables', () => {
     expect(source).toContain('stroke-width="var(--weight, 2)"')
   })
 
-  // ⚠️ this aborts the process (SIGABRT) without the mitigation, so a regression
-  // kills the vitest worker instead of failing the assertion
+  // ⚠️ OXVG 0.0.7 aborted the process (SIGABRT) on these, so a regression kills the
+  // vitest worker instead of failing the assertion (noahbald/oxvg#264)
   it('optimizes a var() in a style declaration instead of crashing', async () => {
     const result = await buildVite({
       name: 'oxvg_variables_style',
@@ -271,9 +215,8 @@ describe('oxvg variables', () => {
     // a stroke declaration survives too, in a `style` attribute and in `<style>`
     expect(source).toContain('style="stroke:var(--color,#fff);stroke-width:2px"')
     expect(source).toContain('style="stroke:var(--color,#fff)"')
-    // one aborting job each: removeHiddenElems, then mergePaths
+    // one aborting job each: removeHiddenElems, then mergePaths, which now merges the twins
     expect(source).toContain('style="opacity:var(--fade,1)"')
-    expect(source).toContain('<path d="M2 2h8v8H2Z" style="fill:var(--twin,red)"/>')
-    expect(source).toContain('<path d="M14 14h8v8h-8Z" style="fill:var(--twin,red)"/>')
+    expect(source).toContain('<path d="M2 2h8v8H2ZM14 14h8v8h-8Z" style="fill:var(--twin,red)"/>')
   })
 })

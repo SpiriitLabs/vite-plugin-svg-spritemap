@@ -315,7 +315,7 @@ SVGO takes precedence over OXVG: OXVG is only used when SVGO is not installed, o
 :::
 
 ::: warning
-You need to install `@oxvg/napi` **0.0.7**. Earlier versions are not supported: they either ship no `convertSvgoConfig` at all, or translate the SVGO config differently.
+You need to install `@oxvg/napi` **0.0.8 to 0.0.10**. 0.0.7 aborts the process on a `var()` in a style declaration, and earlier versions either ship no `convertSvgoConfig` at all or translate the SVGO config differently.
 
 The native binding for your platform comes with it, you do not have to add it yourself: `@oxvg/napi` lists all of them as optional dependencies and your package manager keeps the one that matches.
 :::

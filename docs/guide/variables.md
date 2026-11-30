@@ -98,12 +98,6 @@ Rules inside a `<style>` element are never parsed, only scanned as text, so whic
 It is not confined to its `<symbol>` in the spritemap, whether or not it carries a variable, which is why the class above is named after the icon. See [Styles inside an icon](/guide/styles-inside-an-icon).
 :::
 
-::: tip A themed icon is optimized a little less under OXVG
-OXVG reads an unresolvable `var()` stroke as "no stroke" and deletes it, so `removeUselessStrokeAndFill` is skipped for **any** icon carrying a `var()`, a presentation attribute included. It also cannot read one in a style declaration without aborting, so `convertPathData`, `mergePaths` and `removeHiddenElems` are skipped as well for an icon whose `var()` sits in a `style` attribute or a `<style>` element ([oxvg#264](https://github.com/noahbald/oxvg/issues/264)).
-
-[SVGO](/options/#svgo) is unaffected on both counts: it treats a `var()` as a dynamic value and skips the element instead of mangling it, so it keeps optimizing themed icons in full.
-:::
-
 ## Which path applies
 
 You do not choose between the two mechanisms, the way you use the icon does:

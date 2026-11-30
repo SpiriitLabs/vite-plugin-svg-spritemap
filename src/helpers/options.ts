@@ -218,8 +218,8 @@ export function createOptions(options: UserOptions = {}): { options: Options, lo
   }
 
   // `null` is what a conditional config hands over (`oxvg: isProd ? jobs : null`).
-  // Left as-is it reaches OXVG as "run your own preset", which aborts on a `var()`
-  // in a style declaration, and SVGO as a config with no `plugins` to read.
+  // Left as-is it reaches OXVG as "run your own preset" rather than the SVGO one,
+  // and SVGO as a config with no `plugins` to read.
   const svgo = options.svgo ?? undefined
   const oxvg = options.oxvg ?? undefined
 
