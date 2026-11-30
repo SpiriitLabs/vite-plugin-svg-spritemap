@@ -1,4 +1,4 @@
-import type { Plugin, ResolvedConfig, Rollup } from 'vite'
+import type { Environment, Plugin, Rollup } from 'vite'
 import type { Shared } from '@/types'
 import { posix as path } from 'node:path'
 import { getFileName } from '@helpers/filename'
@@ -6,9 +6,10 @@ import { collectRouteNames, createSpritemapModuleData, createSpritemapModuleIds,
 import { createRouteFilterRegExp, createRouteImportRegExp, createRouteRegExp } from '@helpers/routeRegExp'
 
 export default function BuildPlugin(shared: Shared): Plugin {
-  let fileRef: string
-  let fileName: string
-  let config: ResolvedConfig
+  // These instances can serve several environment builds at once (Nuxt builds client
+  // and ssr concurrently from one inline config, #144), so what a build emits, and the
+  // config it reads, stay with its own environment
+  const fileRefs = new WeakMap<Environment, string>()
   let routeNames: string[] = []
   // Also read by Vite for a css `url()` reference, which is not an import and so
   // never reaches `resolveId` (#30)
@@ -19,18 +20,19 @@ export default function BuildPlugin(shared: Shared): Plugin {
   // onto a single id (#135)
   const moduleIds = createSpritemapModuleIds(shared.options.route.url)
 
-  function isRelativeBase(): boolean {
-    return config.base.startsWith('.')
+  function isRelativeBase(environment: Environment): boolean {
+    return environment.config.base.startsWith('.')
   }
 
   /** Url of the emitted spritemap, what a route reference is rewritten to */
-  function emittedUrl(context: Pick<Rollup.PluginContext, 'getFileName'>): string {
+  function emittedUrl(context: Pick<Rollup.PluginContext, 'getFileName'> & { environment: Environment }): string {
+    const { base } = context.environment.config
     // prevent sveltekit rewrite
-    const base = isRelativeBase()
-      ? config.base.substring(1)
-      : config.base
+    const prefix = isRelativeBase(context.environment)
+      ? base.substring(1)
+      : base
 
-    return path.join(base, context.getFileName(fileRef))
+    return path.join(prefix, context.getFileName(fileRefs.get(context.environment)!))
   }
 
   return <Plugin>{
@@ -64,9 +66,8 @@ export default function BuildPlugin(shared: Shared): Plugin {
         },
       }
     },
-    configResolved(_config) {
-      config = _config
-      routeNames = collectRouteNames(_config.plugins, shared.options.route.name)
+    configResolved(config) {
+      routeNames = collectRouteNames(config.plugins, shared.options.route.name)
     },
     async buildStart() {
       /* v8 ignore if -- @preserve */
@@ -77,7 +78,7 @@ export default function BuildPlugin(shared: Shared): Plugin {
       shared.svgManager.directories.forEach(directory => this.addWatchFile(directory))
 
       if (typeof shared.options.output === 'object') {
-        fileName = getFileName(
+        const fileName = getFileName(
           shared.options.output.filename,
           // Derive the `[name]` token from `output.name` (`.svg` stripped)
           // so `output.name` controls the emitted filename. Defaults to
@@ -86,14 +87,14 @@ export default function BuildPlugin(shared: Shared): Plugin {
           shared.svgManager.spritemap,
           'svg',
         )
-        const filePath = path.join(config.build.assetsDir, fileName)
-        fileRef = this.emitFile({
+        const filePath = path.join(this.environment.config.build.assetsDir, fileName)
+        fileRefs.set(this.environment, this.emitFile({
           type: 'asset',
           name: shared.options.output.name,
           source: shared.svgManager.spritemap,
           fileName: filePath,
           originalFileName: shared.options.output.name,
-        })
+        }))
       }
     },
     transform: {
@@ -110,7 +111,7 @@ export default function BuildPlugin(shared: Shared): Plugin {
             // `./__spritemap` reference doesn't double the base
             // (`./example/…`). For a relative base keep the dot so the emitted
             // path stays relative (`./assets/…`).
-            createRouteRegExp(shared.options.route.url, { dot: !isRelativeBase(), numbered: false }),
+            createRouteRegExp(shared.options.route.url, { dot: !isRelativeBase(this.environment), numbered: false }),
             emittedUrl(this),
           ),
           map: null,
@@ -131,7 +132,7 @@ export default function BuildPlugin(shared: Shared): Plugin {
 
         // `?raw` inlines the markup, so it needs no emitted file to point at —
         // and `output: false` is how you ask for the sprite only once
-        if (virtual.kind === 'raw' || (typeof shared.options.output === 'object' && fileRef))
+        if (virtual.kind === 'raw' || (typeof shared.options.output === 'object' && fileRefs.has(this.environment)))
           return moduleIds[virtual.kind]
 
         // Unlike a route reference, which stays external and resolves against
@@ -140,7 +141,7 @@ export default function BuildPlugin(shared: Shared): Plugin {
       }
 
       // `output: false` emits nothing to point an import at
-      if (typeof shared.options.output !== 'object' || !fileRef)
+      if (typeof shared.options.output !== 'object' || !fileRefs.has(this.environment))
         return
 
       // Vue's `transformAssetUrls` turns a route reference into an import (#54).
@@ -174,7 +175,7 @@ export default function BuildPlugin(shared: Shared): Plugin {
           // A relative base keeps the leading dot, as a route reference does
           () => {
             const emitted = emittedUrl(this)
-            return isRelativeBase()
+            return isRelativeBase(this.environment)
               ? `.${emitted}`
               : emitted
           },
