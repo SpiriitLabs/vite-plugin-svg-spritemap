@@ -401,6 +401,42 @@ describe('virtual:spritemap', () => {
       expect(updated.map(module => module.id)).not.toContain(MODULE_ID)
     })
 
+    // A matching file the manager never loaded (it was skipped as invalid, say)
+    it('ignores a change to an icon the manager does not hold', async () => {
+      const dev = await devPlugins()
+      const { context, invalidated } = hotUpdateContext(getPath('./fixtures/basic'))
+
+      const updated = await handlerOf(dev.hotUpdate).call(context as never, {
+        file: getPath('./fixtures/basic/svg/missing.svg'),
+        type: 'delete',
+        timestamp: 1,
+      } as never)
+
+      expect(updated).toBeUndefined()
+      expect(invalidated).toEqual([])
+    })
+
+    // Vite calls the hook once per environment with the same change: the first
+    // call updates the shared manager, which must not leave ssr thinking
+    // nothing happened
+    it('regenerates the modules of every environment for one change', async () => {
+      const dev = await devPlugins()
+      const client = hotUpdateContext(getPath('./fixtures/basic'))
+      const ssr = hotUpdateContext(getPath('./fixtures/basic'))
+      const change = {
+        file: getPath('./fixtures/basic/svg/vite.svg'),
+        type: 'delete',
+        timestamp: 1,
+      } as never
+
+      const fromClient = await handlerOf(dev.hotUpdate).call(client.context as never, change) as { id: string }[]
+      const fromSsr = await handlerOf(dev.hotUpdate).call(ssr.context as never, change) as { id: string }[]
+
+      expect(fromClient.map(module => module.id)).toEqual([OBJECT_ID, RAW_ID])
+      expect(fromSsr.map(module => module.id)).toEqual([OBJECT_ID, RAW_ID])
+      expect(ssr.invalidated).toEqual([OBJECT_ID, RAW_ID])
+    })
+
     // `idify` is handed the icon's content, so an edit can rename an id without
     // any file being added or removed: the event type is not enough to tell
     it('regenerates the object module when an edit renames an id', async () => {
