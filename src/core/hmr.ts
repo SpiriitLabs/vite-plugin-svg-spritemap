@@ -31,6 +31,10 @@ export function generateHMR(event: string, spritemap: string | undefined, option
       const prefix = value.substring(0, routeIdx)
       const hashIdx = value.indexOf('#', routeIdx)
       if (hashIdx === -1) continue
+      // only the route and its hash: a longer route that merely starts like
+      // this one, '/__spritemap' for '/__sprite', belongs to another instance
+      const suffix = value.substring(routeIdx + data.route.url.length, hashIdx)
+      if (suffix && !/^__[\\w-]+$/.test(suffix)) continue
       const hash = value.substring(hashIdx + 1)
       el.setAttribute(attr, prefix + data.route.url + '__' + data.id + '#' + hash)
     }
