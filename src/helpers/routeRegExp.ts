@@ -56,6 +56,15 @@ export function createRouteModuleRegExp(routeUrl: string): RegExp {
 }
 
 /**
+ * Anchored RegExp matching exactly one module id, for a hook filter. A bare
+ * string there is a glob that Rolldown matches against a path, which never
+ * matches a virtual id on Windows
+ */
+export function createIdFilterRegExp(id: string): RegExp {
+  return new RegExp(`^${escapeRegExp(id)}$`)
+}
+
+/**
  * Loose RegExp gating which modules the route rewriting runs on. Deliberately
  * unanchored and unbounded: it only decides whether to try a rewrite
  */

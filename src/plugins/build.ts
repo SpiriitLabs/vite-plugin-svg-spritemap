@@ -3,7 +3,7 @@ import type { Shared } from '@/types'
 import { posix as path } from 'node:path'
 import { getFileName } from '@helpers/filename'
 import { collectRouteNames, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, VIRTUAL_SPRITEMAP } from '@helpers/routeModule'
-import { createRouteFilterRegExp, createRouteImportRegExp, createRouteRegExp } from '@helpers/routeRegExp'
+import { createIdFilterRegExp, createRouteFilterRegExp, createRouteImportRegExp, createRouteRegExp } from '@helpers/routeRegExp'
 
 export default function BuildPlugin(shared: Shared): Plugin {
   // These instances can serve several environment builds at once (Nuxt builds client
@@ -153,7 +153,7 @@ export default function BuildPlugin(shared: Shared): Plugin {
     },
     load: {
       filter: {
-        id: [moduleIds.object, moduleIds.url, moduleIds.raw],
+        id: [moduleIds.object, moduleIds.url, moduleIds.raw].map(createIdFilterRegExp),
       },
       handler(id) {
         /* v8 ignore if -- @preserve */
