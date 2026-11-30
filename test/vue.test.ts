@@ -164,7 +164,7 @@ describe('vue plugin unit', () => {
     }
   }
 
-  function createPlugin(input: { svgs?: Map<string, SvgMapObject>, command?: 'serve' | 'build' } = {}) {
+  function createPlugin(input: { svgs?: Map<string, SvgMapObject>, command?: 'serve' | 'build', origin?: string } = {}) {
     const { options } = createOptions()
     const svgManager = input.svgs
       ? { svgs: input.svgs, hash: 'testhash' } as unknown as SVGManager
@@ -179,6 +179,7 @@ describe('vue plugin unit', () => {
     plugin.configResolved({
       command: input.command ?? 'serve',
       logger: createLogger('silent'),
+      server: { origin: input.origin },
     } as ResolvedConfig)
     return plugin
   }
@@ -213,6 +214,20 @@ describe('vue plugin unit', () => {
     const code = await plugin.load.handler(`${iconPath}?use`)
     expect(code).toContain('/__spritemap#sprite-spiriit')
     expect(code).not.toContain('testhash')
+  })
+
+  // the component's url is an asset url, which Vite gives the origin in dev (#140)
+  it('puts server.origin on the url in dev', async () => {
+    const plugin = createPlugin({
+      svgs: new Map([
+        [
+          iconPath,
+          svgObject(),
+        ],
+      ]),
+      origin: 'http://localhost:5173',
+    })
+    expect(await plugin.load.handler(`${iconPath}?use`)).toContain('http://localhost:5173/__spritemap__testhash#sprite-spiriit')
   })
 
   it('omits the size attributes on ?view when the svg reports none', async () => {
