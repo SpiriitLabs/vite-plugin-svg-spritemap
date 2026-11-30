@@ -53,7 +53,9 @@ export function variableToken(name: string): string {
  * stylesheet depend on the host locale. Names are unique, so no pair ever compares equal.
  */
 function byTokenLength(a: string, b: string): number {
-  return b.length - a.length || (a < b ? -1 : 1)
+  return b.length - a.length || (a < b
+    ? -1
+    : 1)
 }
 
 /** Whether any icon of a set is themable. */
@@ -163,8 +165,12 @@ function scanVarFunctions(value: string): { occurrences: VarOccurrence[], unbala
     occurrences.push({
       start: match.index,
       end: close + 1,
-      name: value.slice(open + 1, comma === -1 ? close : comma).trim(),
-      fallback: comma === -1 ? '' : value.slice(comma + 1, close).trim(),
+      name: value.slice(open + 1, comma === -1
+        ? close
+        : comma).trim(),
+      fallback: comma === -1
+        ? ''
+        : value.slice(comma + 1, close).trim(),
     })
 
     // resume past the whole call so a nested var() is not visited twice
@@ -208,7 +214,9 @@ function scanMarkup(source: string, open: number): number {
 /** Index past `close`, or the end of the source when it never comes. */
 function scanTo(source: string, from: number, close: string): number {
   const index = source.indexOf(close, from)
-  return index === -1 ? source.length : index + close.length
+  return index === -1
+    ? source.length
+    : index + close.length
 }
 
 /**
@@ -316,6 +324,8 @@ export function extractSvgVariables(source: string): SvgVariablesResult | null {
   return {
     defaults,
     template: template + source.slice(cursor),
-    warnings: [...new Set(warnings)],
+    warnings: [
+      ...new Set(warnings),
+    ],
   }
 }

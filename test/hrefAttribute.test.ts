@@ -32,7 +32,9 @@ describe('output.hrefAttribute (build)', () => {
   it('emits only href when set to "href"', async () => {
     const result = await buildVite({
       name: 'hrefAttribute_href',
-      options: { output: { hrefAttribute: 'href' } },
+      options: {
+        output: { hrefAttribute: 'href' },
+      },
     })
     const asset = findSpritemap(result)
 
@@ -49,7 +51,9 @@ describe('output.hrefAttribute (build)', () => {
   it('emits href with an xlink:href fallback when set to "both"', async () => {
     const result = await buildVite({
       name: 'hrefAttribute_both',
-      options: { output: { hrefAttribute: 'both' } },
+      options: {
+        output: { hrefAttribute: 'both' },
+      },
     })
     const asset = findSpritemap(result)
 
@@ -73,7 +77,11 @@ describe('output.hrefAttribute (dev server)', { timeout: 60000 }, () => {
         optimizeDeps: { noDiscovery: true },
         server: {
           port: 5199,
-          watch: { ignored: [getPath('./fixtures/basic/dist')] },
+          watch: {
+            ignored: [
+              getPath('./fixtures/basic/dist'),
+            ],
+          },
         },
         plugins: [
           VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {

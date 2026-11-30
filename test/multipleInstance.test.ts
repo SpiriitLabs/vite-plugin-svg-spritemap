@@ -27,7 +27,9 @@ beforeAll(async () => {
     server: {
       port: 5174,
       watch: {
-        ignored: [getPath('./fixtures/basic/dist')], // ignore dist change because of parallized test
+        ignored: [
+          getPath('./fixtures/basic/dist'),
+        ], // ignore dist change because of parallized test
       },
     },
     plugins: [

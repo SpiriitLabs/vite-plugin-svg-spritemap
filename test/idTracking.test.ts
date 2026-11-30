@@ -75,7 +75,9 @@ describe('duplicate id tracking', () => {
     let renamed = false
     // `a` starts as `one` then becomes `two`; `b` always wants `one`
     const { manager, logger } = createManager(dir, {
-      idify: name => (name === 'a' && renamed ? 'two' : 'one'),
+      idify: name => (name === 'a' && renamed
+        ? 'two'
+        : 'one'),
     })
 
     await manager.update(`${dir}/a.svg`, 'create')
@@ -87,6 +89,8 @@ describe('duplicate id tracking', () => {
 
     // `one` was given up by `a`, so `b` may take it
     expect(spy).not.toHaveBeenCalled()
-    expect([...manager.svgs.values()].map(item => item.id).sort()).toEqual(['one', 'two'])
+    expect([
+      ...manager.svgs.values(),
+    ].map(item => item.id).sort()).toEqual(['one', 'two'])
   })
 })

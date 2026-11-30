@@ -146,7 +146,9 @@ export function parseVirtualSpritemapId(id: string): ParsedVirtualSpritemapId | 
   const params = new URLSearchParams((rawQuery ?? '').replace(/#.*$/, ''))
   const kind: SpritemapModuleKind = params.has('raw')
     ? 'raw'
-    : params.has('url') ? 'url' : 'object'
+    : params.has('url')
+      ? 'url'
+      : 'object'
 
   return { name, kind }
 }
@@ -164,12 +166,16 @@ export function collectRouteNames(plugins: readonly { api?: unknown }[] | undefi
 
   // A config built by hand exposes no plugins; reporting this instance alone
   // beats reporting none
-  return names.length > 0 ? names : [ownName]
+  return names.length > 0
+    ? names
+    : [ownName]
 }
 
 /** Error text for an id naming no configured instance */
 export function unknownVirtualSpritemapError(id: string, routeNames: string[]): string {
-  const available = [...new Set(routeNames)].map(name => `"${VIRTUAL_SPRITEMAP}/${name}"`).join(', ')
+  const available = [
+    ...new Set(routeNames),
+  ].map(name => `"${VIRTUAL_SPRITEMAP}/${name}"`).join(', ')
   return `"${id}" names no configured spritemap. Available: ${available}.`
 }
 

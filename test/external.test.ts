@@ -21,7 +21,9 @@ function callConfigHook(userConfig: UserConfig): UserConfig | null | void {
   const plugin = VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'))
     .find(item => item.name === 'vite-plugin-svg-spritemap:build')!
   const hook = plugin.config!
-  const handler = typeof hook === 'function' ? hook : hook.handler
+  const handler = typeof hook === 'function'
+    ? hook
+    : hook.handler
 
   return handler.call(
     undefined as never,
@@ -34,7 +36,9 @@ describe('external', () => {
   it('leaves the user external array untouched', () => {
     const userExternal: ExternalOption = ['jquery']
     const userConfig: UserConfig = {
-      build: { rollupOptions: { external: userExternal } },
+      build: {
+        rollupOptions: { external: userExternal },
+      },
     }
 
     const first = callConfigHook(userConfig)

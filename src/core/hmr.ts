@@ -38,7 +38,9 @@ export function generateHMR(event: string, spritemap: string | undefined, option
 
   return `console.debug('[vite-plugin-svg-spritemap]', 'connected.')
     ${options.injectSvgOnDev ? injectSvg : ''}
-    ${options.injectSvgOnDev ? `injectSvg(${JSON.stringify({ spritemap })})` : ''}
+    ${options.injectSvgOnDev
+      ? `injectSvg(${JSON.stringify({ spritemap })})`
+      : ''}
     if (import.meta.hot) {
       import.meta.hot.on('${event}', data => {
         console.debug('[vite-plugin-svg-spritemap]', 'update for route ' + data.route.name)

@@ -12,7 +12,10 @@ describe('gutter', () => {
     if (Object.hasOwn(gutterConfigs, key)) {
       it(key, async () => {
         const gutter = gutterConfigs[key]
-        const result = await buildVite({ name: `gutter_${key}`, options: { gutter } })
+        const result = await buildVite({
+          name: `gutter_${key}`,
+          options: { gutter },
+        })
         if (!('output' in result))
           return
         const asset = result.output.find(

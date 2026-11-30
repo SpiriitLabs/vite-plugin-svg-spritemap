@@ -105,12 +105,14 @@ describe('sVGManager', () => {
   it('keeps the original source and warns when the optimizer throws', async () => {
     const { manager, logger } = createManager({
       svgo: {
-        plugins: [{
-          name: 'boom',
-          fn: () => {
-            throw new Error('boom')
+        plugins: [
+          {
+            name: 'boom',
+            fn: () => {
+              throw new Error('boom')
+            },
           },
-        }],
+        ],
       },
     })
     const spy = vi.spyOn(logger, 'warn')
@@ -214,7 +216,9 @@ describe('sVGManager variables', () => {
 
     await fs.writeFile(iconPath, icon('red'), 'utf8')
     try {
-      const { manager } = createManager({ styles: { filename: stylesPath, lang: 'scss' } }, iconPath)
+      const { manager } = createManager({
+        styles: { filename: stylesPath, lang: 'scss' },
+      }, iconPath)
 
       await manager.updateAll()
       const before = await fs.readFile(stylesPath, 'utf8')

@@ -80,7 +80,9 @@ describe('styles generation', () => {
       const includes = styleIncludes[lang as StylesLang]
       for (const include of includes) {
         it(`include ${lang} ${JSON.stringify(include)}`, async () => {
-          const includePath = Array.isArray(include) ? include.join('_') : include
+          const includePath = Array.isArray(include)
+            ? include.join('_')
+            : include
           const filename = getPath(`./fixtures/basic/styles/spritemap_include_${includePath}.${lang}`)
 
           await buildVite({
@@ -132,7 +134,9 @@ describe('styles generation', () => {
     await buildVite({
       name: 'styles_shared',
       path: './fixtures/basic/variables/*.svg',
-      options: { styles: { filename: first, lang: 'scss' } },
+      options: {
+        styles: { filename: first, lang: 'scss' },
+      },
       viteConfig: {
         plugins: [
           VitePluginSvgSpritemap(getPath('./fixtures/basic/variables/*.svg'), {
@@ -140,7 +144,12 @@ describe('styles generation', () => {
             styles: {
               filename: second,
               lang: 'scss',
-              names: { prefix: 'p2', sprites: 's2', mixin: 'm2', variables: 'v2' },
+              names: {
+                prefix: 'p2',
+                sprites: 's2',
+                mixin: 'm2',
+                variables: 'v2',
+              },
             },
           }),
         ],
@@ -181,7 +190,9 @@ describe('styles generation', () => {
           styles: {
             filename,
             lang,
-            include: lang === 'css' ? ['bg'] : ['data'],
+            include: lang === 'css'
+              ? ['bg']
+              : ['data'],
           },
         },
       })

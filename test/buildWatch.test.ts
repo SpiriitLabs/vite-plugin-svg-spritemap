@@ -6,7 +6,9 @@ import { getPath } from './helpers/path'
 
 // Hooks are declared as plain methods, but the type allows the object form
 function handlerOf(hook: unknown): (...args: never[]) => unknown {
-  return (typeof hook === 'function' ? hook : (hook as { handler: never }).handler) as never
+  return (typeof hook === 'function'
+    ? hook
+    : (hook as { handler: never }).handler) as never
 }
 
 describe('build watch files', () => {

@@ -19,7 +19,9 @@ describe('svgo getOptions', () => {
   })
 
   it('returns the custom config when object', () => {
-    const config: SvgoConfig = { plugins: ['prefixIds'] }
+    const config: SvgoConfig = {
+      plugins: ['prefixIds'],
+    }
     expect(getOptions(config, 'sprite-')).toBe(config)
   })
 

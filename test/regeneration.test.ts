@@ -10,7 +10,9 @@ import { getPath } from './helpers/path'
 vi.mock('mini-svg-data-uri', async (importOriginal) => {
   // the package types use `export =`, but vitest's ESM interop serves it as a default export
   const mod = await importOriginal<{ default: typeof svgToMiniDataURI }>()
-  return { default: vi.fn(mod.default) }
+  return {
+    default: vi.fn(mod.default),
+  }
 })
 
 const root = getPath('./fixtures/regeneration')

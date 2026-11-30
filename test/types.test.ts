@@ -277,7 +277,17 @@ describe('types class', () => {
   const root = getPath('./fixtures/basic')
 
   function svgEntry(id: string, filePath: string): [string, SvgMapObject] {
-    return [filePath, { id, filePath, width: 1, height: 1, viewBox: [0, 0, 1, 1], source: '<svg/>' }]
+    return [
+      filePath,
+      {
+        id,
+        filePath,
+        width: 1,
+        height: 1,
+        viewBox: [0, 0, 1, 1],
+        source: '<svg/>',
+      },
+    ]
   }
 
   it('returns an empty string when types generation is disabled', () => {

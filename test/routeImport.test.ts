@@ -9,7 +9,9 @@ import { getPath } from './helpers/path'
 
 // Hooks are declared as plain methods, but the type allows the object form
 function handlerOf(hook: unknown): (...args: never[]) => unknown {
-  return (typeof hook === 'function' ? hook : (hook as { handler: never }).handler) as never
+  return (typeof hook === 'function'
+    ? hook
+    : (hook as { handler: never }).handler) as never
 }
 
 const ROUTE = '/__spritemap'
@@ -23,7 +25,13 @@ describe('route as an import specifier', () => {
     async function devPlugins({ route, base = '/' }: { route?: string, base?: string } = {}) {
       const plugins = VitePluginSvgSpritemap(
         getPath('./fixtures/basic/svg/*.svg'),
-        { svgo: false, oxvg: false, styles: false, types: false, ...(route && { route }) },
+        {
+          svgo: false,
+          oxvg: false,
+          styles: false,
+          types: false,
+          ...(route && { route }),
+        },
       )
       const common = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:common')!
       const dev = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:dev')!
@@ -37,7 +45,9 @@ describe('route as an import specifier', () => {
       } as unknown as ResolvedConfig
 
       await handlerOf(common.configResolved).call(undefined as never, config as never)
-      await handlerOf(dev.buildStart).call({ addWatchFile: () => {} } as never)
+      await handlerOf(dev.buildStart).call({
+        addWatchFile: () => {},
+      } as never)
 
       return dev
     }
@@ -82,10 +92,12 @@ describe('route as an import specifier', () => {
         root: getPath('./fixtures/basic'),
         optimizeDeps: { noDiscovery: true },
         server: { port: 5302 },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+          }),
+        ],
       })
       await server.listen()
       const importer = await server.transformRequest('/import-spritemap.js')
@@ -106,7 +118,12 @@ describe('route as an import specifier', () => {
       // every spelling collapses onto one id, so the module graph keeps one entry
       it('resolves the base-prefixed specifier the ssr loader passes on', async () => {
         const dev = await devPlugins({ base: BASE })
-        for (const id of [BASED_ROUTE, `${BASED_ROUTE}__a1b2c3`, ROUTE, `${ROUTE}__a1b2c3`])
+        for (const id of [
+          BASED_ROUTE,
+          `${BASED_ROUTE}__a1b2c3`,
+          ROUTE,
+          `${ROUTE}__a1b2c3`,
+        ])
           expect(handlerOf(dev.resolveId).call(undefined as never, id as never)).toBe(MODULE_ID)
         expect(MODULE_ID).not.toContain('build-website')
       })
@@ -160,10 +177,12 @@ describe('route as an import specifier', () => {
           base: BASE,
           optimizeDeps: { noDiscovery: true },
           server: { port: 5304 },
-          plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-            styles: false,
-            types: false,
-          })],
+          plugins: [
+            VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+              styles: false,
+              types: false,
+            }),
+          ],
         })
         await server.listen()
         // a hash the server never wrote, what a stale importer holds
@@ -229,10 +248,12 @@ describe('route as an import specifier', () => {
             preserveEntrySignatures: 'strict',
           },
         },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+          }),
+        ],
       }) as RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
@@ -255,12 +276,17 @@ describe('route as an import specifier', () => {
         base: './',
         build: {
           write: false,
-          rollupOptions: { input: getPath(input), preserveEntrySignatures: 'strict' },
+          rollupOptions: {
+            input: getPath(input),
+            preserveEntrySignatures: 'strict',
+          },
         },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+          }),
+        ],
       }) as RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
@@ -276,12 +302,16 @@ describe('route as an import specifier', () => {
         root: getPath('./fixtures/basic'),
         build: {
           write: false,
-          rollupOptions: { input: getPath('./fixtures/basic/import-missing.js') },
+          rollupOptions: {
+            input: getPath('./fixtures/basic/import-missing.js'),
+          },
         },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+          }),
+        ],
       })
 
       await expect(build2).rejects.toThrow(/does-not-exist/)
@@ -297,13 +327,17 @@ describe('route as an import specifier', () => {
         root: getPath('./fixtures/basic'),
         build: {
           write: false,
-          rollupOptions: { input: getPath('./fixtures/basic/import-missing.js') },
+          rollupOptions: {
+            input: getPath('./fixtures/basic/import-missing.js'),
+          },
         },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-          output: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+            output: false,
+          }),
+        ],
       })
 
       await expect(build2).rejects.toThrow(/does-not-exist/)
@@ -322,11 +356,13 @@ describe('route as an import specifier', () => {
             preserveEntrySignatures: 'strict',
           },
         },
-        plugins: [VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-          styles: false,
-          types: false,
-          output: false,
-        })],
+        plugins: [
+          VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+            styles: false,
+            types: false,
+            output: false,
+          }),
+        ],
       }) as RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!

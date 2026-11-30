@@ -18,7 +18,9 @@ beforeAll(async () => {
       // 0 avoids colliding with the other suites' fixed ports
       port: 0,
       watch: {
-        ignored: [getPath('./fixtures/basic/dist')],
+        ignored: [
+          getPath('./fixtures/basic/dist'),
+        ],
       },
     },
     plugins: [
@@ -78,7 +80,13 @@ describe('runtime theming', () => {
       <img id="img-themed" width="24" height="24" style="--color: #f00" src="/__spritemap#sprite-themable-view">
     `, async (page) => {
       const [usePlain, useThemed, useThemedAgain, imgPlain, imgThemed] = await Promise.all(
-        ['use-plain', 'use-themed', 'use-themed-again', 'img-plain', 'img-themed'].map(id => shot(page, id)),
+        [
+          'use-plain',
+          'use-themed',
+          'use-themed-again',
+          'img-plain',
+          'img-themed',
+        ].map(id => shot(page, id)),
       )
 
       // inherited properties cascade into the shadow tree, across documents

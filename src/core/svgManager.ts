@@ -569,7 +569,9 @@ export class SVGManager {
    * Sort the internal SVGs Map alphabetically by file path
    */
   private _sortSvgs(): void {
-    const entries = [...this._svgs.entries()]
+    const entries = [
+      ...this._svgs.entries(),
+    ]
     entries.sort((a, b) => a[0].localeCompare(b[0]))
 
     this._svgs.clear()

@@ -11,7 +11,10 @@ describe('idify', () => {
     if (Object.hasOwn(idifyConfigs, key)) {
       it.concurrent(key, async () => {
         const idify = idifyConfigs[key]
-        const result = await buildVite({ name: `idify_${key}`, options: { idify } })
+        const result = await buildVite({
+          name: `idify_${key}`,
+          options: { idify },
+        })
         if (!('output' in result))
           return
         const asset = result.output.find(

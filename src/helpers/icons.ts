@@ -14,9 +14,16 @@ export interface IconEntry {
  */
 export function sortedIcons(svgs: Map<string, SvgMapObject>): IconEntry[] {
   return Array.from(svgs.values())
-    .map(({ id, filePath }) => ({ id, posixPath: normalizePath(filePath) }))
+    .map(({ id, filePath }) => ({
+      id,
+      posixPath: normalizePath(filePath),
+    }))
     // Locale-independent sort so the output is deterministic across environments.
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .sort((a, b) => (a.id < b.id
+      ? -1
+      : a.id > b.id
+        ? 1
+        : 0))
 }
 
 /**
