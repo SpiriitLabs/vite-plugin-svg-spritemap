@@ -3,6 +3,7 @@ import type { HMRUpdate } from '@/events'
 import type { Options, Shared } from '@/types'
 import { relative } from 'node:path'
 import picomatch from 'picomatch'
+import { isCSSRequest } from 'vite'
 import { generateHMR } from '@/core/hmr'
 import { iconIds } from '@/helpers/icons'
 import { collectRouteNames, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
@@ -18,6 +19,10 @@ const filterBodyClose = /<\/body\s*>/i
 
 export default function DevPlugin(shared: Shared): Plugin {
   let routeNames: string[] = []
+  // `server.origin`, which Vite strips of a trailing slash, is put on an asset
+  // url the way Vite puts it on its own: in a stylesheet and on a url handed to
+  // a script as a value, never on a string written in one (#140)
+  let origin = ''
   const virtualModuleId = '/@vite-plugin-svg-spritemap/client'
   const event = 'vite-plugin-svg-spritemap:update'
   // Vue's `transformAssetUrls` turns a route reference into an import (#54)
@@ -79,6 +84,7 @@ export default function DevPlugin(shared: Shared): Plugin {
     },
     configResolved(config) {
       routeNames = collectRouteNames(config.plugins, shared.options.route.name)
+      origin = config.server.origin ?? ''
     },
     resolveId: {
       // `routeUrlBase` is only known at `configResolved`, after this filter is
@@ -132,7 +138,7 @@ export default function DevPlugin(shared: Shared): Plugin {
             svgManager,
             shared.options,
             // Recomputed per load, so a stale importer still gets a served url
-            () => `${shared.routeUrlBase}__${svgManager.hash}`,
+            () => `${origin}${shared.routeUrlBase}__${svgManager.hash}`,
           ))
         }
 
@@ -290,10 +296,15 @@ export default function DevPlugin(shared: Shared): Plugin {
         if (parseSvgQuery(id))
           return
 
+        // in a script the reference may be an import specifier, which an
+        // origin would turn into a url the browser fetches as a module
+        const url = `${shared.routeUrlBase}__${shared.svgManager.hash}`
         return {
           code: code.replace(
             createRouteRegExp(shared.routeUrl),
-            `${shared.routeUrlBase}__${shared.svgManager.hash}`,
+            isCSSRequest(id)
+              ? origin + url
+              : url,
           ),
           map: null,
         }

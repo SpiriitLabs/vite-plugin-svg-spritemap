@@ -40,7 +40,7 @@ export default function VuePlugin(shared: Shared): Plugin {
         // build the route is rewritten to the emitted asset path instead, so
         // the raw route is left in place.
         const routeUrl = config.command === 'serve'
-          ? `${shared.routeUrlBase}__${svgManager.hash}`
+          ? `${config.server.origin ?? ''}${shared.routeUrlBase}__${svgManager.hash}`
           : shared.routeUrlBase
 
         let source = ''

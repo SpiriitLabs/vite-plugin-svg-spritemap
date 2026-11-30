@@ -100,6 +100,17 @@ so early releases summarise the most user-facing changes rather than every commi
   SMIL timing, aria id lists and the selectors of its `<style>`. Something
   outside the spritemap that pointed at an inner id by its old name has to use
   the new one ([#142]).
+- With Vite's `server.origin` set, as a backend integration does (WordPress,
+  Laravel), a spritemap url in a stylesheet stayed root-relative, so a page
+  served by the backend requested it from itself instead of the dev server. The
+  plugin now applies `server.origin` as Vite does for its own assets: in a
+  stylesheet, a generated mixin included, and on the url `virtual:spritemap` and
+  the Vue components hand out. A string written in a script is left as it is,
+  as Vite leaves its own. A browser refuses a `<use>` pointing at another
+  origin, so with `server.origin` set, a `<use>` built from those urls only
+  renders in a page on that origin: a backend page keeps using
+  [`injectSvgOnDev`](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/options/#injectsvgondev)
+  and a local `#sprite-…` reference ([#140]).
 - With two instances whose routes start alike, `/__sprite` and `/__spritemap`,
   updating the first one's icons in dev rewrote the second one's references in
   the page to the first route.
@@ -629,6 +640,7 @@ so early releases summarise the most user-facing changes rather than every commi
 [#135]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/135
 [#136]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/136
 [#138]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/138
+[#140]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/140
 [#141]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/141
 [#142]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/142
 [#143]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/143

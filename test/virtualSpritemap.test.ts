@@ -159,7 +159,7 @@ describe('duplicate route names', () => {
 // so a dependency or a monorepo sibling can reference it too (#135, #49, #52, #59)
 describe('virtual:spritemap', () => {
   describe('dev', () => {
-    async function devPlugins({ route, base = '/', siblings, pattern, idify }: { route?: string, base?: string, siblings?: string[], pattern?: string, idify?: UserOptions['idify'] } = {}) {
+    async function devPlugins({ route, base = '/', origin, siblings, pattern, idify }: { route?: string, base?: string, origin?: string, siblings?: string[], pattern?: string, idify?: UserOptions['idify'] } = {}) {
       const plugins = VitePluginSvgSpritemap(
         pattern ?? getPath('./fixtures/basic/svg/*.svg'),
         {
@@ -174,12 +174,13 @@ describe('virtual:spritemap', () => {
       const common = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:common')!
       const dev = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:dev')!
 
-      // Only `root`, `logger`, `command` and `base` are read on this path
+      // Only `root`, `logger`, `command`, `base` and `server.origin` are read on this path
       const config = {
         root: getPath('./fixtures/basic'),
         logger: createLogger('silent'),
         command: 'serve',
         base,
+        server: { origin },
         // What `collectRouteNames` reads: each instance publishes its route name
         ...(siblings && {
           plugins: siblings.map(routeName => ({
@@ -254,6 +255,19 @@ describe('virtual:spritemap', () => {
       const id = handlerOf(dev.resolveId).call(undefined as never, `${VIRTUAL}?url` as never)
       const code = handlerOf(dev.load).call(undefined as never, id as never) as string
       expect(code).toMatch(/^export default "\/build-website\/__spritemap__[a-f0-9]+"$/)
+    })
+
+    // As Vite does for an imported asset, so a page served by a backend fetches
+    // the spritemap from the dev server (#140)
+    it('puts server.origin on the url it exports', async () => {
+      const dev = await devPlugins({ base: '/build-website/', origin: 'http://localhost:5173' })
+      const url = handlerOf(dev.resolveId).call(undefined as never, `${VIRTUAL}?url` as never)
+      expect(handlerOf(dev.load).call(undefined as never, url as never))
+        .toMatch(/^export default "http:\/\/localhost:5173\/build-website\/__spritemap__[a-f0-9]+"$/)
+
+      const object = handlerOf(dev.resolveId).call(undefined as never, VIRTUAL as never)
+      expect(handlerOf(dev.load).call(undefined as never, object as never))
+        .toMatch(/^const url = "http:\/\/localhost:5173\/build-website\/__spritemap__[a-f0-9]+"$/m)
     })
 
     // The id a user writes carries no base, so `withoutBase` never applies to it
