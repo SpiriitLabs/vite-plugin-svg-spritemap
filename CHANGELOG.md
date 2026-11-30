@@ -41,6 +41,17 @@ so early releases summarise the most user-facing changes rather than every commi
   listing the ones that exist. Types ship in
   `@spiriit/vite-plugin-svg-spritemap/client` ([#135]).
 
+### Changed
+
+- `@oxvg/napi` 0.0.8 to 0.0.10 are supported, and 0.0.7 no longer is. The peer
+  range only accepted 0.0.7, so npm refused to install the plugin next to a
+  newer OXVG ([#143]). 0.0.8 fixed both OXVG bugs a `var()` ran into, the
+  process abort on one in a style declaration ([oxvg#264]) and the deleted
+  `var()` stroke, so the jobs skipped for those icons run again: a themed icon
+  is now optimized as fully as any other. Upgrade OXVG along with the plugin,
+  since 0.0.7 would abort again. A custom `prefixIds` job takes
+  `{ type: 'Prefix', prefix }` from OXVG 0.0.10, `field0` before it.
+
 ### Fixed
 
 - The generated SCSS file declared its `@use "sass:*"` loads below the sprites map
@@ -593,5 +604,6 @@ so early releases summarise the most user-facing changes rather than every commi
 [#135]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/135
 [#136]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/136
 [#138]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/138
+[#143]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/143
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
 [svg-spritemap-webpack-plugin]: https://github.com/cascornelissen/svg-spritemap-webpack-plugin/blob/master/docs/variables.md

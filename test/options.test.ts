@@ -76,7 +76,7 @@ describe('createOptions styles lang', () => {
 
 describe('createOptions optimizers', () => {
   // a conditional config hands `null` over, and OXVG reads it as "run your own
-  // preset", which aborts the process on a `var()` in a style declaration
+  // preset" rather than the SVGO one
   it.each(['svgo', 'oxvg'] as const)('normalizes a null %s to the default', (optimizer) => {
     const { options } = createOptions({
       // deliberately outside the union, to cover a plain js caller

@@ -225,7 +225,7 @@ describe('variables parsing', () => {
   })
 
   // an editor may write every element out with its namespace prefix, and it is the
-  // same element: leaving it out both misses the variable and aborts OXVG
+  // same element
   it('extracts a var() from a namespaced style element', () => {
     const result = extractSvgVariables('<svg:svg><svg:style>.a{fill:var(--hover, #f00)}</svg:style></svg:svg>')
     expect(result?.defaults).toEqual(new Map([

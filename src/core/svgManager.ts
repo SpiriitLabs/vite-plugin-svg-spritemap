@@ -9,7 +9,7 @@ import { basename, dirname, resolve } from 'node:path'
 import { hashContent } from '@helpers/hash'
 import { toUserUnits } from '@helpers/length'
 import { log } from '@helpers/log'
-import { getOptimize as getOptimiseOxvg, getOptions as getOptionsOxvg, withoutVariablesJobs } from '@helpers/oxvg'
+import { getOptimize as getOptimiseOxvg, getOptions as getOptionsOxvg } from '@helpers/oxvg'
 import { getOptimize as getOptimizeSvgo, getOptions as getOptionsSvgo } from '@helpers/svgo'
 import { extractSvgVariables, hasVariables, resolvesSpritemap, resolveVariableTokens, sortVariableDefaults } from '@helpers/variables'
 import { DOMImplementation, DOMParser, XMLSerializer } from '@xmldom/xmldom'
@@ -253,13 +253,8 @@ export class SVGManager {
    */
   private async _optimizeSvg(svg: string): Promise<string> {
     if (this._optimize && this._optimizeType) {
-      // not gated on the `variables` option: OXVG corrupts a `var()` regardless
-      const config = this._optimizeType === 'oxvg'
-        ? withoutVariablesJobs(svg, this._optimizeConfig)
-        : this._optimizeConfig
-
       try {
-        const optimizedSvg = this._optimize(svg, config)
+        const optimizedSvg = this._optimize(svg, this._optimizeConfig)
         if (typeof optimizedSvg === 'string')
           return optimizedSvg
         // OXVG returns a string, SVGO an object with `data`
