@@ -77,7 +77,7 @@ describe('dev server', () => {
   it.todo('has HMR')
 })
 
-describe('routes sharing a prefix', { sequential: true }, () => {
+describe('routes sharing a prefix', () => {
   let overlapServer: ViteDevServer
   let overlapUrl: string
 

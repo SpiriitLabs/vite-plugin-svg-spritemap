@@ -1,5 +1,5 @@
 import type { Browser, Page } from 'playwright'
-import type { ViteDevServer } from 'vite'
+import type { CustomPayload, ViteDevServer } from 'vite'
 import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
@@ -100,8 +100,8 @@ describe('injectSvgOnDev', () => {
 
     await vi.waitFor(() => {
       const update = send.mock.calls
-        .map(([payload]) => payload)
-        .find((payload): payload is Extract<typeof payload, { type: 'custom' }> =>
+        .map(([payload]): unknown => payload)
+        .find((payload): payload is CustomPayload =>
           typeof payload === 'object' && payload !== null && 'event' in payload
           && payload.event === 'vite-plugin-svg-spritemap:update')
 

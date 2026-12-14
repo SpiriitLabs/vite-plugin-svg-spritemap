@@ -1,3 +1,4 @@
+import type { StylesIncludeInput } from '../src/types'
 import { describe, expect, it } from 'vitest'
 import { createOptions } from '../src/helpers/options'
 
@@ -107,7 +108,7 @@ describe('createOptions styles include', () => {
     expect(logs.warn).toContainEqual(expect.stringContaining('"mixin" needs "data"'))
   })
 
-  it.each([
+  it.each<[boolean | StylesIncludeInput[]]>([
     [true],
     [false],
     [
@@ -119,7 +120,7 @@ describe('createOptions styles include', () => {
     [
       ['bg', 'mask'],
     ],
-  ] as const)('leaves %s alone', (include) => {
+  ])('leaves %s alone', (include) => {
     const { options, logs } = createOptions({
       styles: { filename: 'out.scss', include },
     })

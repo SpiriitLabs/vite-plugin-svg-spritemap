@@ -1,3 +1,4 @@
+import type { StylesIncludeInput } from '../src/types'
 import { promises as fs } from 'node:fs'
 import { DOMParser } from '@xmldom/xmldom'
 import less from 'less'
@@ -420,7 +421,7 @@ describe('variables generation', () => {
 
   // the mixin is the only thing that can substitute a token
   it('skips the template uri when no mixin is emitted', async () => {
-    async function withInclude(name: string, include: string[]): Promise<string> {
+    async function withInclude(name: string, include: StylesIncludeInput[]): Promise<string> {
       const filename = getPath(`./fixtures/basic/styles/spritemap_${name}.scss`)
       await buildVite({
         name: `variables_${name}`,
