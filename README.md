@@ -4,7 +4,7 @@
 
 > This plugin supports Vite 7 and 8.
 
-This Vite plugin generates a single SVG [spritemap](https://css-tricks.com/svg-sprites-use-better-icon-fonts/) with `<symbol>`/`<view>`/`<use>` for each SVG file. It can also generate a stylesheet (CSS/SCSS/Stylus/Less) containing the sprites to be used directly (via a Data URI or SVG fragments).
+This Vite plugin packs your SVG files into a single SVG [spritemap](https://css-tricks.com/svg-sprites-use-better-icon-fonts/), with a `<symbol>`, a `<view>` and a `<use>` for each file. It can also generate a stylesheet (CSS, SCSS, Stylus or Less) to use the sprites directly in your styles, as data URIs or SVG fragments.
 
 > [!NOTE]
 > This plugin is inspired by [svg-spritemap-webpack-plugin](https://github.com/cascornelissen/svg-spritemap-webpack-plugin) for Webpack.
@@ -51,9 +51,9 @@ export default {
 }
 ```
 
-The spritemap is now served at the route `/__spritemap`, and each icon is identified by its file name behind the `sprite-` prefix: `src/icons/spiriit.svg` is `sprite-spiriit`. On build, every reference to that route in a file processed by Vite is rewritten to the emitted asset.
+The spritemap is now served at the route `/__spritemap`. The id of an icon is its file name, with the `sprite-` prefix in front. So `src/icons/spiriit.svg` is `sprite-spiriit`. On build, every reference to that route in a file Vite processes is rewritten to the emitted file.
 
-By default, the spritemap supports both methods below. This can be configured through options.
+By default, the spritemap supports both methods below. You can change that with the options.
 
 **SVG**
 
@@ -63,7 +63,7 @@ By default, the spritemap supports both methods below. This can be configured th
 </svg>
 ```
 
-By default the generated spritemap uses the deprecated `xlink:href` attribute inside the `<use>` tags for compatibility. You can switch to the standard `href` attribute or emit both with an `xlink:href` fallback, via the [`output.hrefAttribute`](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/options/output.html#output-hrefattribute) option (`'xlink:href' | 'href' | 'both'`).
+For compatibility, the generated spritemap uses the deprecated `xlink:href` attribute in its `<use>` tags by default. With the [`output.hrefAttribute`](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/options/output.html#output-hrefattribute) option (`'xlink:href' | 'href' | 'both'`), you can switch to the standard `href` attribute, or write both and keep `xlink:href` as a fallback.
 
 **Img**
 

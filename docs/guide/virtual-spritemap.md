@@ -1,8 +1,14 @@
 # JavaScript API
 
-Every example in [Getting started](/guide/) writes the route by hand, `/__spritemap#sprite-vite`, and lets the plugin rewrite it. That works as long as the reference lives in a file Vite processes for your app. It does not help when you need the URL as a value: an icon name coming from data, a component in another workspace package, a component library published on npm.
+Every example in [Getting started](/guide/) writes the route by hand, as in `/__spritemap#sprite-vite`, and lets the plugin rewrite it. That works as long as the reference is in a file Vite processes for your app.
 
-`virtual:spritemap` is that value.
+Sometimes you need the URL as a value instead:
+
+- the icon name comes from data
+- the component lives in another package of your workspace
+- the component belongs to a library published on npm
+
+For these cases, import `virtual:spritemap`:
 
 ```js
 import spritemap from 'virtual:spritemap'
@@ -10,7 +16,7 @@ import spritemap from 'virtual:spritemap'
 useElement.setAttribute('href', spritemap.href('vite'))
 ```
 
-No route hardcoded, nothing to keep in sync with the config, and the same import works in dev, in build, under a [`base`](/guide/deployment) and through server-side rendering.
+You don't hardcode a route, and there is nothing to keep in sync with the config. The same import works in dev, in build, under a [`base`](/guide/deployment) and with server-side rendering.
 
 ## What it exports
 
@@ -20,18 +26,18 @@ import spritemap from 'virtual:spritemap'
 
 | Property | Type | Value |
 | --- | --- | --- |
-| `url` | `string` | The URL the plugin actually serves |
-| `name` | `string` | The instance's [`route.name`](/options/#route) |
-| `prefix` | `string` | The configured [`prefix`](/options/#prefix), already applied by `href` |
-| `icons` | `string[]` | Icon ids, sorted and **unprefixed** |
+| `url` | `string` | The URL the spritemap is served at |
+| `name` | `string` | The [`route.name`](/options/#route) of the instance |
+| `prefix` | `string` | The [`prefix`](/options/#prefix) option. `href` already adds it for you |
+| `icons` | `string[]` | The icon ids, sorted and **without the prefix** |
 | `href` | `(icon: string) => string` | `url#<prefix><icon>`, ready for a `<use>` reference |
 
-`url` is not the raw route: it is what the browser can fetch right now.
+`url` is not the raw route. It is the address the browser can fetch right now:
 
-- In dev, [`base`](/guide/deployment) is applied and a `__<hash>` cache-busting suffix is appended, so an edited icon is never served from cache: `/__spritemap__d016ad75`.
-- In build, it is the emitted asset path, hashed and following the base: `/assets/spritemap.d016ad75.svg`.
+- **In dev**, the [`base`](/guide/deployment) is applied and a `__<hash>` suffix is added, as in `/__spritemap__d016ad75`. The hash changes with the icons, so an edited icon is never served from the browser cache.
+- **In build**, it is the path of the emitted file, with its hash and the base: `/assets/spritemap.d016ad75.svg`.
 
-`icons` is the same list, in the same order, as the [generated `Icons` type](/options/#types), so the two can never disagree:
+`icons` holds the same names, in the same order, as the [generated `Icons` type](/options/#types). The two always match:
 
 ```js
 spritemap.icons // ['spiriit', 'vite']
@@ -40,7 +46,7 @@ spritemap.href('vite') // '/__spritemap__d016ad75#sprite-vite'
 
 ## The string forms
 
-Two queries give you a plain string instead of the object, following Vite's own meanings.
+Two queries give you a plain string instead of the object. They mean the same as everywhere else in Vite.
 
 ```js
 // The spritemap markup, the same document `injectSvgOnDev` inlines
@@ -49,21 +55,23 @@ import spritemapSource from 'virtual:spritemap?raw'
 import spritemapUrl from 'virtual:spritemap?url'
 ```
 
-`?url` is the same module a hand-written route reference resolves to, so both spellings stay one entry in the module graph.
+A route written by hand resolves to the same module as `?url`. You can use both in one project without loading anything twice.
 
-::: warning `?raw` inlines the sprite
-Importing `?raw` in a build inlines the markup into your chunk **while the asset file is still emitted**, so the sprite ships twice. Set [`output`](/options/output) to `false` if inlining is what you want. `?raw` keeps working in that case, it is the one form that does not need an emitted file.
+::: warning `?raw` puts the sprite in your JavaScript
+In a build, importing `?raw` writes the spritemap markup into your JavaScript chunk. The spritemap file is **still emitted** as well, so the sprite ships twice.
+
+If inlining is what you want, set [`output`](/options/output) to `false`. `?raw` keeps working then: it is the only form that doesn't need an emitted file.
 :::
 
 ## TypeScript
 
-The module is typed by the client types the plugin ships. Reference them once, in `vite-env.d.ts` or any `.d.ts` of your project:
+The plugin ships the types of this module. Reference them once, in `vite-env.d.ts` or in any `.d.ts` file of your project:
 
 ```ts
 /// <reference types="@spiriit/vite-plugin-svg-spritemap/client" />
 ```
 
-Combine with the [`types`](/options/#types) option to type icon names as well:
+To type the icon names as well, add the [`types`](/options/#types) option:
 
 ```ts
 import type { Icons } from './types/spritemap'
@@ -76,7 +84,7 @@ function icon(name: Icons): string {
 
 ## Plain JavaScript
 
-Building a reference at runtime, from a name you only know then:
+Here is how to build a reference at runtime, from a name you only know then:
 
 ```js
 import spritemap from 'virtual:spritemap'
@@ -95,18 +103,17 @@ function renderIcon(name) {
 spritemap.icons.forEach(name => document.body.appendChild(renderIcon(name)))
 ```
 
-Set the attribute rather than building a markup string. An icon name is usually a
-literal or one of `spritemap.icons`, both of which come from your own filenames,
-but the moment a name arrives from data (a CMS field, a route param), string
-markup is an injection point and `setAttribute` is not.
+**Set the attribute, don't build a markup string.** An icon name usually comes from your own filenames, either as a literal or from `spritemap.icons`. But a name may one day come from data, such as a CMS field or a route parameter. A markup string is then open to injection, and `setAttribute` is not.
 
-Editing an icon patches the sprite in place, with no page reload: the URL you already hold keeps working whatever hash it carries, because the dev server answers every one of them. Adding, removing or renaming an icon changes `icons`, so the module is regenerated and the page reloads with the new list.
+**Editing an icon doesn't reload the page.** The sprite is patched in place. The URL you already hold keeps working, whatever hash it carries, because the dev server answers all of them.
 
-The same shape wraps into a component in whatever framework you use: Svelte, SvelteKit, Solid, Angular, [React](#react). Vue and Nuxt have [dedicated components](/guide/vue), which give you a `<title>` slot and per-icon imports, so prefer those there.
+**Adding, removing or renaming an icon reloads the page.** Each of these changes `icons`, so the module is generated again with the new list.
+
+You can wrap the same code in a component with any framework: Svelte, SvelteKit, Solid, Angular, [React](#react). For Vue and Nuxt, prefer the [dedicated components](/guide/vue). They give you a `<title>` slot and one import per icon.
 
 ## React
 
-A small component is all React needs:
+React only needs a small component:
 
 ```tsx
 import type { SVGProps } from 'react'
@@ -137,20 +144,20 @@ export function Icon({ name, title, ...props }: IconProps) {
 
 `Icons` comes from the [`types`](/options/#types) option. Without it, type `name` as a `string`.
 
-There is no React loader like [`?use`](/guide/vue), and none is planned for now: this component already gets the right URL in dev and in build. The [React demo](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/react) uses it as is.
+There is no React loader like [`?use`](/guide/vue), and none is planned for now. This component already gets the right URL in dev and in build. The [React demo](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/react) uses it as it is.
 
 ## Choosing an instance
 
-An id always names **one** instance, by its [`route.name`](/options/#route):
+When you run [several instances](/guide/multiple-instances) of the plugin, an import always names exactly **one** of them, by its [`route.name`](/options/#route):
 
 ```js
 import spritemap from 'virtual:spritemap'
 import flags from 'virtual:spritemap/__flags'
 ```
 
-The bare `virtual:spritemap` is the id of the instance named `spritemap`, which is the default name. It is not a "whichever instance is configured" fallback: adding a second instance can never change what an import already written in your code means.
+`virtual:spritemap`, with nothing after it, is the instance named `spritemap`. That is the default name. It doesn't mean "whichever instance exists". If you add a second instance later, the imports you already wrote still point at the same sprite.
 
-`route.name` defaults to the route URL without its leading slash, so the [multiple instance](/guide/multiple-instances) setup below answers to `virtual:spritemap` and `virtual:spritemap/__flags`:
+By default, `route.name` is the route URL without its leading slash. With the setup below, the two instances answer to `virtual:spritemap` and `virtual:spritemap/__flags`:
 
 ```ts
 export default {
@@ -161,7 +168,7 @@ export default {
 }
 ```
 
-Pass the object form to choose the id yourself:
+To choose the name yourself, pass `route` as an object:
 
 ```ts
 VitePluginSvgSpritemap('./src/flags/*.svg', {
@@ -169,19 +176,19 @@ VitePluginSvgSpritemap('./src/flags/*.svg', {
 })
 ```
 
-An id naming no configured instance fails at resolution, listing the ones that exist, rather than silently returning the wrong sprite:
+An import that names no instance fails when Vite resolves it. The error lists the instances that exist, so you never get the wrong sprite silently:
 
 ```
 "virtual:spritemap/typo" names no configured spritemap. Available: "virtual:spritemap/spritemap", "virtual:spritemap/__flags".
 ```
 
-::: tip Two instances cannot share a name
-`route.name` is what an id resolves through, so the plugin warns when several instances claim the same one, and the first of them answers for all.
+::: tip Two instances can't share a name
+An import finds its instance through `route.name`. When several instances have the same name, the plugin warns, and the first one answers for all of them.
 :::
 
 ## Monorepo
 
-The plugin runs in the app, once. A sibling workspace package does not configure it and does not need to: `virtual:spritemap` is resolved by whichever Vite build is running, so the same import in `packages/ui` gets the app's sprite.
+Configure the plugin once, in the app. Another package of the workspace doesn't configure it, and doesn't need to. `virtual:spritemap` is resolved by the Vite build that is running, so an import in `packages/ui` gets the sprite of the app.
 
 ```
 apps/site        → configures the plugin, imports @acme/ui
@@ -208,9 +215,9 @@ export function icon(name) {
 }
 ```
 
-Two things to keep in mind:
+Two things to check:
 
-- **The icons the sibling needs must be in the app's glob.** The glob is resolved from the Vite root and can leave the package, so point it at the sibling's icons, alongside your own if you have both.
+- **The glob of the app must match the icons the package needs.** The glob is resolved from the Vite root and can point outside the app. Point it at the icons of the package, next to your own if you have both.
 
   ```ts
   VitePluginSvgSpritemap([
@@ -219,13 +226,13 @@ Two things to keep in mind:
   ])
   ```
 
-- **The sibling must be part of the app's module graph**, which it is when the app imports it as source. A package built and published beforehand is the case below.
+- **Vite must process the source of the package.** That is the case when the app imports the package as source files. A package that is built and published beforehand is the next case.
 
 ## A package published on npm
 
-A component library can import `virtual:spritemap` and let the application it is installed into provide the sprite. This is the one recipe with real constraints, so here they are in full.
+A component library can import `virtual:spritemap` too. The application that installs the library then provides the sprite. This setup has more constraints than the others, so here are all of them.
 
-**In the library.** Import the module as usual, and mark it external in your build so it is still an import in the published file. Bundling it would try to resolve a sprite that only exists in the consumer's build.
+**In the library.** Import the module as usual. In your build, mark it as external, so the published file still holds the import. If the module were bundled, the build would try to resolve a sprite that only exists in the application.
 
 ```ts
 // the library's vite.config.ts
@@ -242,9 +249,9 @@ export default {
 }
 ```
 
-Add the plugin to `peerDependencies`, and say in your README which icon names the library expects.
+Add the plugin to your `peerDependencies`, and list in your README the icon names the library expects.
 
-**In the application.** Install and configure the plugin, and make the library's icons part of the glob. A glob may point inside `node_modules`, which is how a library ships its own icons:
+**In the application.** Install and configure the plugin, and add the icons of the library to the glob. A glob can point inside `node_modules`, which is how a library ships its own icons:
 
 ```ts
 export default {
@@ -257,12 +264,12 @@ export default {
 }
 ```
 
-Nothing else is required: the ids are excluded from dependency pre-bundling automatically, so a dependency importing them resolves the same way your own source does.
+That's all. The plugin excludes these imports from Vite's dependency pre-bundling, so an import in a dependency resolves the same way as one in your own source.
 
-::: warning The consumer's route name has to match
-A library importing the bare `virtual:spritemap` needs an instance named `spritemap`. An application that sets `route: '/__icons'` renames its instance to `__icons`, and the library's import then fails with `"virtual:spritemap" names no configured spritemap`.
+::: warning The route name of the application has to match
+A library that imports `virtual:spritemap` needs an instance named `spritemap`. If the application sets `route: '/__icons'`, its instance is named `__icons`, and the import of the library fails with `"virtual:spritemap" names no configured spritemap`.
 
-Keeping the [`route`](/options/#route) URL and giving the instance the expected name settles it:
+To fix it, keep the [`route`](/options/#route) URL and give the instance the name the library expects:
 
 ```ts
 VitePluginSvgSpritemap('./src/icons/*.svg', {
@@ -270,12 +277,12 @@ VitePluginSvgSpritemap('./src/icons/*.svg', {
 })
 ```
 
-Documenting the name your library imports is part of shipping it.
+If you publish a library, document the name it imports.
 :::
 
 ## Server-side rendering
 
-The module resolves in the SSR environment too, so Nuxt, SvelteKit and any other SSR setup can build references while rendering on the server. In dev the URL points at the plugin's middleware, which is served by the same Vite server, and in build at the emitted asset.
+The module also resolves on the server, so Nuxt, SvelteKit and any other SSR setup can build references while rendering. In dev, the URL points at the middleware of the plugin, served by the same Vite server. In build, it points at the emitted file.
 
 ## Where the demos use it
 

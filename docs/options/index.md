@@ -1,6 +1,6 @@
 # Options
 
-The first argument is a glob, or an array of globs, matching your SVG files (resolved from the Vite root with [tinyglobby](https://github.com/SuperchupuDev/tinyglobby)).
+The first argument is a glob, or an array of globs, that matches your SVG files. Globs are resolved from the Vite root, with [tinyglobby](https://github.com/SuperchupuDev/tinyglobby).
 
 ```ts
 // vite.config.js / vite.config.ts
@@ -13,23 +13,7 @@ export default {
 }
 ```
 
-The second argument is an object of options, all of them optional. The example further down lists every one, and each is detailed below.
-
-::: tip The option types are exported
-`UserOptions` types the whole object, so a config you build outside `vite.config.ts` still gets checked:
-
-```ts
-import type { UserOptions, VariablesSpritemapMode } from '@spiriit/vite-plugin-svg-spritemap'
-
-const spritemap: VariablesSpritemapMode = 'resolve'
-export const icons: UserOptions = {
-  prefix: 'icon-',
-  variables: { spritemap }
-}
-```
-
-Every shape the plugin hands back is exported too, which is what an extracted [`styles.callback`](/guide/customize-styles-output) or `idify` needs: `StylesCallback` and its parts (`StylesCallbackContext`, `SpritemapGenerator`), `Options`, `SvgMapObject`, `SvgDataUriMapObject`, `SvgVariables`, and the option types themselves (`OptionsStyles`, `OptionsVariables`, `StylesLang`, `StylesInclude`, …). Inline callbacks infer without any of them.
-:::
+The second argument is an object of options. All of them are optional. The example below shows every option, and each one is described further down.
 
 ```ts
 // vite.config.js / vite.config.ts
@@ -93,7 +77,37 @@ export default {
 }
 ```
 
-Every option is listed above, each with the shape it accepts rather than its default. Most of them also take a shorthand: `output`, `styles` and `types` accept a string or `false`, `route` a string, `variables` a boolean, and `svgo`/`oxvg` a boolean. [svgo](#svgo) and [oxvg](#oxvg) are alternatives, not a pair: SVGO wins whenever it is installed and not set to `false`.
+The example shows the shape each option accepts, not its default value. Most options also have a shorter form:
+
+| Option | Shorter form |
+| --- | --- |
+| `output`, `styles`, `types` | a string, or `false` |
+| `route` | a string |
+| `variables`, `svgo`, `oxvg` | a boolean |
+
+[svgo](#svgo) and [oxvg](#oxvg) are alternatives: the plugin only runs one of them. SVGO is used whenever it is installed and not set to `false`.
+
+::: tip The option types are exported
+`UserOptions` types the whole options object. Use it when you build a config outside `vite.config.ts`, so it still gets checked:
+
+```ts
+import type { UserOptions, VariablesSpritemapMode } from '@spiriit/vite-plugin-svg-spritemap'
+
+const spritemap: VariablesSpritemapMode = 'resolve'
+export const icons: UserOptions = {
+  prefix: 'icon-',
+  variables: { spritemap }
+}
+```
+
+The types of what the plugin passes to your functions are exported too. You need them when you move a [`styles.callback`](/guide/customize-styles-output) or an `idify` out of the config, into a named function:
+
+- `StylesCallback`, and its parts `StylesCallbackContext` and `SpritemapGenerator`
+- `Options`, `SvgMapObject`, `SvgDataUriMapObject` and `SvgVariables`
+- the option types themselves: `OptionsStyles`, `OptionsVariables`, `StylesLang`, `StylesInclude`, …
+
+A callback written inline needs none of them: its types are inferred.
+:::
 
 ## output
 
@@ -108,19 +122,21 @@ See [Styles options](/options/styles).
 - **Type:** `false | string | { filename: string, groups?: Record<string, Glob> }`
 - **Default:** `false`
 
-File destination like `src/types/spritemap.d.ts` (relative to the Vite root) to enable type generation, or `false` to disable. You can also pass an object to additionally generate [grouped types](#grouped-types).
+Generates a TypeScript file with the names of your icons. You can then type the props of your components with it, and TypeScript catches an icon name that doesn't exist.
 
-When enabled, generates a TypeScript type definition file containing union types of all valid icon names from the spritemap. This allows you to type your icon props for better type safety.
+- A string such as `src/types/spritemap.d.ts` is where the file is written, relative to the Vite root.
+- `false` generates nothing.
+- An object also lets you generate [grouped types](#grouped-types).
 
-The generated file always includes the `Icons` type, plus two prefix-related types when a [`prefix`](#prefix) is set:
+The file holds up to three types:
 
-- **`Icons`**: Union type of all icon base IDs (without prefix)
-- **`Prefix`**: String literal type containing the prefix used in the spritemap (only generated when a prefix is set)
-- **`IconsPrefixed`**: Template literal type that combines the prefix with each icon ID, automatically generating `'sprite-icon1' | 'sprite-icon2' | 'sprite-icon3'` (only generated when a prefix is set)
+| Type | What it is | Generated |
+| --- | --- | --- |
+| `Icons` | a union of every icon id, without the prefix | always |
+| `Prefix` | the [`prefix`](#prefix) of the spritemap, as a string literal | when a prefix is set |
+| `IconsPrefixed` | every icon id with the prefix in front (`'sprite-icon1'`, `'sprite-icon2'`, …), built as a template literal type | when a prefix is set |
 
-When `prefix: false`, only the `Icons` type is generated.
-
-You can then use these types in your components.
+With `prefix: false`, only `Icons` is generated.
 
 ::: details Example
 
@@ -137,7 +153,7 @@ export default {
 }
 ```
 
-This will generate a file `src/types/spritemap.d.ts`:
+This generates `src/types/spritemap.d.ts`:
 
 ```ts
 // Generated by vite-plugin-svg-spritemap
@@ -151,10 +167,15 @@ export type IconsPrefixed = `${Prefix}${Icons}`
 
 ### Grouped types
 
-Pass the object form to split your icons into named sub-types alongside the global `Icons` type. This is useful when icons live in separate folders (e.g. `icons`, `flags`) and you want a dedicated type per folder.
+Pass an object to split your icons into named types, next to the global `Icons` type. It is useful when your icons are in separate folders, such as `icons` and `flags`, and you want one type per folder.
 
-- **`filename`**: file destination (same as the string form above).
-- **`groups`** (optional): a map of `TypeName` → glob(s). Each glob is matched against icon **file paths**, and the matching icon IDs become a union type named after the key. A group matching nothing resolves to `never`. Group names that collide with `Icons`, `Prefix` or `IconsPrefixed` are skipped with a warning.
+- **`filename`**: where the file is written, like the string form above.
+- **`groups`** (optional): an object whose keys are type names and whose values are globs. Each glob is matched against the **file paths** of the icons. The ids of the matching icons become a union type named after the key.
+
+Two things to know about groups:
+
+- A group that matches no icon is typed `never`.
+- A group named `Icons`, `Prefix` or `IconsPrefixed` is skipped, with a warning.
 
 ::: details Example
 
@@ -200,44 +221,48 @@ export type UiPrefixed = `${Prefix}${Ui}`
 - **Type:** `boolean | { spritemap?: 'preserve' | 'resolve' }`
 - **Default:** `{ spritemap: 'preserve' }`
 
-Controls icon variables: a `var(--name, default)` inside an SVG presentation attribute, a `style` attribute or a `<style>` element becomes a themable value your SCSS/Stylus/Less mixin can override per call site. See the [Variables guide](/guide/variables).
+Controls icon variables. A `var(--name, default)` written in an SVG becomes a themable value, and your SCSS, Stylus or Less mixin can override it each time you use the icon. The `var()` can sit in a presentation attribute, a `style` attribute or a `<style>` element. See the [Variables guide](/guide/variables).
 
-Set to `false` to skip parsing entirely and generate no defaults map.
+Set it to `false` to skip the parsing entirely. No defaults map is generated then.
 
 ## variables.spritemap
 
 - **Type:** `'preserve' | 'resolve'`
 - **Default:** `'preserve'`
 
-How themable values are written into the generated spritemap (the `<symbol>`/`<view>` content served at the route and emitted as an asset).
+How themable values are written in the generated spritemap, that is, the `<symbol>`/`<view>` content served at the route and emitted on build.
 
-- `'preserve'` keeps `fill="var(--color, #fff)"` verbatim, so any `<use>` element can be themed at runtime with real CSS custom properties, an external reference included.
-- `'resolve'` bakes each default in (`fill="#fff"`), for maximum tooling compatibility.
+- `'preserve'` keeps `fill="var(--color, #fff)"` as you wrote it. Any `<use>` element can then be themed at runtime with CSS custom properties, even through an external reference.
+- `'resolve'` replaces each `var()` with its default (`fill="#fff"`). Choose it when a tool that reads the spritemap doesn't handle `var()`.
 
-This does not affect the generated stylesheet: the data URI there always has its defaults baked in, and compile-time substitution through the mixin works either way.
+This option doesn't change the generated stylesheet. There, a data URI always has the defaults written in, and the mixin substitutes your values at compile time in both modes.
 
 ## prefix
 
 - **Type:** `string | false`
 - **Default:** `'sprite-'`
 
-Define the prefix of each sprite id in `<symbol>`/`<use>`/`<view>`: with the default, `alert.svg` is referenced as `#sprite-alert`. Set this option to `false` to disable the prefix.
+The prefix of each sprite id in `<symbol>`, `<use>` and `<view>`. With the default, `alert.svg` is referenced as `#sprite-alert`. Set it to `false` to remove the prefix.
 
-Keeping a prefix is recommended, to prevent conflicts with the other SVGs and ids of your project.
+We recommend keeping one. It prevents conflicts with the other SVGs and ids of your project.
 
 ## svgo
 
 - **Type:** `boolean | object`
 - **Default:** `false` if SVGO not installed, `true` if SVGO is installed
 
-Optimize each icon with [SVGO](https://svgo.dev). Takes an SVGO options object. If `true`, it will use the [default SVGO preset](https://github.com/svg/svgo#default-preset), if `false`, it will disable SVGO optimization.
+Optimizes each icon with [SVGO](https://svgo.dev).
+
+- `true` uses the [default SVGO preset](https://github.com/svg/svgo#default-preset).
+- `false` turns the SVGO optimization off.
+- An object is passed to SVGO as its options.
 
 ::: tip Leave `prefixIds` off
-The plugin already scopes the ids inside each icon to its symbol (see [Styles inside an icon](/guide/styles-inside-an-icon)). SVGO's `prefixIds` plugin rewrites every `#` reference, so an icon reusing another sprite (`<use href="#sprite-arrow"/>`) would point at an id that does not exist.
+The plugin already scopes the ids inside each icon to its symbol (see [Styles inside an icon](/guide/styles-inside-an-icon)). SVGO's `prefixIds` plugin would rewrite every `#` reference on top of that. An icon that reuses another sprite, with `<use href="#sprite-arrow"/>`, would then point at an id that doesn't exist.
 :::
 
-::: warning
-SVGO is an optional peer dependency: install `svgo` (version 4) in your project if you want `vite-plugin-svg-spritemap` to process your SVG files with it.
+::: warning Install SVGO yourself
+SVGO is an optional peer dependency. To have your SVG files processed with it, install `svgo` (version 4) in your project.
 :::
 
 ::: code-group
@@ -264,22 +289,27 @@ bun add -D svgo
 - **Type:** `boolean | object`
 - **Default:** `false` if OXVG not installed, `true` if OXVG is installed
 
-Optimize each icon with [OXVG](https://github.com/noahbald/oxvg), an SVG optimizer written in Rust. Takes an OXVG options object. If `false`, it will disable OXVG optimization.
+Optimizes each icon with [OXVG](https://github.com/noahbald/oxvg), an SVG optimizer written in Rust.
 
-If `true`, it runs the same configuration as the [svgo](#svgo) option, translated to OXVG jobs, so both optimizers enable the same set of jobs and disable the same ones.
+- `true` runs the same configuration as the [svgo](#svgo) option, translated to OXVG jobs. Both optimizers then enable the same jobs and disable the same ones.
+- `false` turns the OXVG optimization off.
+- An object is passed to OXVG as its options.
+
+::: tip SVGO comes first
+OXVG is only used when SVGO isn't installed, or when [svgo](#svgo) is set to `false`.
+:::
 
 ::: tip Leave `prefixIds` off
-The plugin already scopes the ids inside each icon to its symbol (see [Styles inside an icon](/guide/styles-inside-an-icon)). OXVG's `prefixIds` job rewrites every `#` reference, so an icon reusing another sprite (`<use href="#sprite-arrow"/>`) would point at an id that does not exist.
+The plugin already scopes the ids inside each icon to its symbol (see [Styles inside an icon](/guide/styles-inside-an-icon)). OXVG's `prefixIds` job would rewrite every `#` reference on top of that. An icon that reuses another sprite, with `<use href="#sprite-arrow"/>`, would then point at an id that doesn't exist.
 :::
 
-::: tip
-SVGO takes precedence over OXVG: OXVG is only used when SVGO is not installed, or when [svgo](#svgo) is set to `false`.
-:::
+::: warning Install `@oxvg/napi` 0.0.8 to 0.0.10
+Other versions don't work:
 
-::: warning
-You need to install `@oxvg/napi` **0.0.8 to 0.0.10**. 0.0.7 aborts the process on a `var()` in a style declaration, and earlier versions either ship no `convertSvgoConfig` at all or translate the SVGO config differently.
+- 0.0.7 aborts the process on a `var()` in a style declaration.
+- Earlier versions either ship no `convertSvgoConfig` at all, or translate the SVGO config differently.
 
-The native binding for your platform comes with it, you do not have to add it yourself: `@oxvg/napi` lists all of them as optional dependencies and your package manager keeps the one that matches.
+You don't have to add the native binding for your platform. `@oxvg/napi` lists all of them as optional dependencies, and your package manager keeps the one that matches.
 :::
 
 ::: code-group
@@ -306,10 +336,12 @@ bun add -D @oxvg/napi
 - **Type:** `boolean`
 - **Default:** `false`
 
-Inject the SVG Spritemap inside the body on dev. Useful for mitigating CORS issue with a [Backend](/guide/backend-integration).
+Injects the spritemap into the `<body>` of the page in dev. It is useful to work around CORS issues with a [backend](/guide/backend-integration).
 
-::: warning An icon's `<style>` element becomes a stylesheet of your page
-The spritemap is inlined into the body, so a `<style>` element carried by one of your icons is a stylesheet of the document and restyles anything its selectors match, an editor's `.cls-1` or `.st0` included. Referenced through a URL, which is what the build does, the same rules stay inside the spritemap document, so this shows up in dev only. See [Styles inside an icon](/guide/styles-inside-an-icon).
+::: warning The `<style>` element of an icon becomes a stylesheet of your page
+With this option, the spritemap is part of your page. A `<style>` element in one of your icons then styles the whole page: it restyles anything its selectors match, such as the `.cls-1` or `.st0` an editor exports.
+
+This only shows up in dev. In a build, the spritemap is referenced through a URL, and the same rules stay inside the spritemap document. See [Styles inside an icon](/guide/styles-inside-an-icon).
 :::
 
 ## idify
@@ -317,9 +349,14 @@ The spritemap is inlined into the body, so a `<style>` element carried by one of
 - **Type:** `(name: string, svg: Omit<SvgMapObject, 'id'>) => string`
 - **Default:** `name => name`
 
-Function allowing you to customize the id of each symbol of the spritemap. It receives the file name of the icon without its extension, and an object describing it: `filePath`, `width`, `height`, `viewBox` and `source`. The [`prefix`](#prefix) is added in front of what it returns.
+A function to customize the id of each symbol in the spritemap. It receives:
 
-Below, each icon is named after its folder:
+- `name`, the file name of the icon without its extension
+- `svg`, an object describing the icon: `filePath`, `width`, `height`, `viewBox` and `source`
+
+The [`prefix`](#prefix) is added in front of what it returns.
+
+In the example below, each icon is named after its folder:
 
 ```ts
 import { basename, dirname } from 'node:path'
@@ -330,9 +367,20 @@ VitePluginSvgSpritemap('./src/icons/**/*.svg', {
 })
 ```
 
-Two icons ending up with the same id are reported with a warning.
+When two icons end up with the same id, the plugin warns.
 
-Keep ids to letters, digits, `-` and `_`. Any other character, such as the space in `my icon.svg`, the dot in `a.b.svg` or a quote, is escaped in the generated stylesheet and types, so they stay valid, but the class becomes `.sprite-my\ icon`, and the plugin warns about each such icon. A Less stylesheet goes further and leaves out any id outside ASCII letters, digits, `-` and `_`, since Less cannot look it up, as does a Stylus stylesheet for an id holding both kinds of quote. Use `idify` to turn such names into plain ids:
+### Special characters in an id
+
+Keep ids to letters, digits, `-` and `_`.
+
+Any other character is escaped in the generated stylesheet and types: the space in `my icon.svg`, the dot in `a.b.svg`, a quote. The files stay valid, but the class becomes `.sprite-my\ icon`, and the plugin warns about each icon concerned.
+
+Two languages go further and leave the icon out of the stylesheet:
+
+- **Less** leaves out any id that holds something other than ASCII letters, digits, `-` and `_`, because Less can't look such an id up.
+- **Stylus** leaves out an id that holds both kinds of quote.
+
+Use `idify` to turn such names into plain ids:
 
 ```ts
 VitePluginSvgSpritemap('./src/icons/*.svg', {
@@ -346,9 +394,13 @@ VitePluginSvgSpritemap('./src/icons/*.svg', {
 - **Type:** `string | { url: string, name?: string }`
 - **Default:** `'/__spritemap'`
 
-The URL the spritemap is served at in dev, and the one you write in your source to reference it. It should start with a slash, one is added with a warning otherwise. Change it to run [multiple instances](/guide/multiple-instances) of the plugin, each one needing its own.
+The URL the spritemap is served at in dev. It is also the URL you write in your source to reference the spritemap.
 
-You can also provide an object with the `url` and `name` properties, to choose the name of the instance, which the plugin uses in its logs and for its module id.
+It should start with a slash. If it doesn't, the plugin adds one and warns.
+
+Change it to run [multiple instances](/guide/multiple-instances) of the plugin: each instance needs its own route.
+
+You can also pass an object with `url` and `name`, to choose the name of the instance. The plugin uses this name in its logs and in its module id.
 
 ```ts
 // Example route object
@@ -358,13 +410,15 @@ const route = {
 }
 ```
 
-`name` defaults to the URL without its leading slash, and defaults to `spritemap` when the option is left alone. It also names the instance's module: `virtual:spritemap/<name>`, the bare `virtual:spritemap` being the id of the instance named `spritemap`. See [virtual:spritemap](/guide/virtual-spritemap#choosing-an-instance).
+`name` defaults to the URL without its leading slash. So it is `spritemap` when you leave the option alone.
 
-On build, a reference to this route is rewritten to the emitted asset URL, following Vite's `base`. See [Deployment](/guide/deployment).
+The name is also how you import the instance: `virtual:spritemap/<name>`. `virtual:spritemap`, with nothing after it, is the instance named `spritemap`. See [virtual:spritemap](/guide/virtual-spritemap#choosing-an-instance).
+
+On build, every reference to this route is rewritten to the URL of the emitted file, following Vite's `base`. See [Deployment](/guide/deployment).
 
 ## gutter
 
 - **Type:** `number`
 - **Default:** `0`
 
-Gutter (in pixels) between each sprite in the spritemap, to help prevent an icon from bleeding into its neighbor when it is displayed through a [fragment](/options/output#output-view).
+The space, in pixels, between two sprites in the spritemap. It helps prevent an icon from bleeding into its neighbor when it is displayed through a [fragment](/options/output#output-view).

@@ -1,6 +1,6 @@
 # Vue components
 
-With Vue, an icon of the spritemap can be imported as a component: add the `?use` or the `?view` query to the import of an `.svg` file matched by the plugin's glob.
+With Vue, you can import an icon of the spritemap as a component. Add the `?use` or the `?view` query to the import of an `.svg` file that the glob of the plugin matches.
 
 - `?use` renders an `<svg>` holding a `<use>` reference to the icon
 - `?view` renders an `<img>` pointing at the fragment of the icon, with its `width` and `height`
@@ -25,7 +25,7 @@ import ViteView from './icons/vite.svg?view'
 </template>
 ```
 
-will generate
+This renders:
 
 ```html
 <svg>
@@ -39,15 +39,15 @@ will generate
 <img src="/__spritemap#sprite-vite-view" width="31" height="32">
 ```
 
-The attribute written on the `<use>` follows the [`output.hrefAttribute`](/options/output#output-hrefattribute) option, and `?view` needs both [`output.use`](/options/output#output-use) and [`output.view`](/options/output#output-view) enabled, as they are by default.
+The attribute written on the `<use>` follows the [`output.hrefAttribute`](/options/output#output-hrefattribute) option. `?view` needs both [`output.use`](/options/output#output-use) and [`output.view`](/options/output#output-view) enabled, which they are by default.
 
 ::: tip Variables and these components
-`?use` renders a `<use>` element, so [variables](/guide/variables) can be themed at runtime by setting
-the custom property on the component. `?view` renders an `<img>`, which is its own document and always
-renders the defaults.
+`?use` renders a `<use>` element, so you can theme [variables](/guide/variables) at runtime: set the custom property on the component.
+
+`?view` renders an `<img>`, which is a separate document, so it always shows the defaults.
 :::
 
-You can see the usage in the [corresponding demo folder](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/vue/src/App.vue).
+See it at work in the [Vue demo](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/vue/src/App.vue).
 
 ## Referencing the route directly
 
@@ -61,13 +61,11 @@ The components above are the recommended way, but you can also write the referen
 </template>
 ```
 
-Vue's template compiler treats a URL in `use[href]` as an asset and turns it into an import, which
-the plugin resolves to the spritemap. No `transformAssetUrls` opt-out needed. It works under a
-`base` and through server-side rendering too, Nuxt included. You get no typed icon name and no
-`<title>` slot this way, so prefer `?use` unless you are porting existing markup.
+This works without any setup. Vue's template compiler treats a URL in `use[href]` as an asset and turns it into an import, and the plugin resolves that import to the spritemap. You don't have to opt out with `transformAssetUrls`. It also works under a `base` and with server-side rendering, in Nuxt too.
 
-For an icon name known only at runtime, or for a component shipped outside the app, import the URL
-instead of writing it: see [virtual:spritemap](/guide/virtual-spritemap).
+This way, you get no typed icon name and no `<title>` slot. So prefer `?use`, unless you are porting existing markup.
+
+When the icon name is only known at runtime, or when the component is shipped outside the app, import the URL instead of writing it. See [virtual:spritemap](/guide/virtual-spritemap).
 
 ## TypeScript
 
@@ -80,7 +78,7 @@ To type the `?use` and `?view` imports, reference the client types of the plugin
 
 ### Type-safe icon props
 
-The [`types`](/options/#types) option generates a TypeScript union of all your icon names, which you can use to type the props of your own components.
+The [`types`](/options/#types) option generates a TypeScript union of all your icon names. Use it to type the props of your own components.
 
 ```ts
 // vite.config.ts
@@ -97,7 +95,7 @@ export default {
 }
 ```
 
-For example, with a reusable `Icon` component loading the right `?use` component from a name:
+For example, here is a reusable `Icon` component. It loads the right `?use` component from a name:
 
 ```vue
 <!-- src/components/Icon.vue -->
@@ -121,10 +119,10 @@ const Icon = computed(() => {
 </template>
 ```
 
-The `name` prop now only accepts the names of the icons in your spritemap: TypeScript autocompletes them and catches an invalid one at compile time.
+The `name` prop now only accepts the names of the icons in your spritemap. TypeScript autocompletes them and catches an invalid one at compile time.
 
 ::: tip Keep the import path relative
-Vite can only resolve a dynamic import whose path starts with `./` or `../` (or an alias) and ends with a file extension, so keep the folder and the `.svg?use` ending literal and let the name alone vary.
+Vite can only resolve a dynamic import when its path starts with `./` or `../` (or an alias) and ends with a file extension. So write the folder and the `.svg?use` ending as they are, and let only the name vary.
 :::
 
 ## Nuxt 3/4
@@ -147,11 +145,11 @@ export default defineNuxtConfig({
 })
 ```
 
-You can see the usage in the [corresponding demo folder](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/nuxt/app.vue).
+See it at work in the [Nuxt demo](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/nuxt/app.vue).
 
 ### HMR support
 
-Nuxt does not go through the HTML entry the plugin injects its HMR script into, so add the script yourself, in development only:
+The plugin injects its HMR script into the HTML entry of Vite. Nuxt doesn't go through that entry, so add the script yourself, in development only:
 
 ```ts
 // nuxt.config.ts
@@ -178,7 +176,7 @@ Nuxt has no `vite-env.d.ts`, so reference the client types from any `.d.ts` file
 
 ### Improve Nuxt performance
 
-Nuxt runs Vite once for the client and once for the server, and the plugin with it. Enabling the [`viteEnvironmentApi`](https://nuxt.com/docs/4.x/guide/going-further/experimental-features#viteenvironmentapi) option makes both share a single instance of the plugin. This Nuxt option is available since Nuxt 4.2 and will be activated by default in Nuxt 5.
+Nuxt runs Vite twice, once for the client and once for the server, so the plugin runs twice too. With the [`viteEnvironmentApi`](https://nuxt.com/docs/4.x/guide/going-further/experimental-features#viteenvironmentapi) option, both share a single instance of the plugin. This Nuxt option has been available since Nuxt 4.2 and will be on by default in Nuxt 5.
 
 ```ts
 // nuxt.config.ts

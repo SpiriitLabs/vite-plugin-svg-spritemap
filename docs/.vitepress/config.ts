@@ -67,6 +67,7 @@ export default defineConfig({
           text: 'Advanced',
           items: [
             { text: 'JavaScript API', link: '/guide/virtual-spritemap' },
+            { text: 'Variables in depth', link: '/guide/variables-in-depth' },
             { text: 'Styles inside an icon', link: '/guide/styles-inside-an-icon' },
             { text: 'Backend integration', link: '/guide/backend-integration' },
             { text: 'Vue/Nuxt', link: '/guide/vue' },
