@@ -62,7 +62,7 @@ beforeAll(async () => {
   }
 })
 
-describe('route options', { sequential: true }, () => {
+describe('route options', () => {
   const spy = vi.spyOn(console, 'warn')
   const entries = Object.entries(routeConfigs)
   let port = 5175
@@ -114,7 +114,7 @@ describe('route options', { sequential: true }, () => {
   }
 })
 
-describe('route with custom base', { sequential: true }, () => {
+describe('route with custom base', () => {
   it('serves spritemap at base + route URL', async () => {
     const port = 5190
     const page = await browser.newPage()

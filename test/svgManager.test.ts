@@ -183,7 +183,7 @@ describe('sVGManager variables', () => {
     const broken = '<svg viewBox="0 0 10 10"><path fill="var(--c, red)" stroke="var(--c, blue)"/></svg>'
     const clean = '<svg viewBox="0 0 10 10"><path fill="red"/></svg>'
     const conflicts = (spy: ReturnType<typeof vi.spyOn>) =>
-      spy.mock.calls.flat().filter(message => String(message).includes('Conflicting defaults')).length
+      spy.mock.calls.flat().filter((message: unknown) => String(message).includes('Conflicting defaults')).length
 
     await fs.writeFile(iconPath, broken, 'utf8')
     try {

@@ -113,8 +113,9 @@ describe('concurrent environment builds', () => {
       })
     })
 
-    const createFileStyle = SVGManager.prototype.createFileStyle
-    vi.spyOn(SVGManager.prototype, 'createFileStyle').mockImplementation(async function (this: SVGManager) {
+    const prototype = SVGManager.prototype as unknown as { createFileStyle: () => Promise<void> }
+    const createFileStyle = prototype.createFileStyle
+    vi.spyOn(prototype, 'createFileStyle').mockImplementation(async function (this: SVGManager) {
       releaseScan()
       await Promise.race([
         secondScanStarted,

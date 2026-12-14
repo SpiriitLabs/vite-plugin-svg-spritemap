@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["DOM", "ES2022"],
+    "rootDir": ".",
+    "declaration": false,
+    "noEmit": true,
+    "isolatedDeclarations": false
+  },
+  "include": ["src", "test"],
+  "exclude": ["node_modules", "test/fixtures"]
+}

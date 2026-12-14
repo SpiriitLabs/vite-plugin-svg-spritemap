@@ -62,7 +62,7 @@ describe('public types', () => {
   it('exposes the enum-like options as closed unions', () => {
     expectTypeOf<VariablesSpritemapMode>().toEqualTypeOf<'preserve' | 'resolve'>()
     expectTypeOf<StylesLang>().toEqualTypeOf<'less' | 'scss' | 'styl' | 'css'>()
-    expectTypeOf<StylesInclude>().toEqualTypeOf<'variables' | 'mixin' | 'bg' | 'mask' | 'bg-frag'>()
+    expectTypeOf<StylesInclude>().toEqualTypeOf<'data' | 'mixin' | 'bg' | 'mask' | 'bg-frag'>()
     expectTypeOf<OptionsVariables['spritemap']>().toEqualTypeOf<VariablesSpritemapMode>()
     expectTypeOf<OptionsOutput['hrefAttribute']>().toEqualTypeOf<'xlink:href' | 'href' | 'both'>()
   })

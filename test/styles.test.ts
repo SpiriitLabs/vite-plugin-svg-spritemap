@@ -1,4 +1,4 @@
-import type { OptionsStyles, StylesLang } from '../src/types'
+import type { OptionsStyles, StylesIncludeInput, StylesLang } from '../src/types'
 import { promises as fs } from 'node:fs'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { logMessage } from '../src/helpers/log'
@@ -24,14 +24,17 @@ beforeAll(async () => {
 
 const styleLanguages: Array<OptionsStyles['lang']> = ['css', 'scss', 'less', 'styl']
 
-const otherStylesIncludes: Array<OptionsStyles['include']> = [
+// user input, so the deprecated `'variables'` spelling is accepted
+type IncludeInput = boolean | StylesIncludeInput[]
+
+const otherStylesIncludes: IncludeInput[] = [
   true,
   false,
   ['mixin'],
   ['mixin', 'variables'],
 ]
 
-const styleIncludes: Record<OptionsStyles['lang'], Array<OptionsStyles['include']>> = {
+const styleIncludes: Record<OptionsStyles['lang'], IncludeInput[]> = {
   css: [
     true,
     false,
