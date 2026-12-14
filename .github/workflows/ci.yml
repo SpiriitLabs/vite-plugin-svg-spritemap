@@ -39,19 +39,31 @@ jobs:
         run: pnpm build
 
   test:
-    name: 'Test: node-${{ matrix.node_version }}, ${{ matrix.os }}'
+    name: "Test: node-${{ matrix.node_version }}, ${{ matrix.os }}${{ matrix.override && format(', {0}', matrix.override) || '' }}"
     runs-on: ${{ matrix.os }}
 
     strategy:
       matrix:
         os: [ubuntu-latest]
         node_version: [22, 24]
+        # a base key, so an include setting it adds a job instead of merging into one
+        override: ['']
         include:
           # Active LTS + other OS
           - os: macos-latest
             node_version: 24
           - os: windows-latest
             node_version: 24
+          # The other declared peer versions, the catalog pinning the latest
+          - os: ubuntu-latest
+            node_version: 24
+            override: 'vite: ^7.3.0'
+          - os: ubuntu-latest
+            node_version: 24
+            override: "'@oxvg/napi': 0.0.8"
+          - os: ubuntu-latest
+            node_version: 24
+            override: "'@oxvg/napi': 0.0.9"
       fail-fast: false
 
     steps:
@@ -75,8 +87,14 @@ jobs:
           python-version: '3.11'
       - run: pip install setuptools
 
+      - name: Override ${{ matrix.override }}
+        if: matrix.override
+        env:
+          OVERRIDE: ${{ matrix.override }}
+        run: printf '\noverrides:\n  %s\n' "$OVERRIDE" >> pnpm-workspace.yaml
+
       - name: Install
-        run: pnpm install
+        run: pnpm install ${{ matrix.override && '--no-frozen-lockfile' || '' }}
 
       - name: Build
         run: pnpm build
@@ -93,6 +111,48 @@ jobs:
         with:
           name: test-project-${{ matrix.os }}-${{ matrix.node_version }}
           path: test/fixtures
+
+  # vitest, tsdown and pnpm refuse the oldest Node versions `engines` accepts, so
+  # those only build a fixture through the built plugin with plain `node`
+  smoke:
+    name: 'Smoke: node-${{ matrix.node_version }}, vite-${{ matrix.vite }}'
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node_version: [20.19.0, 22.12.0]
+        vite: [7, 8]
+      fail-fast: false
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - name: Set node version to 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Override vite
+        if: matrix.vite == 7
+        run: |
+          printf '\noverrides:\n  vite: ^7.3.0\n' >> pnpm-workspace.yaml
+
+      - name: Install
+        run: pnpm install ${{ matrix.vite == 7 && '--no-frozen-lockfile' || '' }}
+
+      - name: Build
+        run: pnpm build
+
+      - name: Set node version to ${{ matrix.node_version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node_version }}
+
+      - name: Smoke
+        run: node scripts/smoke.mjs
 
   coverage:
     runs-on: ubuntu-latest
