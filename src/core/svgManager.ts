@@ -50,6 +50,10 @@ export class SVGManager {
   private _routeUrl: string
   /** The scan in flight, joined by any `updateAll()` called before it settles. */
   private _updatingAll: Promise<void> | null = null
+  /** The last generated-files write scheduled, so the next one starts after it. */
+  private _filesTail: Promise<void> = Promise.resolve()
+  /** A write scheduled but not started yet, which any new change can join. */
+  private _filesPending: Promise<void> | null = null
 
   constructor(iconsPattern: Glob, options: Options, config: ResolvedConfig, routeUrl: string) {
     this._parser = new DOMParser()
@@ -140,8 +144,7 @@ export class SVGManager {
 
     if (!loop) {
       this._sortSvgs()
-      await this.createFileStyle()
-      await this.createFileTypes()
+      await this._writeGeneratedFiles()
     }
 
     return true
@@ -163,8 +166,7 @@ export class SVGManager {
     this._idWarned.delete(filePath)
     this._invalidateSpritemap()
     this._sortSvgs()
-    await this.createFileStyle()
-    await this.createFileTypes()
+    await this._writeGeneratedFiles()
     return true
   }
 
@@ -393,8 +395,7 @@ export class SVGManager {
       }
     })
     this._sortSvgs()
-    await this.createFileStyle()
-    await this.createFileTypes()
+    await this._writeGeneratedFiles()
   }
 
   /**
@@ -526,6 +527,26 @@ export class SVGManager {
     })
 
     return Serializer.serializeToString(spritemap)
+  }
+
+  /**
+   * Regenerate the stylesheet and types from the current set. Changes run
+   * concurrently, so writes made from their own snapshots would land in any order
+   * (#145): writes go one at a time instead, and a change arriving while one is
+   * waiting joins it, since that write has not read the set yet.
+   */
+  private _writeGeneratedFiles(): Promise<void> {
+    if (this._filesPending)
+      return this._filesPending
+
+    const write = this._filesTail.then(async () => {
+      this._filesPending = null
+      await this.createFileStyle()
+      await this.createFileTypes()
+    })
+    this._filesPending = write
+    this._filesTail = write
+    return write
   }
 
   /**

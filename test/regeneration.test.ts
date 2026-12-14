@@ -2,7 +2,8 @@ import type { ResolvedConfig } from 'vite'
 import { promises as fsp } from 'node:fs'
 import svgToMiniDataURI from 'mini-svg-data-uri'
 import { createLogger, normalizePath } from 'vite'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Styles } from '../src/core/styles'
 import { SVGManager } from '../src/core/svgManager'
 import { createOptions } from '../src/helpers/options'
 import { getPath } from './helpers/path'
@@ -112,5 +113,115 @@ describe('regeneration on HMR updates', () => {
     expect(templateReads).toHaveLength(0)
 
     spy.mockRestore()
+  })
+})
+
+describe('regeneration on concurrent changes', () => {
+  const burstDir = `${root}/burst`
+  const burstStyles = `${root}/out/burst.css`
+  const burstTypes = `${root}/out/burst.ts`
+  const names = Array.from({ length: 10 }, (_, index) => `icon-${index}`)
+  const iconPath = (name: string) => `${burstDir}/${name}.svg`
+
+  function createBurstManager() {
+    const config = {
+      root,
+      logger: createLogger('silent'),
+    } as unknown as ResolvedConfig
+    const { options } = createOptions({
+      svgo: false,
+      oxvg: false,
+      styles: 'out/burst.css',
+      types: 'out/burst.ts',
+      // the fill is in the id, so a stale types file shows too
+      idify: (name, svg) => `${name}-${/fill="(\w+)"/.exec(svg.source)?.[1]}`,
+    })
+    return new SVGManager(`${burstDir}/*.svg`, options, config, '/__spritemap')
+  }
+
+  beforeEach(async () => {
+    await fsp.rm(burstDir, { recursive: true, force: true })
+    await fsp.mkdir(burstDir, { recursive: true })
+    for (const name of names)
+      await fsp.writeFile(iconPath(name), icon('red'), 'utf8')
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('leaves the files describing the final set when an earlier write lands late', async () => {
+    const manager = createBurstManager()
+    await manager.updateAll()
+
+    // the first write is held until the second change has had time to write its own
+    const generate = Styles.prototype.generate
+    let release!: () => void
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let calls = 0
+    vi.spyOn(Styles.prototype, 'generate').mockImplementation(async function (this: Styles) {
+      calls++
+      if (calls === 1)
+        await held
+      return generate.call(this)
+    })
+
+    await fsp.writeFile(iconPath('icon-0'), icon('blue'), 'utf8')
+    await fsp.writeFile(iconPath('icon-1'), icon('green'), 'utf8')
+    const first = manager.update(iconPath('icon-0'), 'update')
+    await vi.waitFor(() => expect(calls).toBe(1))
+    const second = manager.update(iconPath('icon-1'), 'update')
+    await Promise.race([
+      second,
+      new Promise(resolve => setTimeout(resolve, 100)),
+    ])
+    release()
+    await Promise.all([first, second])
+
+    const styles = await fsp.readFile(burstStyles, 'utf8')
+    const types = await fsp.readFile(burstTypes, 'utf8')
+    expect(styles).toContain('.sprite-icon-0-blue')
+    expect(styles).toContain('.sprite-icon-1-green')
+    expect(types).toContain('\'icon-1-green\'')
+
+    // a no-op change regenerates from the settled set: nothing should move
+    vi.restoreAllMocks()
+    await manager.update(iconPath('icon-2'), 'update')
+    expect(await fsp.readFile(burstStyles, 'utf8')).toBe(styles)
+    expect(await fsp.readFile(burstTypes, 'utf8')).toBe(types)
+  })
+
+  it('writes a burst of changes a few times, not once per icon', async () => {
+    const manager = createBurstManager()
+    await manager.updateAll()
+    const generate = vi.spyOn(Styles.prototype, 'generate')
+
+    for (const name of names)
+      await fsp.writeFile(iconPath(name), icon('blue'), 'utf8')
+    await Promise.all(names.map(name => manager.update(iconPath(name), 'update')))
+
+    expect(generate.mock.calls.length).toBeLessThanOrEqual(3)
+    const styles = await fsp.readFile(burstStyles, 'utf8')
+    for (const name of names)
+      expect(styles).toContain(`.sprite-${name}-blue`)
+  })
+
+  it('keeps a deleted icon out of the files when it races an update', async () => {
+    const manager = createBurstManager()
+    await manager.updateAll()
+
+    await fsp.writeFile(iconPath('icon-0'), icon('blue'), 'utf8')
+    await Promise.all([
+      manager.update(iconPath('icon-0'), 'update'),
+      manager.delete(iconPath('icon-1')),
+    ])
+
+    const styles = await fsp.readFile(burstStyles, 'utf8')
+    const types = await fsp.readFile(burstTypes, 'utf8')
+    expect(styles).toContain('.sprite-icon-0-blue')
+    expect(styles).not.toContain('icon-1')
+    expect(types).not.toContain('icon-1')
   })
 })
