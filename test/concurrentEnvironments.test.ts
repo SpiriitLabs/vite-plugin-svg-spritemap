@@ -63,7 +63,12 @@ describe('concurrent environment builds', () => {
 
     for (const name of ['client', 'ssr']) {
       const chunk = outputs[name].output.find(file => file.type === 'chunk')
-      expect(chunk && 'code' in chunk && chunk.code).toMatch(/\/assets\/spritemap\.[\w-]+\.svg#sprite-vite/)
+      const code = chunk && 'code' in chunk
+        ? chunk.code
+        : ''
+      // Vite 7's minifier keeps the template literal, Vite 8's folds it into one string
+      expect(code).toMatch(/\/assets\/spritemap\.[\w-]+\.svg/)
+      expect(code).toContain('#sprite-vite')
     }
   })
 
