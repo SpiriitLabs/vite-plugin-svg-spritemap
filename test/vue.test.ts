@@ -230,6 +230,22 @@ describe('vue plugin unit', () => {
     expect(await plugin.load.handler(`${iconPath}?use`)).toContain('http://localhost:5173/__spritemap__testhash#sprite-spiriit')
   })
 
+  // `idify` can return any string, not only a valid file name
+  it('escapes an id that would end the attribute', async () => {
+    const plugin = createPlugin({
+      svgs: new Map([
+        [
+          iconPath,
+          svgObject({ id: 'say "hi" & <bye>' }),
+        ],
+      ]),
+    })
+    for (const query of ['use', 'view']) {
+      const code = await plugin.load.handler(`${iconPath}?${query}`)
+      expect(code).toContain('#sprite-say \\"hi\\" & <bye>')
+    }
+  })
+
   it('omits the size attributes on ?view when the svg reports none', async () => {
     const plugin = createPlugin({
       svgs: new Map([

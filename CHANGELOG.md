@@ -16,6 +16,16 @@ so early releases summarise the most user-facing changes rather than every commi
   require. The old range also accepted Node versions no supported Vite runs on,
   so no working setup is affected ([#148]).
 
+### Fixed
+
+- An icon file name with a quote, a space or a dot, such as `it's.svg`, broke
+  the generated SCSS and types, which no longer compiled, and gave wrong CSS
+  selectors (`.sprite-a.b`). Ids are now escaped wherever they are written: the
+  stylesheet, the types and the Vue components. A Less stylesheet leaves out the
+  ids Less cannot look up, anything outside ASCII letters, digits, `-` and `_`,
+  instead of failing to compile. Each such icon is reported with a warning
+  pointing at `idify` ([#146]).
+
 ## [7.3.0] - 2026-11-30
 
 ### Added
@@ -644,6 +654,7 @@ so early releases summarise the most user-facing changes rather than every commi
 [#142]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/142
 [#143]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/143
 [#144]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/144
+[#146]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/146
 [#148]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/148
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
 [svg-spritemap-webpack-plugin]: https://github.com/cascornelissen/svg-spritemap-webpack-plugin/blob/master/docs/variables.md

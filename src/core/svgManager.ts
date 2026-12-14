@@ -6,6 +6,7 @@ import type { ResolvedConfig } from 'vite'
 import type { Options, SvgMapObject, SvgVariables } from '@/types'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
+import { isLessKey, needsEscaping, quoteStylus } from '@helpers/escape'
 import { hashContent } from '@helpers/hash'
 import { toUserUnits } from '@helpers/length'
 import { log } from '@helpers/log'
@@ -43,6 +44,8 @@ export class SVGManager {
   private _written = new Map<string, string>()
   /** Last variable warnings logged per file, so a re-save stays silent. */
   private _warned = new Map<string, string>()
+  /** Last unusual id warned about per file, so a re-save stays silent. */
+  private _idWarned = new Map<string, string>()
   private _variablesLangWarned = false
   private _routeUrl: string
   /** The scan in flight, joined by any `updateAll()` called before it settles. */
@@ -115,6 +118,7 @@ export class SVGManager {
     }
 
     const id = this._options.idify(name, svgData)
+    this._logIdWarning(filePath, id)
 
     // `idify` can derive a different id from the same file, so a re-update
     // has to give the previous one back before claiming the new one
@@ -156,6 +160,7 @@ export class SVGManager {
     this._releaseId(svg.id, filePath)
     this._svgs.delete(filePath)
     this._warned.delete(filePath)
+    this._idWarned.delete(filePath)
     this._invalidateSpritemap()
     this._sortSvgs()
     await this.createFileStyle()
@@ -239,6 +244,37 @@ export class SVGManager {
   }
 
   /** Skips a set already logged: the dev server re-processes an icon per save. */
+  /**
+   * An id outside letters, digits, `-` and `_` is escaped in the generated files, which
+   * keeps them valid but makes a class name awkward to write, and Less (or Stylus, for an
+   * id holding both quotes) cannot hold it at all.
+   */
+  private _logIdWarning(filePath: string, id: string): void {
+    const lang = typeof this._options.styles === 'object'
+      ? this._options.styles.lang
+      : undefined
+    const escaped = needsEscaping(id)
+    const omitted = (lang === 'less' && !isLessKey(id))
+      || (lang === 'styl' && typeof quoteStylus(id) === 'undefined')
+
+    if (!escaped && !omitted) {
+      this._idWarned.delete(filePath)
+      return
+    }
+    if (this._idWarned.get(filePath) === id)
+      return
+    this._idWarned.set(filePath, id)
+
+    const message = [
+      `Sprite '${filePath}' has the id "${id}"${escaped
+        ? ', which the generated stylesheet and types escape'
+        : ''}.`,
+      omitted && `It is left out of the ${lang} stylesheet, which cannot reference it.`,
+      'Give it a plain id (letters, digits, `-` and `_`) with `idify`.',
+    ].filter(Boolean).join(' ')
+    log({ level: 'warn', message, logger: this._config.logger })
+  }
+
   private _logVariableWarnings(filePath: string, warnings: string[]): void {
     const key = warnings.join('\n')
     if (this._warned.get(filePath) === key)
@@ -340,6 +376,7 @@ export class SVGManager {
     this._svgs.clear()
     this._ids.clear()
     this._warned.clear()
+    this._idWarned.clear()
     this._invalidateSpritemap()
 
     // Initialize SVGO before parallel processing to avoid race conditions

@@ -332,6 +332,15 @@ VitePluginSvgSpritemap('./src/icons/**/*.svg', {
 
 Two icons ending up with the same id are reported with a warning.
 
+Keep ids to letters, digits, `-` and `_`. Any other character, such as the space in `my icon.svg`, the dot in `a.b.svg` or a quote, is escaped in the generated stylesheet and types, so they stay valid, but the class becomes `.sprite-my\ icon`, and the plugin warns about each such icon. A Less stylesheet goes further and leaves out any id outside ASCII letters, digits, `-` and `_`, since Less cannot look it up, as does a Stylus stylesheet for an id holding both kinds of quote. Use `idify` to turn such names into plain ids:
+
+```ts
+VitePluginSvgSpritemap('./src/icons/*.svg', {
+  // my icon.svg => sprite-my-icon
+  idify: name => name.replace(/[^\w-]+/g, '-'),
+})
+```
+
 ## route
 
 - **Type:** `string | { url: string, name?: string }`

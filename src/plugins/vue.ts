@@ -1,6 +1,7 @@
 import type { Plugin, ResolvedConfig } from 'vite'
 import type { Shared } from '@/types'
 import { parse } from 'node:path'
+import { escapeHtmlAttribute } from '@helpers/escape'
 import { log } from '@helpers/log'
 import { filterSvgQuery, parseSvgQuery } from '@helpers/svgQuery'
 
@@ -55,10 +56,10 @@ export default function VuePlugin(shared: Shared): Plugin {
           const height = svg.height
             ? `height="${Math.ceil(svg.height)}"`
             : ''
-          source = `<img src="${routeUrl}#${options.prefix + svg.id}-view" ${[width, height].filter(item => item.length > 0).join(' ')}/>`
+          source = `<img src="${escapeHtmlAttribute(`${routeUrl}#${options.prefix + svg.id}-view`)}" ${[width, height].filter(item => item.length > 0).join(' ')}/>`
         }
         else {
-          const reference = `${routeUrl}#${options.prefix + svg.id}`
+          const reference = escapeHtmlAttribute(`${routeUrl}#${options.prefix + svg.id}`)
           const hrefAttribute = options.output.hrefAttribute
           const attributes = [
             hrefAttribute !== 'xlink:href'
