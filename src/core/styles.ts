@@ -1,6 +1,7 @@
 import type { Options, OptionsStyles, SpritemapGenerator, StylesInclude, StylesLang, SvgDataUriMapObject, SvgMapObject } from '../types'
 import { promises } from 'node:fs'
 import path from 'node:path'
+import { escapeCssIdentifier, isLessKey, quote, quoteStylus } from '@helpers/escape'
 import { hasVariables, resolvesSpritemap, resolveVariableTokens } from '@helpers/variables'
 import svgToMiniDataURI from 'mini-svg-data-uri'
 
@@ -97,14 +98,13 @@ export class Styles {
     )
   }
 
-  private createSpriteMap(generator: SpritemapGenerator): string {
-    let spriteMap = ''
-    let index = 1
-    this._svgs.forEach((svg) => {
-      spriteMap += `${generator(svg, index === this._svgs.size)}\n`
-      index++
-    })
-    return spriteMap
+  private createSpriteMap(generator: SpritemapGenerator, include: (svg: SvgDataUriMapObject) => boolean = () => true): string {
+    const svgs = [
+      ...this._svgs.values(),
+    ].filter(include)
+    return svgs
+      .map((svg, index) => `${generator(svg, index === svgs.length - 1)}\n`)
+      .join('')
   }
 
   /**
@@ -127,11 +127,14 @@ export class Styles {
    * mixins read a missing key back as an empty map. Less cannot test a key for
    * existence, so `_generate_less()` keeps writing every sprite.
    */
-  private createVariablesMap(generator: (svg: ThemableSprite, isLast: boolean) => string): string {
+  private createVariablesMap(
+    generator: (svg: ThemableSprite, isLast: boolean) => string,
+    include: (svg: SvgDataUriMapObject) => boolean = () => true,
+  ): string {
     const themable = [
       ...this._svgs.values(),
     ].filter(
-      (svg): svg is ThemableSprite => typeof svg.variableDefaults !== 'undefined',
+      (svg): svg is ThemableSprite => typeof svg.variableDefaults !== 'undefined' && include(svg),
     )
     return themable
       .map((svg, index) => `${generator(svg, index === themable.length - 1)}\n`)
@@ -143,6 +146,11 @@ export class Styles {
     return Object.entries(svg.variableDefaults)
       .map(([name, value]) => `\n\t\t'${name}': ${Styles.formatVariableValue(value)}`)
       .join(',')
+  }
+
+  /** Stylus reads no escape in a hash key, so a key holding both quotes cannot be written. */
+  private static isStylusKey(svg: SvgDataUriMapObject): boolean {
+    return typeof quoteStylus(svg.id) !== 'undefined'
   }
 
   private formatSize(value: number): string {
@@ -216,12 +224,12 @@ export class Styles {
       return ''
 
     const { names } = this._styles
-    let insert = `$${names.prefix}: '${this._options.prefix}';\n`
+    let insert = `$${names.prefix}: ${quote(this._options.prefix)};\n`
 
     insert += `$${names.sprites}: (\n`
     insert += this.createSpriteMap((svg, isLast) => {
       let sprite = ''
-      sprite = `\t'${svg.id}': (`
+      sprite = `\t${quote(svg.id)}: (`
       sprite += `\n\t\turi: "${svg.svgDataUri}",`
       if (svg.svgDataUriTemplate)
         sprite += `\n\t\turi-template: "${svg.svgDataUriTemplate}",`
@@ -237,7 +245,7 @@ export class Styles {
     if (this._variablesEnabled) {
       insert += `\n$${names.variables}: (\n`
       insert += this.createVariablesMap((svg, isLast) =>
-        `\t'${svg.id}': (${Styles.formatVariablePairs(svg)}\n\t${isLast ? ')' : '),'}`)
+        `\t${quote(svg.id)}: (${Styles.formatVariablePairs(svg)}\n\t${isLast ? ')' : '),'}`)
       insert += ');\n'
     }
 
@@ -250,12 +258,12 @@ export class Styles {
       return ''
 
     const { names } = this._styles
-    let insert = `$${names.prefix} = '${this._options.prefix}'\n`
+    let insert = `$${names.prefix} = ${quoteStylus(this._options.prefix) ?? '\'\''}\n`
 
     insert += `$${names.sprites} = {\n`
     insert += this.createSpriteMap((svg, isLast) => {
       let sprite = ''
-      sprite = `\t'${svg.id}': {`
+      sprite = `\t${quoteStylus(svg.id)}: {`
       sprite += `\n\t\turi: "${svg.svgDataUri}",`
       if (svg.svgDataUriTemplate)
         sprite += `\n\t\turi-template: "${svg.svgDataUriTemplate}",`
@@ -265,13 +273,13 @@ export class Styles {
         ? '},'
         : '}'}`
       return sprite
-    })
+    }, Styles.isStylusKey)
     insert += '}\n'
 
     if (this._variablesEnabled) {
       insert += `\n$${names.variables} = {\n`
       insert += this.createVariablesMap((svg, isLast) =>
-        `\t'${svg.id}': {${Styles.formatVariablePairs(svg)}\n\t${isLast ? '}' : '},'}`)
+        `\t${quoteStylus(svg.id)}: {${Styles.formatVariablePairs(svg)}\n\t${isLast ? '}' : '},'}`, Styles.isStylusKey)
       insert += '}\n'
     }
 
@@ -284,7 +292,7 @@ export class Styles {
       return ''
 
     const { names } = this._styles
-    let insert = `@${names.prefix}: '${this._options.prefix}';\n`
+    let insert = `@${names.prefix}: ${quote(this._options.prefix)};\n`
 
     insert += `@${names.sprites}: {\n`
     insert += this.createSpriteMap((svg) => {
@@ -297,7 +305,7 @@ export class Styles {
       sprite += `\n\t\theight: ${this.formatSize(svg.height)};`
       sprite += '\n\t};'
       return sprite
-    })
+    }, svg => isLessKey(svg.id))
     insert += '}\n'
 
     // the leading count is what tells a lone `'a' 1` pair from a list of pairs,
@@ -311,7 +319,7 @@ export class Styles {
         const entries = Object.entries(svg.variableDefaults ?? {})
         const pairs = entries.map(([name, value]) => `'${name}' ${Styles.formatVariableValue(value)}`)
         return `\t@${svg.id}: ${[entries.length, ...pairs].join(', ')};`
-      })
+      }, svg => isLessKey(svg.id))
       insert += '}\n'
     }
 
@@ -324,7 +332,7 @@ export class Styles {
 
     if (this._includes('bg')) {
       insert = this.createSpriteMap((svg) => {
-        const selector = `.${this._options.prefix + svg.id}`
+        const selector = `.${escapeCssIdentifier(this._options.prefix + svg.id)}`
         let sprite = ''
         sprite = `${selector} {`
         sprite += `\n\tbackground: url("${svg.svgDataUri}") center no-repeat;`
@@ -335,7 +343,7 @@ export class Styles {
 
     if (this._includes('mask')) {
       insert += this.createSpriteMap((svg) => {
-        const selector = `.${this._options.prefix + svg.id}-mask`
+        const selector = `.${escapeCssIdentifier(this._options.prefix + svg.id)}-mask`
         let sprite = ''
         sprite = `${selector} {`
         sprite += `\n\tmask: url("${svg.svgDataUri}") center no-repeat;`
@@ -347,12 +355,10 @@ export class Styles {
     if (this._includes('bg-frag')) {
       if (this._options.output && this._options.output.view) {
         insert += this.createSpriteMap((svg) => {
-          const selector = `.${this._options.prefix + svg.id}-frag`
+          const selector = `.${escapeCssIdentifier(this._options.prefix + svg.id)}-frag`
           let sprite = ''
           sprite = `${selector} {`
-          sprite += `\n\tbackground: url('${this._routeUrl}#${
-            this._options.prefix + svg.id
-          }-view') center no-repeat;`
+          sprite += `\n\tbackground: url(${quote(`${this._routeUrl}#${this._options.prefix + svg.id}-view`)}) center no-repeat;`
           sprite += '\n}'
           return sprite
         })
