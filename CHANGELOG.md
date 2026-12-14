@@ -25,6 +25,11 @@ so early releases summarise the most user-facing changes rather than every commi
   ids Less cannot look up, anything outside ASCII letters, digits, `-` and `_`,
   instead of failing to compile. Each such icon is reported with a warning
   pointing at `idify` ([#146]).
+- When several icons changed at once in dev (a branch switch, a folder
+  re-export), the generated stylesheet and types could be left describing an
+  intermediate state. They are now written one at a time from the latest icon
+  set, and a burst of changes writes them a few times instead of once per icon
+  ([#145]).
 
 ## [7.3.0] - 2026-11-30
 
@@ -654,6 +659,7 @@ so early releases summarise the most user-facing changes rather than every commi
 [#142]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/142
 [#143]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/143
 [#144]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/144
+[#145]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/145
 [#146]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/146
 [#148]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/148
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
