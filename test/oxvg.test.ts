@@ -14,7 +14,8 @@ const oxvgConfigs: Record<string, UserOptions['oxvg']> = {
       delim: '-',
       prefixClassNames: true,
       prefixIds: true,
-      prefix: { type: 'Prefix', prefix: 'prefix' },
+      // `Default` is the one generator whose shape every supported version shares
+      prefix: { type: 'Default' },
     },
   },
   // custom: {
