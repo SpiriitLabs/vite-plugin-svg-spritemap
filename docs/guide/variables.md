@@ -1,12 +1,12 @@
 # Variables
 
-An icon inlined into your CSS as a data URI is frozen: its colors and stroke widths are whatever the `.svg` file shipped with. The same icon in three colors normally means three files.
+When an icon is inlined into your CSS as a data URI (the SVG written directly inside a `url()`), its colors and stroke widths are fixed. They are whatever the `.svg` file contains. If you want the same icon in three colors, you normally need three files.
 
-A variable removes that. Mark a value in the SVG as themable, once, and override it wherever the icon is used.
+Variables solve this. You mark a value in the SVG as themable once, then change it wherever you use the icon.
 
 ## The short version
 
-Mark the values you want to theme with a standard CSS `var()`:
+In the SVG, write a standard CSS `var()` where a value should be themable:
 
 ```xml
 <svg viewBox="0 0 24 24">
@@ -14,9 +14,9 @@ Mark the values you want to theme with a standard CSS `var()`:
 </svg>
 ```
 
-This is still a normal SVG. `var()` is valid CSS, so editors and optimizers leave it alone and the file opens on its own in `#fff`.
+The file is still a normal SVG. `var()` is valid CSS, so editors and optimizers leave it alone. Opened on its own, the icon uses the default, `#fff`.
 
-From a stylesheet, override it per call site with the mixin:
+In a stylesheet, pass the new value to the mixin:
 
 ::: code-group
 ```scss [SCSS]
@@ -37,7 +37,7 @@ From a stylesheet, override it per call site with the mixin:
 ```
 :::
 
-From markup, set the custom property and let the browser resolve it:
+In markup, set the custom property in your CSS. The browser does the rest:
 
 ```css
 .icon--danger { --color: #f00; }
@@ -47,40 +47,34 @@ From markup, set the custom property and let the browser resolve it:
 <svg class="icon icon--danger"><use href="/__spritemap#sprite-alert"></use></svg>
 ```
 
-One declaration, two ways to theme it. Which one you get depends on how you use the icon, see [Which path applies](#which-path-applies).
+These are two different mechanisms. Which one you get depends on how you use the icon: see [Runtime or compile time?](#which-path-applies)
 
 ## Declaring a variable
 
-Write `var(--name, default)` where you want a themable value. The name is the custom property without its `--` prefix, so the icon above declares `color` and `weight`.
+Write `var(--name, default)` where you want a themable value. The name of the variable is the custom property without its `--`. The icon above declares two variables, `color` and `weight`.
 
-- **Names** start with a letter and contain only letters, digits, `-` and `_`. Anything else is left untouched, with a warning.
-- **The default is optional.** `var(--color)` resolves to an empty value, which makes the attribute invalid and lets the element inherit instead.
-- **A default can hold commas and parentheses.** Only the first top-level comma separates the name from it, so `var(--shadow, rgba(0,0,0,.5))` works.
-- **One attribute can hold several**, as in `stroke-dasharray="var(--a, 2) var(--b, 4)"`.
-- **One name can be reused** across attributes and elements. Give it the same default each time; if two disagree, the first wins and the plugin warns.
+- **Names** start with a letter, followed by letters, digits, `-` or `_`. A `var()` with any other name is left as it is, and the plugin warns.
+- **The default is optional.** Without one, as in `var(--color)`, the value is empty. The attribute is then invalid, so the element inherits the value from its parent.
+- **A default can contain commas and parentheses.** Only the first comma outside parentheses separates the name from the default, so `var(--shadow, rgba(0,0,0,.5))` works.
+- **One attribute can hold several variables**, as in `stroke-dasharray="var(--a, 2) var(--b, 4)"`.
+- **You can reuse a name** in several attributes and elements. Give it the same default each time. If two defaults differ, the plugin uses the first one and warns.
 
-::: tip `currentColor` follows your text color, through `<use>` only
-`fill="var(--color, currentColor)"` is the idiomatic pairing. A `<use>` inherits `color` into its shadow tree, so an unset `--color` falls back to the surrounding text color, and setting it still wins.
+A few rarer rules are listed in [Variables in depth](/guide/variables-in-depth#less-common-rules).
 
-It does not survive the trip into a data URI. There, `currentColor` resolves against that document's own initial color and paints black. Wherever the icon is inlined, override the variable rather than leaning on the fallback.
-:::
+::: tip `currentColor` only follows your text color through `<use>`
+`fill="var(--color, currentColor)"` is a common pairing. Through a `<use>`, the icon takes the color of the text around it until you set `--color`.
 
-::: details A few more rules you are unlikely to hit
-**An omitted default is not a disagreement.** A later real one takes over silently, so `var(--color)` and `var(--color, #fff)` side by side both resolve to `#fff`.
-
-**Avoid `___` in your own ids and class names.** Substitution is textual, in the plugin and in the mixins alike, so an `id="___color___"` sitting next to a `var(--color, red)` is rewritten along with it.
-
-**`var()` is matched case-insensitively**, as CSS matches any function name, so `VAR(--color, #fff)` is picked up like any other. A name that merely ends in `var`, such as `myvar(…)`, is not a `var()` call and is left alone.
+It doesn't work in a data URI. A data URI is a separate document, so `currentColor` there is that document's own default color, and the icon is painted black. When the icon is inlined in your CSS, pass the color through the variable.
 :::
 
 ### Where a `var()` can go
 
-A presentation attribute is the common case. Two other places work, and each reaches something an attribute cannot express:
+Most of the time, you put a `var()` in a presentation attribute such as `fill` or `stroke`. Two other places work too, and each one lets you theme something an attribute can't:
 
 | Where | Use it for |
 | --- | --- |
-| A presentation attribute | `fill`, `stroke`, `stroke-width`, anything with an attribute form |
-| A `style` attribute | properties with no presentation attribute, such as `mix-blend-mode` and `transform-origin` |
+| A presentation attribute | `fill`, `stroke`, `stroke-width`, anything that exists as an attribute |
+| A `style` attribute | properties that have no attribute, such as `mix-blend-mode` and `transform-origin` |
 | A `<style>` element | states and media queries, such as `:hover` and `@media` |
 
 ```xml
@@ -90,33 +84,33 @@ A presentation attribute is the common case. Two other places work, and each rea
 </svg>
 ```
 
-A `style` attribute is extracted and overridable like any other attribute, and it beats a presentation attribute in the cascade. A `<style>` element survives the optimizers instead of being inlined away, and it applies inside a data URI too, so compile-time substitution reaches it like anything else.
+A variable in a `style` attribute works like one in any other attribute, and you override it the same way. Keep in mind that a `style` attribute wins over a presentation attribute, as it always does in CSS.
 
-Rules inside a `<style>` element are never parsed, only scanned as text, so which elements a rule matches stays up to the browser, and a `var()` written in a selector is substituted like one in a declaration.
+A `<style>` element is kept by the optimizers, so it reaches the spritemap. It also applies inside a data URI, so the mixin can replace its variables too.
 
-::: warning A `<style>` rule is not scoped to its icon
-It is not confined to its `<symbol>` in the spritemap, whether or not it carries a variable, which is why the class above is named after the icon. See [Styles inside an icon](/guide/styles-inside-an-icon).
+::: warning A `<style>` rule applies to every icon
+In the spritemap, a rule in a `<style>` element isn't limited to its own icon. It applies to every icon with a matching element, whether the rule holds a variable or not. That's why the class above is named after the icon. See [Styles inside an icon](/guide/styles-inside-an-icon).
 :::
 
-## Which path applies
+## Runtime or compile time? {#which-path-applies}
 
-You do not choose between the two mechanisms, the way you use the icon does:
+A variable can be themed in two ways. You don't pick one: it depends on how you use the icon.
 
 | How the icon is used | Theming |
 | --- | --- |
-| `<use>`, external or inlined | runtime, via CSS custom properties |
-| `?use` component | runtime, it is a `<use>` like any other |
-| Generated stylesheet (`background` / `mask`) | compile time, via `$variables` / `@variables` |
+| `<use>`, external or inlined | at runtime, with CSS custom properties |
+| `?use` component | at runtime, since it renders a `<use>` |
+| Generated stylesheet (`background` / `mask`) | at compile time, with `$variables` / `@variables` |
 | `<img src="…#sprite-alert-view">`, and `?view` | none, the default is used |
 | `background-image: url('…#sprite-alert-view')`, and `$type: 'fragment'` | none, the default is used |
 
-An `<img>`, a CSS `background-image` and a data URI are each rendered as an independent document that your page's cascade never reaches, so a `var()` there can only fall back to its default. That is why the plugin bakes the defaults into the data URI it writes into your stylesheet, and why the mixin substitutes at compile time instead.
+Why the difference? The browser renders an `<img>`, a CSS `background-image` and a data URI as separate documents. The CSS of your page can't reach inside them, so a `var()` there always falls back to its default.
 
-The two cover each other: `<use>` gets runtime theming for free, and the stylesheet path gets compile-time substitution.
+For the generated stylesheet, the plugin works around this. It writes the defaults into each data URI, and the mixin replaces them with your values when your CSS is compiled.
 
 ## Theming at runtime with `<use>`
 
-The generated spritemap keeps your `var()` as written, so it stays a genuine CSS custom property. Set it on a `<use>` element, or anywhere above it, and the browser resolves it: custom properties are inherited, and inherited properties cascade into the shadow tree a `<use>` creates. The ordinary external reference is enough, nothing has to be inlined.
+The spritemap keeps each `var()` as you wrote it, so it stays a real CSS custom property. Set it on the `<use>` element or on any element above it, and the browser applies it:
 
 ```css
 .icon          { --color: #333; }
@@ -128,11 +122,13 @@ The generated spritemap keeps your `var()` as written, so it stays a genuine CSS
 <svg class="icon icon--danger"><use href="/__spritemap#sprite-alert"></use></svg>
 ```
 
-Nothing else is required: no stylesheet output, no mixin, no build-time list of the values you intend to use.
+This works because custom properties are inherited, and a `<use>` passes inherited properties on to the icon it draws. A normal external reference is enough: the spritemap doesn't have to be inlined in the page.
+
+You don't need anything else. No generated stylesheet, no mixin, and no list of values to prepare at build time.
 
 ## Overriding from the mixin
 
-The mixin takes a `$variables` map, a list of pairs in Less. Every variable the icon declares and you do not override keeps its default.
+The mixin takes your values in `$variables`: a map in SCSS and Stylus, a list of pairs in Less. A variable you don't override keeps its default.
 
 ::: code-group
 ```scss [SCSS]
@@ -163,7 +159,7 @@ The mixin takes a `$variables` map, a list of pairs in Less. Every variable the 
 ```
 :::
 
-`$variables` is the last argument, so it composes with the others:
+`$variables` is the last argument, so you can combine it with the others:
 
 ::: code-group
 ```scss [SCSS]
@@ -184,50 +180,35 @@ The mixin takes a `$variables` map, a list of pairs in Less. Every variable the 
 ```
 :::
 
-::: warning Less takes a list of pairs, separated by `;`
-Less has no map literal, so variables go in as a comma-separated list of `'name' value` pairs.
+::: warning In Less, variables are a list of pairs
+Less has no map syntax, so you write the variables as `'name' value` pairs separated by commas.
 
-- **Separate the mixin arguments with `;`** as soon as you pass more than one pair, since Less reads a comma inside a mixin call as an *argument* separator: `.sprite('alert'; @variables: 'color' '#f00', 'weight' 3)`. A single pair works with either separator.
-- **Quote your keys.** A value containing a space works either way, quoted (`'dash' '2 4'`) or not (`'dash' 2 4`), since everything past the name is folded back into one value.
-- **A value containing a comma must be quoted.** Unquoted, it starts the next pair, and Less has no `@warn` to tell you: `'font' Arial, sans-serif` substitutes `Arial` alone. Write `'font' 'Arial, sans-serif'`.
+- **Separate the mixin arguments with `;`** as soon as you pass more than one pair. Otherwise, Less reads the comma between two pairs as the start of a new argument. Write `.sprite('alert'; @variables: 'color' '#f00', 'weight' 3)`. With a single pair, `,` and `;` both work.
+- **Quote the names.**
+- **Quote a value that contains a comma.** Without quotes, Less reads what follows the comma as the next pair, and it has no `@warn` to tell you. `'font' Arial, sans-serif` only substitutes `Arial`. Write `'font' 'Arial, sans-serif'`.
+- **A value that contains a space works both ways**, quoted (`'dash' '2 4'`) or not (`'dash' 2 4`). Everything after the name is read as one value.
 :::
 
-### What a value may contain
+### What a value can contain
 
-Your value is substituted into the icon's data URI, which is its own document, cut off from your page. Almost anything passes through untouched. Three kinds do not:
+The mixin writes your value into the data URI of the icon. A plain value works as written: a color such as `#f00`, a number, a length. Characters that would break the URI (`#`, `%`, quotes, `&`) are escaped for you.
 
-- **`var()` and `url()` do not reach your page.** A `var()` falls back to its own default instead of reading your custom property, and a `url(#id)` points at whatever the icon itself contains, under the id the optimizer gave it. Pass a resolved value. The SCSS and Stylus mixins warn.
-- **`currentColor` paints black**, for the same reason: it resolves against the data URI's own initial color. Pass the color itself. The mixins stay quiet here, since a name that merely contains the word would trip the same check.
-- **A `;` or a `}` still ends a declaration.** Escaping keeps the URI valid, it does not fence off the declaration: `('color': 'red;stroke:blue')` compiles to `style="fill:red;stroke:blue"` and quietly adds one. Harmless with your own values, but do not count on those characters staying literal.
+A data URI is a separate document, cut off from your page. Because of that, three kinds of value don't behave as you might expect:
 
-Everything else is escaped for you. A `#`, `%`, quote or `&` is encoded so the URI stays valid, the same way in all three languages, so `#f00` goes in as written.
+- **`var()` and `url()` can't see your page.** Pass the final value instead.
+- **`currentColor` paints black.** Pass the color itself.
+- **A `;` or a `}` still ends a declaration.** Don't count on them staying literal.
 
-::: details Passing a literal backslash
-The data URI sits inside a `url("…")`, which is a CSS string, so a raw `\` would open an escape sequence there: `"\2014"` would arrive as an em dash, and `"\g"` would lose its backslash. The plugin encodes it, but only once it sees it, and your preprocessor resolves the escapes in its own string literals first. Spell it for the language you are in:
-
-| SCSS | Stylus | Less |
-| --- | --- | --- |
-| `'\\2014'` | `'\2014'` | `'\2014'` |
-:::
-
-::: details How a default differs from a value you pass
-A default written in the SVG goes through the same machinery, with two differences:
-
-**It is escaped one step less**, since the SVG source already spells an `&` or a `<` as an entity. So `var(--font, &quot;Fira Sans&quot;, serif)` keeps rendering as `"Fira Sans", serif`, whether or not you override a sibling variable.
-
-**A `url(#id)` default is fine**, unlike one you pass. It travels through the optimizer with the rest of the icon, so `cleanupIds` renames it along with the element it points at and the reference still resolves. Only a default pointing at an external file is warned about, since a data URI cannot load one.
-
-A default is also normalized: a run of whitespace collapses to a single space, so one wrapped across several lines still resolves to a single value, and a quote of either kind becomes an entity, since a data URI delimits every attribute with `'`. This is identical everywhere a default lands, [`variables.spritemap: 'resolve'`](/options/#variables-spritemap) included, so overriding one variable never changes how an untouched sibling renders.
-:::
+[Variables in depth](/guide/variables-in-depth#what-a-value-can-contain) explains each case.
 
 ### What it costs
 
-Substitution happens **at compile time**: each call site gets its own copy of the icon with the values already inlined. Nothing is resolved in the browser, so it works everywhere, and you pay for it in CSS:
+The mixin does its work **at compile time**. Each call gets its own copy of the icon, with your values already written in. Nothing is left for the browser to resolve, so it works everywhere. You pay for it in CSS size:
 
-- Every themed call site adds one more copy of the icon.
-- A themable icon carries a second data URI in the generated stylesheet, the tokenised template the mixin substitutes into, so its entry is about twice the size of a plain one.
+- Every themed call adds one more copy of the icon to your CSS.
+- An icon that declares variables takes about twice the room of a plain one in the generated stylesheet.
 
-Icons that declare nothing cost nothing: no template URI, and in SCSS and Stylus no entry in the defaults map, which is not written at all for a set where nothing is themable. Only the mixin can read a template URI, so [`styles.include`](/options/styles#styles-include) without `'mixin'` drops it too.
+An icon that declares no variable costs nothing extra. See [Variables in depth](/guide/variables-in-depth#what-it-costs) for the details.
 
 ## Language support
 
@@ -236,13 +217,9 @@ Icons that declare nothing cost nothing: no template URI, and in SCSS and Stylus
 | `scss` | full |
 | `styl` | full |
 | `less` | full, but a list of pairs instead of a map, and no warnings |
-| `css` | defaults only, there is no mixin to pass values to |
+| `css` | defaults only, since there is no mixin to pass values to |
 
-All three preprocessors produce a byte-identical document once the data URI is decoded. They differ in what they can tell you:
-
-- **Less cannot warn.** It has no `@warn`, so an unknown variable name is silently a no-op, and passing variables alongside `@type: 'fragment'` is silently ignored.
-- **Less cannot test a variable for existence either**, so its defaults map is written for every sprite, with a `0` for the ones that declare nothing, and the mixin quietly falls back to the untouched icon.
-- **SCSS and Stylus** read a missing entry back as an empty map and warn from there, so they list only the icons that declare something, and skip the map entirely when no icon does.
+The three preprocessors produce the same icon. They differ in what they can tell you: SCSS and Stylus warn about a mistake such as an unknown variable name, and Less can't. See [How the languages differ](/guide/variables-in-depth#how-the-languages-differ).
 
 ## Disabling
 
@@ -252,6 +229,14 @@ VitePluginSvgSpritemap('./src/icons/*.svg', {
 })
 ```
 
-Nothing is parsed and no defaults map is generated. The `var()` you authored is left untouched everywhere it lands, so the spritemap stays themable at runtime through the cascade and a data URI renders the default; only the compile-time substitution goes away. The mixin keeps working, and warns if a call site still passes `$variables`.
+With `variables: false`, the plugin parses nothing and generates no defaults map. Every `var()` stays as you wrote it, everywhere:
 
-This, not [`styles.include`](/options/styles#styles-include), is the switch for the feature: an `include` entry says which declarations the stylesheet holds, and dropping `'data'` would take the sprites map the mixin looks an icon up in with it. See [`variables`](/options/#variables) and [`variables.spritemap`](/options/#variables-spritemap) for the full option reference.
+- The spritemap can still be themed at runtime through `<use>`.
+- A data URI shows the default.
+- The mixin keeps working, and warns if you still pass `$variables`.
+
+Only the compile-time substitution goes away.
+
+To turn the feature off, use this option, not [`styles.include`](/options/styles#styles-include). An `include` entry only says which declarations the stylesheet holds. Removing `'data'` from it would also remove the sprites map, and the mixin needs that map to find an icon.
+
+See [`variables`](/options/#variables) and [`variables.spritemap`](/options/#variables-spritemap) for the full option reference.

@@ -1,6 +1,6 @@
 # Examples
 
-The [demo folder](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo) of the repository holds a working project for each setup, to compare with your own if you have any problem configuring the plugin:
+The [demo folder](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo) of the repository holds a working project for each setup. Compare one with your own if you have trouble configuring the plugin:
 
 - [Basic](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/basic) Vite example, with the styles in each language:
   - [CSS](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/_fixtures/css/)
@@ -15,4 +15,8 @@ The [demo folder](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/
 - [SvelteKit](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/sveltekit)
 - [Vue](https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/tree/main/demo/vue) with the [Vue components](/guide/vue)
 
-Every demo except the server one reaches the sprite through [`virtual:spritemap`](/guide/virtual-spritemap), next to its hardcoded route references so the two are easy to compare: the basic one runs two instances and shows both string forms, the Svelte and SvelteKit ones enumerate the whole sprite from `icons`, and the React one wraps it in a typed `Icon` component.
+Every demo except the server one also reaches the sprite through [`virtual:spritemap`](/guide/virtual-spritemap), next to its hardcoded route references, so the two are easy to compare:
+
+- The basic demo runs two instances and shows both string forms.
+- The Svelte and SvelteKit demos list the whole sprite from `icons`.
+- The React demo wraps it in a typed `Icon` component.

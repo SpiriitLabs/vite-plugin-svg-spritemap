@@ -1,6 +1,8 @@
 # Getting started
 
-`vite-plugin-svg-spritemap` packs your `.svg` files into a single SVG [spritemap](https://css-tricks.com/svg-sprites-use-better-icon-fonts/): one file, one request, every icon addressable by its id. Each icon becomes a `<symbol>` to reference with `<use>`, and a `<view>` to reference from an `<img>` or from CSS. The plugin can also generate a stylesheet (CSS, SCSS, Stylus or Less) that uses the icons as backgrounds and masks.
+`vite-plugin-svg-spritemap` packs your `.svg` files into a single SVG [spritemap](https://css-tricks.com/svg-sprites-use-better-icon-fonts/). That means one file, one request, and every icon reachable by its id.
+
+In the spritemap, each icon becomes a `<symbol>`, which you reference with `<use>`, and a `<view>`, which you reference from an `<img>` or from CSS. The plugin can also generate a stylesheet (CSS, SCSS, Stylus or Less) to use the icons as backgrounds and masks.
 
 ## Features
 
@@ -56,17 +58,20 @@ export default {
 }
 ```
 
-The spritemap is now served at the route [`/__spritemap`](/options/#route). Each icon is identified by its file name behind the [`sprite-`](/options/#prefix) prefix, so `src/icons/spiriit.svg` is `sprite-spiriit`.
+The spritemap is now served at the route [`/__spritemap`](/options/#route). The id of an icon is its file name, with the [`sprite-`](/options/#prefix) prefix in front. So `src/icons/spiriit.svg` is `sprite-spiriit`.
 
-Write that route as it is in your HTML, CSS and JavaScript. In dev the plugin answers it, and on build every reference in a file processed by Vite is rewritten to the emitted, hashed asset, following Vite's `base` if the site is served from a sub-path (see [Deployment](/guide/deployment)).
+Write that route as it is in your HTML, CSS and JavaScript:
 
-## Access sprite
+- **In dev**, the plugin serves the spritemap at that URL.
+- **On build**, the plugin rewrites every reference it finds in a file Vite processes. The reference then points at the emitted file, with its hash. If the site is served from a sub-path, the URL follows Vite's `base` (see [Deployment](/guide/deployment)).
 
-By default, the spritemap holds what every method below needs: a `<symbol>` per icon for the `<svg>` tag and, for fragments, a `<view>` per icon along with the `<use>` that draws it.
+## Using an icon {#access-sprite}
+
+By default, the spritemap holds everything the methods below need: a `<symbol>` per icon for the `<svg>` tag, plus a `<view>` and a `<use>` per icon for fragments (the URLs that end with `-view`).
 
 ### With `<svg>` tag
 
-Reference the route (by default [`/__spritemap`](/options/#route)), with the [`prefix`](/options/#prefix) and the name of the icon as an anchor.
+Reference the route, [`/__spritemap`](/options/#route) by default, followed by `#`, the [`prefix`](/options/#prefix) and the name of the icon.
 
 ```html
 <svg>
@@ -74,17 +79,17 @@ Reference the route (by default [`/__spritemap`](/options/#route)), with the [`p
 </svg>
 ```
 
-This is the method to prefer when the icon has to follow the page: a `<use>` inherits `currentColor` and CSS custom properties, which is what makes [variables](/guide/variables) themable at runtime.
+Prefer this method when the icon has to follow the style of the page. A `<use>` inherits `currentColor` and CSS custom properties, and that is what lets you theme [variables](/guide/variables) at runtime.
 
 ### With `<img>` tag
 
-An `<img>` points at the same route, with the suffix `-view` added to the anchor.
+An `<img>` points at the same route. Add the `-view` suffix after the name of the icon.
 
 ```html
 <img src="/__spritemap#sprite-spiriit-view" />
 ```
 
-Under the hood, the spritemap draws each icon with a `<use>` tag and frames it with a `<view>` tag. If you never use fragments, both can be left out with the [`output.use`](/options/output#output-use) and [`output.view`](/options/output#output-view) options.
+Under the hood, the spritemap draws each icon with a `<use>` tag and frames it with a `<view>` tag. If you never use fragments, you can leave both out with the [`output.use`](/options/output#output-use) and [`output.view`](/options/output#output-view) options.
 
 ### With `background-image` CSS
 
@@ -107,7 +112,7 @@ In an `<img>` tag or a `background-image`, the anchor must end with `-view`. Wit
 - ✅ Correct: `url('/__spritemap#sprite-spiriit-view')`
 - ❌ Incorrect: `url('/__spritemap#sprite-spiriit')` (shows the entire spritemap)
 
-A `<symbol>` (no suffix) can only be rendered through a `<use>` tag, while a `<view>` (with `-view`) defines the viewBox a fragment URL crops the spritemap to. See [`output.view`](/options/output#output-view) for more details.
+Why? A `<symbol>` (no suffix) can only be displayed through a `<use>` tag. A `<view>` (with `-view`) defines the area of the spritemap that a fragment URL shows. See [`output.view`](/options/output#output-view) for more details.
 :::
 
 ### From JavaScript
@@ -120,11 +125,11 @@ import spritemap from 'virtual:spritemap'
 useElement.setAttribute('href', spritemap.href('spiriit'))
 ```
 
-This is what a component library, a workspace sibling or a framework with no loader of its own should use. See [virtual:spritemap](/guide/virtual-spritemap).
+Use this in a component library, in another package of your workspace, or with a framework that has no loader of its own. See [virtual:spritemap](/guide/virtual-spritemap).
 
 ## Going further
 
-The second argument is an object of options controlling the spritemap, the generated stylesheet and the generated types. The plugin tries to cover as many use cases as possible, so check the [options](/options/) for the full list.
+The second argument is an object of options. They control the spritemap, the generated stylesheet and the generated types. The plugin tries to cover as many use cases as possible, so see the [options](/options/) for the full list.
 
 Where to go next:
 
@@ -135,6 +140,7 @@ Where to go next:
 And for the less common setups:
 
 - [JavaScript API](/guide/virtual-spritemap) to reach the sprite from JavaScript, another package or a monorepo
+- [Variables in depth](/guide/variables-in-depth)
 - [Styles inside an icon](/guide/styles-inside-an-icon)
 - [Backend integration](/guide/backend-integration)
 - [Vue/Nuxt](/guide/vue)

@@ -19,11 +19,11 @@ export default {
 }
 ```
 
-The plugin writes that file itself and rewrites it whenever an icon changes, so do not edit it by hand. Load it from your own styles, and do not forget to [load those](https://vite.dev/guide/features#css) through Vite.
+The plugin writes that file and rewrites it whenever an icon changes, so don't edit it by hand. Load it from your own styles, and make sure your styles are [loaded through Vite](https://vite.dev/guide/features#css).
 
 ## Using SCSS/Less/Stylus mixins
 
-The `sprite` mixin emits one icon on the element, as a `background` by default:
+The `sprite` mixin puts one icon on the element, as a `background` by default:
 
 ::: code-group
 ```scss [SCSS]
@@ -51,21 +51,21 @@ The `sprite` mixin emits one icon on the element, as a `background` by default:
 :::
 
 ::: tip Sass namespaces
-`@use './spritemap' as *` loads the mixin and the map without a namespace. With one, as the [variables guide](/guide/variables) writes it (`@use './spritemap' as sprite`), they become `sprite.sprite()` and `sprite.$sprites`. The legacy `@import` still works, but Sass has deprecated it.
+`@use './spritemap' as *` loads the mixin and the map without a namespace. With a namespace, as in `@use './spritemap' as sprite`, they become `sprite.sprite()` and `sprite.$sprites`. The [variables guide](/guide/variables) is written that way. The old `@import` still works, but Sass has deprecated it.
 :::
 
 ### Mixin arguments
 
-The mixin takes the sprite name and five optional arguments. All three languages accept the same set, and each value can be written quoted or bare.
+The mixin takes the name of the sprite and five optional arguments. The three languages accept the same ones, and you can write each value with or without quotes.
 
 | Argument | Values | Default | Effect |
 | --- | --- | --- | --- |
 | `$name` | a sprite id | required | which icon to emit |
 | `$include-size` | `false`, `true`, `'box'` | `false` | `true` adds `<mode>-size`, `'box'` sets `width` and `height` instead |
 | `$type` | `'uri'`, `'fragment'` | `'uri'` | an inlined data URI, or a fragment reference to the spritemap |
-| `$mode` | a property name | `'background'` | the property to emit the icon on, `'mask'` among them |
+| `$mode` | a property name | `'background'` | the property the icon is set on, `'mask'` for example |
 | `$route` | a url | the [`route`](/options/#route) option | the spritemap a `'fragment'` points at |
-| `$variables` | a map, a list of pairs in Less | empty | per-call-site [variable](/guide/variables) overrides |
+| `$variables` | a map, a list of pairs in Less | empty | the [variable](/guide/variables) values for this call |
 
 ::: code-group
 ```scss [SCSS]
@@ -81,11 +81,11 @@ sprite('alert', $include-size: 'box', $mode: 'mask')
 ```
 :::
 
-To make an icon's colors or stroke widths overridable per call site, check the [variables](/guide/variables) guide.
+To change the colors or the stroke widths of an icon each time you use it, see the [variables](/guide/variables) guide.
 
 ### The sprites map
 
-Next to the mixin, the stylesheet declares a `sprites` map holding each icon's data URI (`uri`), `width` and `height`. Loop over it to emit every icon at once, or read a size from it:
+Next to the mixin, the stylesheet declares a `sprites` map. For each icon, it holds the data URI (`uri`), the `width` and the `height`. Loop over it to write every icon at once, or read a size from it:
 
 ::: code-group
 ```scss [SCSS]
@@ -125,13 +125,13 @@ each(@sprites, {
 ```
 :::
 
-Sizes are written in pixels by default, see [`styles.sizes`](/options/styles#styles-sizes) to output `em` or `rem` instead.
+Sizes are written in pixels by default. See [`styles.sizes`](/options/styles#styles-sizes) to get `em` or `rem` instead.
 
-The names of the mixin and of the map, and what the stylesheet holds, can all be changed: see [Customize styles output](/guide/customize-styles-output).
+You can also change the names of the mixin and of the map, and what the stylesheet holds. See [Customize styles output](/guide/customize-styles-output).
 
 ## Using plain CSS classes
 
-With a `.css` filename there is no mixin. The plugin writes classes instead, three per icon, named after the [`prefix`](/options/#prefix) and the icon:
+With a `.css` filename, there is no mixin. The plugin writes three classes per icon instead, named after the [`prefix`](/options/#prefix) and the icon:
 
 | Class | Declaration | [`include`](/options/styles#styles-include) entry |
 | --- | --- | --- |
@@ -143,11 +143,11 @@ With a `.css` filename there is no mixin. The plugin writes classes instead, thr
 <i class="icon sprite-alert"></i>
 ```
 
-The classes set no size, so give the element a `width` and a `height` of your own. The `-frag` class is only written when [`output.view`](/options/output#output-view) is enabled, since it references the `<view>` of the icon.
+The classes set no size, so give the element a `width` and a `height` yourself. The `-frag` class references the `<view>` of the icon, so it is only written when [`output.view`](/options/output#output-view) is enabled.
 
 ## Using background-image directly
 
-Without generating any stylesheet, you can still reference the spritemap from a `background-image` with a fragment URL. A data URI is not available this way, only the fragment.
+Even without a generated stylesheet, you can reference the spritemap from a `background-image`, with a fragment URL. Only the fragment works this way, not a data URI.
 
 ```css
 .icon {
