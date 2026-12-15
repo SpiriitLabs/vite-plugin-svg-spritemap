@@ -568,12 +568,48 @@ li:hover > .copy-button,
 
 /* Details of an icon */
 
+/* Straddles the border of the details, which it sits over */
+.resizer {
+  position: sticky;
+  top: var(--toolbar-height, 45px);
+  z-index: 1;
+  flex: none;
+  width: 9px;
+  height: calc(100vh - var(--toolbar-height, 45px));
+  margin: 0 -5px 0 -4px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resizer::after {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+  background: transparent;
+  transition: background-color 0.15s;
+}
+
+.resizer:hover::after,
+.resizer:focus-visible::after,
+[data-resizing] .resizer::after {
+  background: var(--primary);
+}
+
+.resizer:focus-visible {
+  outline: none;
+}
+
+[data-resizing] {
+  cursor: col-resize;
+  user-select: none;
+}
+
 /* Always there on a wide frame, so opening an icon never re-flows the grid */
 .details {
   position: sticky;
   top: var(--toolbar-height, 45px);
   flex: none;
-  width: clamp(240px, 34%, 320px);
+  width: var(--details-width, clamp(240px, 34%, 320px));
   height: calc(100vh - var(--toolbar-height, 45px));
   padding: 0 12px 12px;
   overflow-y: auto;
@@ -928,6 +964,10 @@ li:hover > .copy-button,
 
 /* A narrow frame gets a bottom sheet instead of a column */
 @media (max-width: 720px) {
+  .resizer {
+    display: none;
+  }
+
   .details {
     position: fixed;
     inset: auto 0 0;

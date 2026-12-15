@@ -19,6 +19,7 @@ const detailsNote = document.querySelector('[data-details-note]')
 const detailsVars = document.querySelector('[data-details-vars]')
 const detailsCopy = document.querySelector('[data-details-copy]')
 const detailsReset = document.querySelector('[data-details-reset]')
+const resizer = document.querySelector('[data-resizer]')
 
 const FORMATS = {
   name: 'Name',
@@ -62,6 +63,7 @@ function saveSettings() {
       copy: settings.copy,
       bg: settings.bg,
       size: settings.size,
+      detailsWidth: settings.detailsWidth,
       collapsed: [...collapsed],
     }))
   }
@@ -676,6 +678,88 @@ for (const fieldset of document.querySelectorAll('[data-setting]')) {
 new ResizeObserver(([entry]) => {
   document.body.style.setProperty('--toolbar-height', `${entry.borderBoxSize[0].blockSize}px`)
 }).observe(document.querySelector('.toolbar'))
+
+// Details width
+
+const DETAILS_MIN_WIDTH = 240
+
+/** Leaves the grid at least 40% of the frame */
+function detailsMaxWidth() {
+  return Math.max(DETAILS_MIN_WIDTH, Math.round(window.innerWidth * 0.6))
+}
+
+/** No width brings back the default one, which follows the frame */
+function setDetailsWidth(width) {
+  if (width == null) {
+    settings.detailsWidth = undefined
+    document.body.style.removeProperty('--details-width')
+  }
+  else {
+    settings.detailsWidth = Math.round(Math.min(Math.max(width, DETAILS_MIN_WIDTH), detailsMaxWidth()))
+    document.body.style.setProperty('--details-width', `${settings.detailsWidth}px`)
+  }
+  syncResizer()
+}
+
+function syncResizer() {
+  resizer.setAttribute('aria-valuemin', DETAILS_MIN_WIDTH)
+  resizer.setAttribute('aria-valuemax', detailsMaxWidth())
+  resizer.setAttribute('aria-valuenow', Math.round(details.getBoundingClientRect().width))
+}
+
+resizer.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0)
+    return
+  event.preventDefault()
+  const startX = event.clientX
+  const startWidth = details.getBoundingClientRect().width
+  resizer.setPointerCapture(event.pointerId)
+  document.body.dataset.resizing = ''
+
+  const move = (moveEvent) => {
+    // The panel sits on the right: dragging left widens it
+    setDetailsWidth(startWidth + startX - moveEvent.clientX)
+  }
+  const end = () => {
+    resizer.removeEventListener('pointermove', move)
+    delete document.body.dataset.resizing
+    saveSettings()
+  }
+  resizer.addEventListener('pointermove', move)
+  resizer.addEventListener('lostpointercapture', end, { once: true })
+})
+
+resizer.addEventListener('dblclick', () => {
+  setDetailsWidth(null)
+  saveSettings()
+})
+
+resizer.addEventListener('keydown', (event) => {
+  const width = details.getBoundingClientRect().width
+  const step = event.shiftKey
+    ? 64
+    : 16
+  const next = {
+    ArrowLeft: width + step,
+    ArrowRight: width - step,
+    Home: DETAILS_MIN_WIDTH,
+    End: detailsMaxWidth(),
+  }[event.key]
+  if (next == null)
+    return
+  event.preventDefault()
+  setDetailsWidth(next)
+  saveSettings()
+})
+
+window.addEventListener('resize', () => {
+  if (settings.detailsWidth == null)
+    syncResizer()
+  else
+    setDetailsWidth(settings.detailsWidth)
+})
+
+setDetailsWidth(settings.detailsWidth)
 
 // Keyboard
 
