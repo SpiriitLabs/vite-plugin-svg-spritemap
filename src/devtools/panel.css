@@ -770,6 +770,24 @@ li:hover > .copy-button,
   white-space: nowrap;
 }
 
+/* Vitesse, the theme of Vite DevTools, darkened where needed for a 4.5:1 contrast */
+.token-string {
+  color: light-dark(#a0584a, #c98a7d);
+}
+
+.token-tag,
+.token-keyword {
+  color: light-dark(#1e754f, #4d9375);
+}
+
+.token-attr {
+  color: light-dark(#85731a, #bd976a);
+}
+
+.token-fn {
+  color: light-dark(#4f7a33, #80a665);
+}
+
 .details-note {
   margin: 0 0 10px;
   padding: 6px 8px;

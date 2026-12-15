@@ -373,6 +373,21 @@ function typedValues(icon) {
     ])
 }
 
+// The snippets come from formatValue(), so a few token shapes cover them all
+const TOKENS = /(?<string>'[^']*'|"[^"]*")|(?<tag><\/?[\w-]+|\/?>)|(?<attr>[\w-]+(?==))|(?<keyword>[@$][\w-]+)|(?<fn>\.?[\w-]+(?:\.[\w-]+)*(?=\())/g
+
+function highlight(code) {
+  const nodes = []
+  let last = 0
+  for (const match of code.matchAll(TOKENS)) {
+    const [type] = Object.entries(match.groups).find(([, value]) => value != null)
+    nodes.push(code.slice(last, match.index), h('span', { class: `token-${type}` }, [match[0]]))
+    last = match.index + match[0].length
+  }
+  nodes.push(code.slice(last))
+  return nodes
+}
+
 function renderFormat(format, spritemap, icon) {
   const value = h('code', { class: 'format-value' })
   const button = h('button', { 'type': 'button', 'class': 'format', 'data-format': format }, [
@@ -385,7 +400,7 @@ function renderFormat(format, spritemap, icon) {
   return {
     item: h('li', {}, [button]),
     sync() {
-      value.textContent = read()
+      value.replaceChildren(...highlight(read()))
       button.title = `Copy ${read()}`
     },
   }
