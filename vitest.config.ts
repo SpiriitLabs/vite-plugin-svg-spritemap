@@ -39,6 +39,9 @@ export default defineConfig({
         'src/events.d.ts',
       ],
       reporter: ['lcov', 'text'],
+      thresholds: {
+        100: true,
+      },
     },
   },
 })
