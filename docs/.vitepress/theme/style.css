@@ -21,6 +21,13 @@
   --sprite-skew: -10deg;
 }
 
+/*
+ * Gradients between two hues blend in OKLCH, so the colors in between keep
+ * their chroma instead of dulling. Gradient text also checks for OKLCH
+ * support: a browser without it drops the gradient and the text would be left
+ * transparent.
+ */
+
 /**
  * Typography
  * -------------------------------------------------------------------------- */
@@ -223,7 +230,7 @@
 :root {
   --sprite-link-from: var(--vp-c-brand-1);
   --sprite-link-to: #6a3fd6;
-  --sprite-link-gradient: linear-gradient(90deg, var(--sprite-link-from), var(--sprite-link-to));
+  --sprite-link-gradient: linear-gradient(in oklch 90deg, var(--sprite-link-from), var(--sprite-link-to));
 }
 
 .dark {
@@ -235,7 +242,7 @@
 
   text-decoration: none;
   background: linear-gradient(
-      90deg,
+      in oklch 90deg,
       color-mix(in srgb, var(--sprite-link-from) var(--sprite-link-alpha), transparent),
       color-mix(in srgb, var(--sprite-link-to) var(--sprite-link-alpha), transparent)
     )
@@ -254,13 +261,13 @@
   --sprite-link-alpha: 100%;
 }
 
-@supports (background-clip: text) or (-webkit-background-clip: text) {
+@supports ((background-clip: text) or (-webkit-background-clip: text)) and (background-image: linear-gradient(in oklch, red, blue)) {
   .vp-doc a:not(.header-anchor, .warning a, .danger a, .caution a) {
     -webkit-text-fill-color: transparent;
     background-image:
-      linear-gradient(90deg, var(--sprite-link-from), var(--sprite-link-to)),
+      var(--sprite-link-gradient),
       linear-gradient(
-        90deg,
+        in oklch 90deg,
         color-mix(in srgb, var(--sprite-link-from) var(--sprite-link-alpha), transparent),
         color-mix(in srgb, var(--sprite-link-to) var(--sprite-link-alpha), transparent)
       );
@@ -276,9 +283,9 @@
 
   .vp-doc a:not(.header-anchor, .warning a, .danger a, .caution a) > code {
     background-image:
-      linear-gradient(90deg, var(--sprite-link-from), var(--sprite-link-to)),
+      var(--sprite-link-gradient),
       linear-gradient(
-        90deg,
+        in oklch 90deg,
         color-mix(in srgb, var(--sprite-link-from) var(--sprite-link-alpha), transparent),
         color-mix(in srgb, var(--sprite-link-to) var(--sprite-link-alpha), transparent)
       ),
@@ -313,7 +320,7 @@
  * gradient sits on the inline text, so it spans the words, not the whole row.
  * -------------------------------------------------------------------------- */
 
-@supports (background-clip: text) or (-webkit-background-clip: text) {
+@supports ((background-clip: text) or (-webkit-background-clip: text)) and (background-image: linear-gradient(in oklch, red, blue)) {
   .VPNavMenuLink:is(:hover, .active) > span,
   .VPSidebarItem.is-link > .item > .link:hover > .text > bdi,
   .VPSidebarItem.is-active > .item > .link > .text > bdi,
@@ -327,7 +334,7 @@
 
 .VPSidebarItem:is(.level-2, .level-3, .level-4, .level-5).is-active > .item > .indicator,
 .VPDocAsideOutline .outline-marker {
-  background-image: linear-gradient(180deg, var(--sprite-link-from), var(--sprite-link-to));
+  background-image: linear-gradient(in oklch 180deg, var(--sprite-link-from), var(--sprite-link-to));
 }
 
 /**
@@ -339,7 +346,7 @@
  * the search highlights, which sit on the blue logo tile.
  * -------------------------------------------------------------------------- */
 
-@supports (background-clip: text) or (-webkit-background-clip: text) {
+@supports ((background-clip: text) or (-webkit-background-clip: text)) and (background-image: linear-gradient(in oklch, red, blue)) {
   .vp-doc .header-anchor,
   .pager-link .title > bdi,
   .VPFeature .link-text-value > bdi,
@@ -369,7 +376,7 @@
   border-color: transparent;
   background:
     linear-gradient(var(--sprite-card-bg), var(--sprite-card-bg)) padding-box,
-    linear-gradient(135deg, var(--sprite-link-from), var(--sprite-link-to)) border-box;
+    linear-gradient(in oklch 135deg, var(--sprite-link-from), var(--sprite-link-to)) border-box;
 }
 
 .pager-link {
@@ -426,7 +433,7 @@
 @supports (background-image: conic-gradient(in oklch, red, blue)) {
   :root {
     --vp-home-hero-image-background-image: conic-gradient(
-      in oklch from 200deg,
+      from 200deg in oklch,
       oklch(0.66 0.24 300),
       oklch(0.58 0.27 266),
       oklch(0.82 0.2 165),
