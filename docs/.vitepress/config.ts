@@ -73,6 +73,7 @@ export default defineConfig({
             { text: 'Vue/Nuxt', link: '/guide/vue' },
             { text: 'Customize styles output', link: '/guide/customize-styles-output' },
             { text: 'Multiple instances', link: '/guide/multiple-instances' },
+            { text: 'Vite DevTools', link: '/guide/devtools' },
           ],
         },
       ],
