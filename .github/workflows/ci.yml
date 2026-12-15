@@ -232,9 +232,10 @@ jobs:
       - name: Build
         run: pnpm build
 
-      # builds first: they write the stylesheets and types the checks read
+      # builds first: they write the stylesheets and types the checks read; one at a time, as
+      # several demos write the same `_fixtures/scss/spritemap.scss`
       - name: Build demos
-        run: pnpm --filter "./demo/*" --filter "!./demo/server" run build
+        run: pnpm --filter "./demo/*" --filter "!./demo/server" --workspace-concurrency=1 run build
 
       - name: Check demos
         run: pnpm --filter "./demo/*" --filter "!./demo/server" run --if-present check
