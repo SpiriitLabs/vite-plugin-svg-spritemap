@@ -1,5 +1,4 @@
-import type { RollupOutput } from 'rollup'
-import type { ResolvedConfig } from 'vite'
+import type { ResolvedConfig, Rollup } from 'vite'
 import type { UserOptions } from '../src/types'
 import { promises as fsp } from 'node:fs'
 import { build, createLogger, createServer } from 'vite'
@@ -516,7 +515,7 @@ describe('virtual:spritemap', () => {
             types: false,
           }),
         ],
-      }) as RollupOutput
+      }) as Rollup.RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
       const asset = result.output.find(file => file.type === 'asset')!
@@ -545,7 +544,7 @@ describe('virtual:spritemap', () => {
             types: false,
           }),
         ],
-      }) as RollupOutput
+      }) as Rollup.RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
       const asset = result.output.find(file => file.type === 'asset')!
@@ -571,7 +570,7 @@ describe('virtual:spritemap', () => {
             types: false,
           }),
         ],
-      }) as RollupOutput
+      }) as Rollup.RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
       const asset = result.output.find(file => file.type === 'asset')!
@@ -599,7 +598,7 @@ describe('virtual:spritemap', () => {
             types: false,
           }),
         ],
-      }) as RollupOutput
+      }) as Rollup.RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
       const asset = result.output.find(file => file.type === 'asset')!
@@ -630,7 +629,7 @@ describe('virtual:spritemap', () => {
             types: false,
           }),
         ],
-      }) as RollupOutput
+      }) as Rollup.RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
       const code = chunk.type === 'chunk'
@@ -671,7 +670,7 @@ describe('virtual:spritemap', () => {
           }),
           VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), { styles: false, types: false }),
         ],
-      }) as RollupOutput
+      }) as Rollup.RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
       const assets = result.output.filter(file => file.type === 'asset')
@@ -727,7 +726,7 @@ describe('virtual:spritemap', () => {
             output: false,
           }),
         ],
-      }) as RollupOutput
+      }) as Rollup.RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
 
