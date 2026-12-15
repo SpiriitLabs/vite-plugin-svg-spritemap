@@ -1,5 +1,4 @@
-import type { RollupOutput } from 'rollup'
-import type { ResolvedConfig } from 'vite'
+import type { ResolvedConfig, Rollup } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { build, createLogger, createServer } from 'vite'
 import { describe, expect, it } from 'vitest'
@@ -254,7 +253,7 @@ describe('route as an import specifier', () => {
             types: false,
           }),
         ],
-      }) as RollupOutput
+      }) as Rollup.RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
       const asset = result.output.find(file => file.type === 'asset')!
@@ -287,7 +286,7 @@ describe('route as an import specifier', () => {
             types: false,
           }),
         ],
-      }) as RollupOutput
+      }) as Rollup.RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
       const asset = result.output.find(file => file.type === 'asset')!
@@ -363,7 +362,7 @@ describe('route as an import specifier', () => {
             output: false,
           }),
         ],
-      }) as RollupOutput
+      }) as Rollup.RollupOutput
 
       const chunk = result.output.find(file => file.type === 'chunk')!
       expect(chunk.type === 'chunk' && chunk.code).toContain(ROUTE)

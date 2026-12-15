@@ -1,5 +1,4 @@
-import type { RollupOutput } from 'rollup'
-import type { ViteDevServer } from 'vite'
+import type { Rollup, ViteDevServer } from 'vite'
 import { createServer } from 'vite'
 import { describe, expect, it } from 'vitest'
 import VitePluginSvgSpritemap from '../src/index'
@@ -8,7 +7,7 @@ import { getPath } from './helpers/path'
 
 function findSpritemap(result: Awaited<ReturnType<typeof buildVite>>) {
   return 'output' in result
-    ? (result as RollupOutput).output.find(
+    ? (result as Rollup.RollupOutput).output.find(
         asset => asset.name?.startsWith('spritemap.') && asset.name.endsWith('.svg'),
       )
     : undefined
