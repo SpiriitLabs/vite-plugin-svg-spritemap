@@ -88,6 +88,7 @@
     "@types/node": "catalog:",
     "@types/picomatch": "catalog:",
     "@types/stylus": "catalog:",
+    "@vitejs/devtools-kit": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",

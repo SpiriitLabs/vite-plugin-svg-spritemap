@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>SVG Spritemap</title>
+    <link rel="stylesheet" href="panel.css">
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="title">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="7.5" height="7.5" rx="1.5" />
+          <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" opacity=".55" />
+          <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" opacity=".55" />
+          <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" />
+        </svg>
+        <h1>SVG Spritemap</h1>
+        <span class="summary" data-summary></span>
+      </div>
+
+      <label class="search">
+        <span class="visually-hidden">Search icons</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+        <input type="search" placeholder="Search icons…" autocomplete="off" spellcheck="false" data-search>
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+
+      <fieldset class="segmented" data-setting="copy">
+        <legend>Copy as</legend>
+        <label><input type="radio" name="copy" value="name" checked><span>Name</span></label>
+        <label><input type="radio" name="copy" value="use"><span>&lt;use&gt;</span></label>
+        <label><input type="radio" name="copy" value="symbol"><span>Symbol id</span></label>
+      </fieldset>
+
+      <fieldset class="segmented" data-setting="bg">
+        <legend>Background</legend>
+        <label title="Theme"><input type="radio" name="bg" value="theme" checked><span class="swatch swatch-theme"></span><span class="visually-hidden">Theme</span></label>
+        <label title="Light"><input type="radio" name="bg" value="light"><span class="swatch swatch-light"></span><span class="visually-hidden">Light</span></label>
+        <label title="Dark"><input type="radio" name="bg" value="dark"><span class="swatch swatch-dark"></span><span class="visually-hidden">Dark</span></label>
+        <label title="Checkerboard"><input type="radio" name="bg" value="checker"><span class="swatch swatch-checker"></span><span class="visually-hidden">Checkerboard</span></label>
+      </fieldset>
+    </header>
+
+    <main data-list aria-busy="true"></main>
+
+    <p class="empty" data-empty hidden></p>
+
+    <div class="toast" role="status" data-toast></div>
+  </body>
+</html>

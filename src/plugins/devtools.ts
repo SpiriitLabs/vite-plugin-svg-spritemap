@@ -1,0 +1,145 @@
+import type {} from '@vitejs/devtools-kit'
+import type { ServerResponse } from 'node:http'
+import type { Plugin } from 'vite'
+import type { DevtoolsSpritemap } from '@/helpers/devtools'
+import type { Shared } from '@/types'
+import { promises as fs } from 'node:fs'
+import { join } from 'node:path'
+import { createDevtoolsSnapshot } from '@/helpers/devtools'
+
+export const DEVTOOLS_DOCK_ID = 'vite-plugin-svg-spritemap'
+export const DEVTOOLS_ROUTE = '__vite-plugin-svg-spritemap'
+
+const filterSVG = /\.svg$/
+const filterQuery = /[?#].*$/
+// Vite calls `hotUpdate` once per environment and once per instance for a
+// single change: the panel is told once they have all settled
+const NOTIFY_DELAY = 50
+
+const assets: Record<string, { file: string, type: string }> = {
+  '/': { file: 'index.html', type: 'text/html' },
+  '/panel.js': { file: 'panel.js', type: 'text/javascript' },
+  '/panel.css': { file: 'panel.css', type: 'text/css' },
+}
+
+export interface DevtoolsApi {
+  snapshot: () => DevtoolsSpritemap
+  notify: () => void
+}
+
+function collectDevtoolsApis(plugins: readonly { api?: unknown }[]): DevtoolsApi[] {
+  return plugins
+    .map(plugin => (plugin.api as { devtools?: DevtoolsApi } | undefined)?.devtools)
+    .filter((api): api is DevtoolsApi => typeof api !== 'undefined')
+}
+
+export default function DevtoolsPlugin(shared: Shared): Plugin {
+  let root = ''
+  let base = '/'
+  let instances: DevtoolsApi[] = []
+  let enabled = false
+  let dock: { update: (patch: { badge: string }) => void } | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const clients = new Set<ServerResponse>()
+
+  const api: DevtoolsApi = {
+    snapshot: () => createDevtoolsSnapshot(shared, root),
+    notify() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        clients.forEach(res => res.write('data: update\n\n'))
+        dock?.update({
+          badge: badge(),
+        })
+      }, NOTIFY_DELAY)
+    },
+  }
+
+  /** The first instance in plugin order serves the panel for all of them */
+  function isLeader(): boolean {
+    return instances[0] === api
+  }
+
+  function badge(): string {
+    return String(instances.reduce((count, instance) => count + instance.snapshot().icons.length, 0))
+  }
+
+  return {
+    name: 'vite-plugin-svg-spritemap:devtools',
+    apply: 'serve',
+    api: {
+      devtools: api,
+    },
+    configResolved(config) {
+      root = config.root
+      base = config.base
+      // A config built by hand exposes no plugins: this instance is then alone
+      const found = collectDevtoolsApis(config.plugins)
+      instances = found.length > 0
+        ? found
+        : [api]
+    },
+    devtools: {
+      setup(ctx) {
+        if (!isLeader())
+          return
+
+        enabled = true
+        dock = ctx.docks.register({
+          id: DEVTOOLS_DOCK_ID,
+          title: 'SVG Spritemap',
+          icon: 'ph:squares-four-duotone',
+          type: 'iframe',
+          url: `${base}${DEVTOOLS_ROUTE}/`,
+          badge: badge(),
+        })
+      },
+    },
+    configureServer(server) {
+      if (!isLeader())
+        return
+
+      server.middlewares.use(`${base}${DEVTOOLS_ROUTE}`, async (req, res, next) => {
+        if (!enabled || (req.method !== 'GET' && req.method !== 'HEAD'))
+          return next()
+
+        // req.url is always set on server requests
+        /* v8 ignore next -- @preserve */
+        const path = (req.url || '/').replace(filterQuery, '')
+
+        if (path === '/api') {
+          res.setHeader('Content-Type', 'application/json')
+          res.setHeader('Cache-Control', 'no-cache')
+          res.end(JSON.stringify(instances.map(instance => instance.snapshot())))
+          return
+        }
+
+        if (path === '/events') {
+          res.writeHead(200, {
+            'Content-Type': 'text/event-stream',
+            'Cache-Control': 'no-cache',
+            'Connection': 'keep-alive',
+          })
+          res.write(': connected\n\n')
+          clients.add(res)
+          req.on('close', () => clients.delete(res))
+          return
+        }
+
+        const asset = assets[path]
+        if (!asset)
+          return next()
+
+        const dir = join(import.meta.dirname, import.meta.env.DEVTOOLS_DIR || '../devtools')
+        res.setHeader('Content-Type', `${asset.type}; charset=utf-8`)
+        res.setHeader('Cache-Control', 'no-cache')
+        res.end(await fs.readFile(join(dir, asset.file)))
+      })
+    },
+    hotUpdate({ file }) {
+      // Runs after this instance's dev plugin has applied the change
+      if (filterSVG.test(file))
+        instances[0].notify()
+    },
+  }
+}
