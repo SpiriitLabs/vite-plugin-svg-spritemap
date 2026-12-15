@@ -9,6 +9,8 @@ import spritemapUrl from 'virtual:spritemap?url'
 
 // SCSS
 import './../../_fixtures/scss/style.scss'
+// the second instance's stylesheet, which only this demo generates
+import './../../_fixtures/scss/spritemap-flags.scss'
 
 function useTag(href: string, className: string): string {
   return `<svg class="icon ${className}"><use xlink:href="${href}"></use></svg>`
