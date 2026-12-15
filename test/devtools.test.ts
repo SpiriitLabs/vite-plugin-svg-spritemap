@@ -170,7 +170,10 @@ describe('devtools panel', () => {
     expect(register).toHaveBeenCalledWith({
       id: 'vite-plugin-svg-spritemap',
       title: 'SVG Spritemap',
-      icon: 'ph:squares-four-duotone',
+      icon: {
+        light: expect.stringMatching(/^data:image\/svg\+xml,/),
+        dark: expect.stringMatching(/^data:image\/svg\+xml,/),
+      },
       type: 'iframe',
       url: '/base/__vite-plugin-svg-spritemap/',
       badge: '8',

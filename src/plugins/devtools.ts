@@ -10,6 +10,29 @@ import { createDevtoolsSnapshot } from '@/helpers/devtools'
 export const DEVTOOLS_DOCK_ID = 'vite-plugin-svg-spritemap'
 export const DEVTOOLS_ROUTE = '__vite-plugin-svg-spritemap'
 
+/** The logo in one colour, as the other dock icons are: drawn as an image, so the colour is set per theme */
+function dockIcon(color: string): string {
+  const tiles = [
+    [0, 0, 1],
+    [116, 0, 0.35],
+    [232, 0, 1],
+    [0, 116, 0.35],
+    [232, 116, 0.35],
+    [0, 232, 1],
+    [116, 232, 0.35],
+    [232, 232, 1],
+  ]
+    .map(([x, y, opacity]) => `<rect x="${x}" y="${y}" width="88" height="88" rx="4" opacity="${opacity}"/>`)
+    .join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -36 392 392" fill="${color}"><g transform="translate(160 160) skewX(-10) translate(-160 -160)">${tiles}</g><path d="M143 112H162L145 208H126Z M176 112H195L178 208H159Z M118 133H214L210 153H114Z M110 168H206L202 188H106Z" stroke="${color}" stroke-width="3" stroke-linejoin="round"/></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+const DOCK_ICON = {
+  light: dockIcon('#757678'),
+  dark: dockIcon('#c8c9cc'),
+}
+
 const filterSVG = /\.svg$/
 const filterQuery = /[?#].*$/
 // Vite calls `hotUpdate` once per environment and once per instance for a
@@ -88,7 +111,7 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
         dock = ctx.docks.register({
           id: DEVTOOLS_DOCK_ID,
           title: 'SVG Spritemap',
-          icon: 'ph:squares-four-duotone',
+          icon: DOCK_ICON,
           type: 'iframe',
           url: `${base}${DEVTOOLS_ROUTE}/`,
           badge: badge(),

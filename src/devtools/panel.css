@@ -74,9 +74,10 @@ body {
 
 .logo {
   flex: none;
-  width: 18px;
-  height: 18px;
-  fill: var(--primary);
+  width: 32px;
+  height: 32px;
+  /* The mark's viewBox has room around the tiles, which would look like a gap */
+  margin: -4px -2px -4px -6px;
 }
 
 h1 {
