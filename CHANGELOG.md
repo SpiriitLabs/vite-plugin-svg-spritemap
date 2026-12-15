@@ -15,9 +15,10 @@ so early releases summarise the most user-facing changes rather than every commi
 - `engines.node` is now `^20.19.0 || >=22.12.0`, the range Vite 7 and 8 both
   require. The old range also accepted Node versions no supported Vite runs on,
   so no working setup is affected ([#148]).
-- Releases are published from CI when a GitHub release is published, with an
-  npm provenance attestation tying each tarball to the commit and the workflow
-  run it was built from ([#149]).
+- Releases are built in CI when a GitHub release is published and staged on
+  npm, where a maintainer approves them with 2FA before they go live. Each one
+  carries an npm provenance attestation tying the tarball to the commit and the
+  workflow run it was built from ([#149]).
 
 ### Fixed
 

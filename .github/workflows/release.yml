@@ -45,12 +45,13 @@ jobs:
       - name: Check types
         run: pnpm attw
 
-      # pnpm pack rewrites the catalog: dependencies, npm publishes through OIDC with provenance
+      # pnpm pack rewrites the catalog: dependencies, npm stages through OIDC with provenance
       - name: Pack
         run: pnpm pack
 
       - name: Update npm
         run: npm install -g npm@latest
 
-      - name: Publish
-        run: npm publish ./*.tgz --provenance --access public
+      # a maintainer approves the staged version on npmjs.com (or `npm stage approve`) to publish it
+      - name: Stage
+        run: npm stage publish ./*.tgz --provenance --access public
