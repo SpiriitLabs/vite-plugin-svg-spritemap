@@ -1,6 +1,7 @@
-import type { Shared } from '@/types'
+import type { Shared, StylesLang } from '@/types'
 import { relative } from 'node:path'
 import { normalizePath } from 'vite'
+import { resolvesSpritemap } from '@/helpers/variables'
 
 export interface DevtoolsIcon {
   id: string
@@ -19,6 +20,12 @@ export interface DevtoolsSpritemap {
   /** Where the dev server serves the current spritemap */
   href: string
   prefix: string
+  /** Whether the served spritemap keeps each `var()`, so a `<use>` can be themed live */
+  themable: boolean
+  /** Whether an icon can be shown through its `-view` fragment */
+  view: boolean
+  /** The mixin of the generated stylesheet, when there is one to call */
+  mixin?: { lang: Exclude<StylesLang, 'css'>, name: string }
   icons: DevtoolsIcon[]
 }
 
@@ -37,6 +44,13 @@ export function createDevtoolsSnapshot(shared: Shared, root: string): DevtoolsSp
       }))
     : []
 
+  const { output, styles } = shared.options
+  const mixin = styles
+    && styles.lang !== 'css'
+    && (styles.include === true || (styles.include !== false && styles.include.includes('mixin')))
+    ? { lang: styles.lang, name: styles.names.mixin }
+    : undefined
+
   return {
     name: shared.options.route.name,
     route: shared.routeUrl,
@@ -44,6 +58,10 @@ export function createDevtoolsSnapshot(shared: Shared, root: string): DevtoolsSp
       ? `${shared.routeUrlBase}__${svgManager.hash}`
       : shared.routeUrlBase,
     prefix: shared.options.prefix,
+    themable: !resolvesSpritemap(shared.options.variables),
+    // A fragment needs the `<use>` that draws the icon as much as its `<view>`
+    view: output !== false && output.view && output.use,
+    ...(mixin && { mixin }),
     icons,
   }
 }

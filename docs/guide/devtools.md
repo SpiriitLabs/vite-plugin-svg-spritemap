@@ -27,11 +27,66 @@ export default defineConfig({
 ## What the panel shows
 
 - One section per spritemap, so [multiple instances](/guide/multiple-instances) share the same panel. Each section shows its [`route`](/options/#route) and its icon count, and can be collapsed.
-- Each icon is drawn from the spritemap the dev server serves. Its card shows the icon name, its dimensions, a `var` badge when the icon declares [variables](/guide/variables) (hover it to read their defaults), and the path of the source file (hover the card).
-- A search field filters the icons of every spritemap by name. Press <kbd>/</kbd> to focus it.
-- Clicking an icon copies it to the clipboard. **Copy as** chooses what is copied: the icon name (`spiriit`), a `<use>` snippet (`<svg><use href="/__spritemap#sprite-spiriit"/></svg>`) or the symbol id (`sprite-spiriit`).
+- Each icon is drawn from the spritemap the dev server serves. Its card shows the icon name and its dimensions, and a `2 vars` chip when the icon declares [variables](/guide/variables).
+- A search field filters the icons of every spritemap by name. Press <kbd>/</kbd> to focus it. A search also opens the collapsed sections that have a match.
 - **Background** changes the background of the previews (theme, light, dark or checkerboard), so a white icon or one painted with `currentColor` stays visible.
+- **Size** changes the size of the cards (small, medium or large).
 
 The panel updates live when an svg is added, changed or deleted.
 
 The panel exists only on the dev server, and only once Vite DevTools has set it up. Without DevTools, or with Vite 7, nothing changes.
+
+## Copying an icon
+
+Each card has a copy button at its top right corner. It appears when you hover or focus the card, and is always visible on a touch screen. **Copy as** chooses what it copies:
+
+| Copy as | What is copied |
+| --- | --- |
+| Name | `spiriit` |
+| `<use>` | `<svg><use href="/__spritemap#sprite-spiriit"/></svg>` |
+| Symbol id | `sprite-spiriit` |
+| `<img>` | `<img src="/__spritemap#sprite-spiriit-view" width="118" height="38" alt="">` |
+| CSS | `url('/__spritemap#sprite-spiriit-view')` |
+
+`<img>` and CSS use the `-view` fragment, so they are only offered when [`output.view`](/options/output#output-view) and [`output.use`](/options/output#output-use) are enabled.
+
+## Details of an icon
+
+Click a card to show its details in the column on the right. The column is always there, so the cards don't move when you open one. Until you pick an icon, it lists the keyboard keys. Click the card again, or press <kbd>Esc</kbd>, to close the details.
+
+In a frame narrower than 720px, the details open in a sheet at the bottom instead, over the cards.
+
+The details show:
+
+- the path of the source file (click it to copy it), the dimensions and the viewBox
+- a large preview
+- every copy format, one per row. Click a row to copy it, whatever **Copy as** is set to.
+
+When the spritemap generates a [stylesheet](/guide/styles) with a mixin, one more row holds the call of the mixin for this icon, in the language of the stylesheet: `@include sprite('spiriit');`.
+
+### Variables
+
+For an icon that declares variables, the panel lists each one, with its default as the placeholder of its field. A color swatch shows when the value is a color.
+
+Type a value in a field to try it out. The large preview updates as you type, the way a `<use>` element takes the custom properties you set on it at runtime. A color field also has a picker.
+
+- The mixin row follows your values: `@include sprite('spiriit', $variables: ('accent': #e11d48));`.
+- **Copy CSS** copies the values you typed as custom property declarations, such as `--accent: #e11d48;`. Until you type one, the button reads **Copy defaults as CSS** and copies the defaults.
+- A typed field shows its default next to its name. Click it to go back to the default.
+- **Reset** clears everything you typed.
+
+Your values stay in place when the icon changes on disk. They are not saved anywhere else.
+
+If the spritemap is built with [`variables.spritemap: 'resolve'`](/options/#variables-spritemap), the defaults are already baked into it, so the preview can't show another value. The panel still lists the variables and says so.
+
+## Keyboard
+
+| Key | Action |
+| --- | --- |
+| <kbd>/</kbd> | Focus the search field |
+| <kbd>↓</kbd> in the search field | Move to the first icon |
+| <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> | Move between icons |
+| <kbd>Home</kbd> / <kbd>End</kbd> | Go to the first or the last icon |
+| <kbd>Enter</kbd> | Open or close the details of the focused icon |
+| <kbd>C</kbd> | Copy the focused icon |
+| <kbd>Esc</kbd> | Clear the search, or close the details |

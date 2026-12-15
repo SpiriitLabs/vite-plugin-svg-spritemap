@@ -2,7 +2,7 @@ import type {} from '@vitejs/devtools-kit'
 import type { Browser } from 'playwright'
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite'
 import type { DevtoolsSpritemap } from '../src/helpers/devtools'
-import type { Shared } from '../src/types'
+import type { Shared, UserOptions } from '../src/types'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -51,8 +51,56 @@ describe('createDevtoolsSnapshot', () => {
       route: '/__icons',
       href: '/base/__icons',
       prefix: 'sprite-',
+      themable: true,
+      view: true,
       icons: [],
     })
+
+    shared.options = createOptions({
+      variables: { spritemap: 'resolve' },
+    }).options
+    expect(createDevtoolsSnapshot(shared, '/').themable).toBe(false)
+  })
+
+  it('tells whether fragments and a mixin are available', () => {
+    const snapshot = (options: UserOptions): DevtoolsSpritemap => createDevtoolsSnapshot({
+      svgManager: null,
+      options: createOptions(options).options,
+      routeUrl: '/__spritemap',
+      routeUrlBase: '/__spritemap',
+    }, '/')
+
+    expect(snapshot({ output: false }).view).toBe(false)
+    expect(snapshot({
+      output: { view: false },
+    }).view).toBe(false)
+    expect(snapshot({
+      output: { use: false },
+    }).view).toBe(false)
+
+    expect(snapshot({ styles: 'sprites.scss' }).mixin).toEqual({ lang: 'scss', name: 'sprite' })
+    expect(snapshot({
+      styles: {
+        filename: 'sprites.less',
+        names: { mixin: 'icon' },
+      },
+    }).mixin).toEqual({ lang: 'less', name: 'icon' })
+    expect(snapshot({
+      styles: {
+        filename: 'sprites.styl',
+        include: ['mixin'],
+      },
+    }).mixin).toEqual({ lang: 'styl', name: 'sprite' })
+    expect('mixin' in snapshot({ styles: 'sprites.css' })).toBe(false)
+    expect('mixin' in snapshot({
+      styles: {
+        filename: 'sprites.scss',
+        include: ['data'],
+      },
+    })).toBe(false)
+    expect('mixin' in snapshot({
+      styles: { filename: 'sprites.scss', include: false },
+    })).toBe(false)
   })
 })
 
@@ -95,6 +143,7 @@ describe('devtools panel', () => {
         }),
         VitePluginSvgSpritemap(getPath('./fixtures/basic/variables/themable.svg'), {
           route: { name: 'themable', url: '/__themable' },
+          styles: getPath('./fixtures/basic/styles/spritemap-devtools.scss'),
         }),
       ],
     })
@@ -173,6 +222,7 @@ describe('devtools panel', () => {
     const spritemaps: DevtoolsSpritemap[] = await (await fetch(`${panelUrl}api`)).json()
     expect(spritemaps[2].icons[0].variables).toEqual({ color: '#fff', weight: '2' })
     expect(spritemaps[1].icons.every(icon => !('variables' in icon))).toBe(true)
+    expect(spritemaps.every(spritemap => spritemap.themable)).toBe(true)
   })
 
   it('serves the panel assets', async () => {
@@ -225,19 +275,196 @@ describe('devtools panel', () => {
     expect(await sections.nth(1).locator('.icon').count()).toBe(3)
     expect(await page.locator('[data-summary]').textContent()).toBe('8 icons · 3 spritemaps')
     expect(await sections.nth(1).locator('use').first().getAttribute('href')).toMatch(/^\/base\/__flags__\w+#flag-CH$/)
+    // CH.svg starts its viewBox at y 85.333, which the symbol applies on its own
+    expect(await sections.nth(1).locator('.preview svg').first().getAttribute('viewBox')).toBe('0 0 513 342')
 
     await page.locator('[data-search]').fill('ch')
     expect(await page.locator('.icon:visible').count()).toBe(1)
     expect(await sections.nth(0).isVisible()).toBe(false)
 
-    await page.locator('.icon:visible').click()
+    await page.locator('li:visible [data-copy]').click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('CH')
 
     await page.locator('label', { hasText: '<use>' }).click()
-    await page.locator('.icon:visible').click()
+    await page.locator('li:visible [data-copy]').click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('<svg><use href="/__flags#flag-CH"/></svg>')
     await expect.poll(() => page.locator('[data-toast]').textContent()).toBe('Copied <svg><use href="/__flags#flag-CH"/></svg>')
 
     await context.close()
+  })
+
+  it('shows the details of any icon, with every copy format', async () => {
+    const context = await browser.newContext({
+      permissions: ['clipboard-read', 'clipboard-write'],
+    })
+    const page = await context.newPage()
+    await page.goto(panelUrl)
+
+    const item = page.locator('[data-sprite="flags"] li').first()
+    const details = page.locator('[data-details-body]')
+    await expect.poll(() => item.locator('.icon').count()).toBe(1)
+    expect(await details.isVisible()).toBe(false)
+    expect(await page.locator('[data-details-empty]').isVisible()).toBe(true)
+
+    // The column is always there, so opening an icon doesn't move the cards
+    // Measured in one go, so a live reload of the list can't come in between
+    const [before, after] = await page.evaluate(() => {
+      const grid = document.querySelector('[data-sprite="flags"] .grid')!
+      const width = grid.getBoundingClientRect().width
+      grid.querySelector<HTMLElement>('.icon')!.click()
+      return [width, grid.getBoundingClientRect().width]
+    })
+    expect(after).toBe(before)
+    expect(await page.locator('[data-details-empty]').isVisible()).toBe(false)
+    await item.locator('.icon').click()
+
+    await item.locator('.icon').click()
+    expect(await details.isVisible()).toBe(true)
+    expect(await page.locator('[data-details-title]').textContent()).toBe('CH')
+    expect(await page.locator('[data-details-file]').textContent()).toBe('flags/CH.svg')
+    expect(await item.getAttribute('data-selected')).toBe('')
+    expect(await item.locator('.icon').getAttribute('aria-expanded')).toBe('true')
+    expect(await page.locator('[data-details-variables]').isVisible()).toBe(false)
+    // No stylesheet on this spritemap, so no mixin to call
+    expect(await details.locator('.format-label').allTextContents()).toEqual([
+      'Name',
+      'Symbol id',
+      '<use>',
+      '<img>',
+      'CSS',
+    ])
+
+    await details.locator('[data-format="img"]').click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^<img src="\/__flags#flag-CH-view" width="\d+" height="\d+" alt="">$/)
+    await details.locator('[data-format="css"]').click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('url(\'/__flags#flag-CH-view\')')
+
+    // The copy button of a card copies in the Copy as format
+    await page.locator('label', { hasText: 'CSS' }).click()
+    await item.locator('[data-copy]').click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('url(\'/__flags#flag-CH-view\')')
+    expect(await item.locator('[data-copy]').getAttribute('aria-label')).toBe('Copy css of CH')
+
+    // A second click on the open card closes its details
+    await item.locator('.icon').click()
+    expect(await details.isVisible()).toBe(false)
+    await item.locator('.icon').click()
+
+    await page.keyboard.press('Escape')
+    expect(await details.isVisible()).toBe(false)
+    expect(await item.getAttribute('data-selected')).toBe(null)
+
+    await context.close()
+  })
+
+  it('shows the variables of an icon and previews a value', async () => {
+    const context = await browser.newContext({
+      permissions: ['clipboard-read', 'clipboard-write'],
+    })
+    const page = await context.newPage()
+    await page.goto(panelUrl)
+
+    const vars = page.locator('[data-sprite="themable"] .icon[data-vars]')
+    await expect.poll(() => vars.locator('.vars-badge').textContent()).toBe('2 vars')
+    expect(await page.locator('.vars-badge').count()).toBe(1)
+
+    const details = page.locator('[data-details-body]')
+    await vars.click()
+    expect(await details.isVisible()).toBe(true)
+    expect(await vars.getAttribute('aria-expanded')).toBe('true')
+    expect(await page.locator('[data-details-note]').isVisible()).toBe(false)
+
+    const color = page.locator('#var-color')
+    const copyCss = page.locator('[data-details-copy]')
+    const reset = page.locator('[data-details-reset]')
+    const mixin = details.locator('[data-format="mixin"] code')
+    expect(await color.getAttribute('placeholder')).toBe('#fff')
+    expect(await details.locator('.var-default:visible').count()).toBe(0)
+    expect(await copyCss.textContent()).toBe('Copy defaults as CSS')
+    expect(await reset.isDisabled()).toBe(true)
+    expect(await mixin.textContent()).toBe('@include sprite(\'themable\');')
+
+    await color.fill('#f00')
+    const preview = details.locator('[data-details-preview] svg')
+    expect(await preview.evaluate(svg => svg.style.getPropertyValue('--color'))).toBe('#f00')
+    expect(await details.locator('.var-default:visible').allTextContents()).toEqual(['default #fff'])
+    expect(await mixin.textContent()).toBe('@include sprite(\'themable\', $variables: (\'color\': #f00));')
+    expect(await copyCss.textContent()).toBe('Copy CSS')
+    expect(await reset.isDisabled()).toBe(false)
+
+    await copyCss.click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('--color: #f00;')
+
+    await page.locator('#var-weight').fill('1 2')
+    expect(await mixin.textContent()).toBe('@include sprite(\'themable\', $variables: (\'color\': #f00, \'weight\': \'1 2\'));')
+
+    await reset.click()
+    expect(await preview.evaluate(svg => svg.style.getPropertyValue('--color'))).toBe('')
+    expect(await reset.isDisabled()).toBe(true)
+    await copyCss.click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('--color: #fff;\n--weight: 2;')
+
+    await color.fill('#00f')
+    await details.locator('.var-default:visible').click()
+    expect(await color.inputValue()).toBe('')
+    expect(await reset.isDisabled()).toBe(true)
+
+    await page.keyboard.press('Escape')
+    expect(await details.isVisible()).toBe(false)
+    expect(await vars.getAttribute('aria-expanded')).toBe('false')
+
+    await context.close()
+  })
+
+  it('searches collapsed sections, resizes the cards and moves with the arrow keys', async () => {
+    const page = await browser.newPage()
+    await page.goto(panelUrl)
+
+    const sections = page.locator('[data-sprite]')
+    await expect.poll(() => sections.count()).toBe(3)
+    const flags = sections.nth(1)
+    const isOpen = () => flags.evaluate((section: HTMLDetailsElement) => section.open)
+
+    await flags.locator('summary').click()
+    expect(await isOpen()).toBe(false)
+
+    const search = page.locator('[data-search]')
+    await search.fill('ch')
+    expect(await isOpen()).toBe(true)
+    expect(await flags.locator('.icon:visible').count()).toBe(1)
+    expect(await page.locator('[data-summary]').textContent()).toBe('1 of 8 icons · 3 spritemaps')
+
+    await search.fill('')
+    expect(await isOpen()).toBe(false)
+    expect(await page.locator('[data-summary]').textContent()).toBe('8 icons · 3 spritemaps')
+
+    const card = page.locator('.icon').first()
+    const width = async () => (await card.boundingBox())!.width
+    const medium = await width()
+    await page.locator('label[title="Large"]').click()
+    expect(await page.evaluate(() => document.body.dataset.size)).toBe('l')
+    expect(await width()).toBeGreaterThan(medium)
+
+    const names = await sections.nth(0).locator('.icon').evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.name))
+    const focused = () => page.evaluate(() => (document.activeElement as HTMLElement).dataset.name)
+
+    await search.focus()
+    await page.keyboard.press('ArrowDown')
+    expect(await focused()).toBe(names[0])
+    await page.keyboard.press('ArrowRight')
+    expect(await focused()).toBe(names[1])
+    await page.keyboard.press('ArrowLeft')
+    expect(await focused()).toBe(names[0])
+    await page.keyboard.press('End')
+    // The collapsed flags are skipped: the last card is the themable one
+    expect(await focused()).toBe('themable')
+    await page.keyboard.press('Home')
+    expect(await focused()).toBe(names[0])
+
+    await page.keyboard.press('Enter')
+    expect(await page.locator('[data-details-body]').isVisible()).toBe(true)
+    expect((await page.locator('[data-details-title]').textContent())!.toLowerCase()).toBe(names[0])
+
+    await page.close()
   })
 })

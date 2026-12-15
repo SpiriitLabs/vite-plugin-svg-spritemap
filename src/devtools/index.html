@@ -28,25 +28,86 @@
         <kbd aria-hidden="true">/</kbd>
       </label>
 
-      <fieldset class="segmented" data-setting="copy">
-        <legend>Copy as</legend>
-        <label><input type="radio" name="copy" value="name" checked><span>Name</span></label>
-        <label><input type="radio" name="copy" value="use"><span>&lt;use&gt;</span></label>
-        <label><input type="radio" name="copy" value="symbol"><span>Symbol id</span></label>
-      </fieldset>
+      <div class="settings">
+        <fieldset class="segmented" data-setting="copy">
+          <legend>Copy as</legend>
+          <label style="--hue: 140"><input type="radio" name="copy" value="name" checked><span>Name</span></label>
+          <label style="--hue: 30"><input type="radio" name="copy" value="use"><span>&lt;use&gt;</span></label>
+          <label style="--hue: 270"><input type="radio" name="copy" value="symbol"><span>Symbol id</span></label>
+          <label style="--hue: 200" data-view hidden><input type="radio" name="copy" value="img"><span>&lt;img&gt;</span></label>
+          <label style="--hue: 330" data-view hidden><input type="radio" name="copy" value="css"><span>CSS</span></label>
+        </fieldset>
 
-      <fieldset class="segmented" data-setting="bg">
-        <legend>Background</legend>
-        <label title="Theme"><input type="radio" name="bg" value="theme" checked><span class="swatch swatch-theme"></span><span class="visually-hidden">Theme</span></label>
-        <label title="Light"><input type="radio" name="bg" value="light"><span class="swatch swatch-light"></span><span class="visually-hidden">Light</span></label>
-        <label title="Dark"><input type="radio" name="bg" value="dark"><span class="swatch swatch-dark"></span><span class="visually-hidden">Dark</span></label>
-        <label title="Checkerboard"><input type="radio" name="bg" value="checker"><span class="swatch swatch-checker"></span><span class="visually-hidden">Checkerboard</span></label>
-      </fieldset>
+        <fieldset class="segmented" data-setting="bg">
+          <legend>Background</legend>
+          <label title="Theme"><input type="radio" name="bg" value="theme" checked><span class="swatch swatch-theme"></span><span class="visually-hidden">Theme</span></label>
+          <label title="Light"><input type="radio" name="bg" value="light"><span class="swatch swatch-light"></span><span class="visually-hidden">Light</span></label>
+          <label title="Dark"><input type="radio" name="bg" value="dark"><span class="swatch swatch-dark"></span><span class="visually-hidden">Dark</span></label>
+          <label title="Checkerboard"><input type="radio" name="bg" value="checker"><span class="swatch swatch-checker"></span><span class="visually-hidden">Checkerboard</span></label>
+        </fieldset>
+
+        <fieldset class="segmented" data-setting="size">
+          <legend>Size</legend>
+          <label title="Small"><input type="radio" name="size" value="s"><span aria-hidden="true">S</span><span class="visually-hidden">Small</span></label>
+          <label title="Medium"><input type="radio" name="size" value="m" checked><span aria-hidden="true">M</span><span class="visually-hidden">Medium</span></label>
+          <label title="Large"><input type="radio" name="size" value="l"><span aria-hidden="true">L</span><span class="visually-hidden">Large</span></label>
+        </fieldset>
+      </div>
+
+      <a class="docs-link" href="https://spiriitlabs.github.io/vite-plugin-svg-spritemap/" target="_blank" rel="noopener" title="Documentation">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z" /><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z" /></svg>
+        <span class="docs-text">Docs</span>
+        <span class="visually-hidden">(opens in a new tab)</span>
+      </a>
     </header>
 
-    <main data-list aria-busy="true"></main>
+    <div class="layout">
+      <div class="content">
+        <main data-list aria-busy="true"></main>
 
-    <p class="empty" data-empty hidden></p>
+        <p class="empty" data-empty hidden></p>
+      </div>
+
+      <aside class="details" id="details" aria-label="Icon details" tabindex="-1" data-details-panel>
+        <div class="details-empty" data-details-empty>
+          <p>Click an icon to see its details, every way to copy it and its variables.</p>
+          <dl class="keys">
+            <dt><kbd>/</kbd></dt><dd>Search</dd>
+            <dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move between icons</dd>
+            <dt><kbd>Enter</kbd></dt><dd>Open the details</dd>
+            <dt><kbd>C</kbd></dt><dd>Copy the focused icon</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Close the details</dd>
+          </dl>
+        </div>
+
+        <div data-details-body hidden>
+          <header class="details-header">
+            <h2 id="details-title" data-details-title></h2>
+            <button type="button" class="close" aria-label="Close the details" data-details-close>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </button>
+          </header>
+          <button type="button" class="details-file" title="Copy the file path" data-details-file></button>
+          <p class="details-meta" data-details-meta></p>
+          <div class="preview details-preview" data-details-preview></div>
+
+          <h3>Copy</h3>
+          <ul class="formats" data-details-formats></ul>
+
+          <div data-details-variables hidden>
+            <h3>Variables</h3>
+            <p class="details-note" data-details-note hidden>
+              This spritemap is built with <code>variables.spritemap: 'resolve'</code>, so the defaults are baked in and a value can't be previewed here.
+            </p>
+            <ul class="vars" data-details-vars></ul>
+            <div class="details-actions">
+              <button type="button" class="action" data-details-copy></button>
+              <button type="button" class="action" data-details-reset>Reset</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
 
     <div class="toast" role="status" data-toast></div>
   </body>
