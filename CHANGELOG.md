@@ -15,6 +15,9 @@ so early releases summarise the most user-facing changes rather than every commi
 - `engines.node` is now `^20.19.0 || >=22.12.0`, the range Vite 7 and 8 both
   require. The old range also accepted Node versions no supported Vite runs on,
   so no working setup is affected ([#148]).
+- Releases are published from CI when a GitHub release is published, with an
+  npm provenance attestation tying each tarball to the commit and the workflow
+  run it was built from ([#149]).
 
 ### Fixed
 
@@ -662,5 +665,6 @@ so early releases summarise the most user-facing changes rather than every commi
 [#145]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/145
 [#146]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/146
 [#148]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/148
+[#149]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/149
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
 [svg-spritemap-webpack-plugin]: https://github.com/cascornelissen/svg-spritemap-webpack-plugin/blob/master/docs/variables.md

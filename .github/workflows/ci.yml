@@ -38,6 +38,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Check types
+        run: pnpm attw
+
   test:
     name: "Test: node-${{ matrix.node_version }}, ${{ matrix.os }}${{ matrix.override && format(', {0}', matrix.override) || '' }}"
     runs-on: ${{ matrix.os }}
@@ -181,9 +184,60 @@ jobs:
         run: pnpm coverage
 
       - name: Coveralls
-        uses: coverallsapp/github-action@master
+        uses: coverallsapp/github-action@v2.3.8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  docs:
+    runs-on: ubuntu-latest
+    name: 'Docs: node-24, ubuntu-latest'
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - name: Set node version to 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install
+
+      - name: Build docs
+        run: pnpm docs:build
+
+  demos:
+    runs-on: ubuntu-latest
+    name: 'Demos: node-24, ubuntu-latest'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - name: Set node version to 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install
+
+      - name: Build
+        run: pnpm build
+
+      # builds first: they write the stylesheets and types the checks read
+      - name: Build demos
+        run: pnpm --filter "./demo/*" --filter "!./demo/server" run build
+
+      - name: Check demos
+        run: pnpm --filter "./demo/*" --filter "!./demo/server" run --if-present check
 
   lint:
     runs-on: ubuntu-latest
