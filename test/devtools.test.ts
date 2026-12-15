@@ -242,6 +242,15 @@ describe('devtools panel', () => {
     expect((await fetch(`${panelUrl}api`, { method: 'POST' })).headers.get('content-type')).not.toBe('application/json')
   })
 
+  it('refreshes the badge once the first scan of the icons ends', async () => {
+    update.mockClear()
+    // The dock can be registered before the scan ends, when its count still reads 0
+    await Promise.all(plugins.map(plugin => callHook(plugin.buildStart, {})))
+    await wait(100)
+    expect(update).toHaveBeenCalledOnce()
+    expect(update).toHaveBeenCalledWith({ badge: '8' })
+  })
+
   it('tells the panel once an svg changed', async () => {
     const controller = new AbortController()
     const response = await fetch(`${panelUrl}events`, { signal: controller.signal })

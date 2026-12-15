@@ -159,6 +159,12 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
         res.end(await fs.readFile(join(dir, asset.file)))
       })
     },
+    async buildStart() {
+      // DevTools may register the dock before the first scan ends: its badge would read 0.
+      // Joins the scan the dev plugin starts in the same hook rather than running another
+      await shared.svgManager?.updateAll()
+      instances[0].notify()
+    },
     hotUpdate({ file }) {
       // Runs after this instance's dev plugin has applied the change
       if (filterSVG.test(file))
