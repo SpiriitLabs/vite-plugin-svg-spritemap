@@ -4,7 +4,10 @@
 import spritemap from 'virtual:spritemap'
 import './../../../_fixtures/scss/style.scss'
 
+// No HTML entry to inject the HMR client into. TypeScript resolves a rooted
+// specifier on disk, so no declaration can type this Vite-served module
 if (import.meta.env.DEV) {
+  // @ts-expect-error
   import('/@vite-plugin-svg-spritemap/client')
 }
 </script>
