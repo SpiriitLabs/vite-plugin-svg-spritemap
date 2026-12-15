@@ -1,7 +1,54 @@
 /**
  * Customize default theme styling by overriding CSS variables:
  * https://github.com/vuejs/vitepress/blob/main/src/client/theme-default/styles/vars.css
+ *
+ * The palette comes from the logo tiles, the typeface from the share image.
  */
+
+:root {
+  --sprite-violet: #a484f8;
+  --sprite-violet-deep: #7d54e8;
+  --sprite-mint: #00d99b;
+  --sprite-mint-deep: #01b883;
+  --sprite-coral: #ff5f5f;
+  --sprite-coral-deep: #e63247;
+  --sprite-yellow: #ffd228;
+  --sprite-yellow-deep: #faad14;
+  --sprite-blue: #3960ff;
+  --sprite-blue-deep: #0030f5;
+  --sprite-gray: #e1e2e6;
+  --sprite-gray-deep: #c8c9cc;
+  --sprite-skew: -10deg;
+}
+
+/**
+ * Typography
+ * -------------------------------------------------------------------------- */
+
+:root {
+  --vp-font-family-base: 'Google Sans Flex Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3 {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.vp-doc h1 {
+  letter-spacing: -0.025em;
+}
+
+/* The full package name has to fit the sidebar width next to the logo */
+.VPNavBarTitle .title {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.VPNavBarTitle .logo {
+  margin-right: 6px;
+}
 
 /**
  * Colors
@@ -19,6 +66,9 @@
  * -------------------------------------------------------------------------- */
 
 :root {
+  --vp-c-bg-alt: #f5f6f9;
+  --vp-c-bg-soft: #f2f4f8;
+
   --vp-c-default-1: var(--vp-c-gray-1);
   --vp-c-default-2: var(--vp-c-gray-2);
   --vp-c-default-3: var(--vp-c-gray-3);
@@ -45,7 +95,16 @@
   --vp-c-danger-soft: var(--vp-c-red-soft);
 }
 
+/* Neutral greys, as on the share image, instead of the default blue-tinted ones */
 .dark {
+  --vp-c-bg: #1c1c1c;
+  --vp-c-bg-alt: #161616;
+  --vp-c-bg-elv: #222222;
+  --vp-c-bg-soft: #232323;
+  --vp-c-divider: #2e2e2e;
+  --vp-c-gutter: #0f0f0f;
+  --vp-code-block-bg: #161616;
+
   --vp-c-brand-1: #9fb4ff;
   --vp-c-brand-2: #7c96ff;
   --vp-c-brand-3: #3960ff;
@@ -57,6 +116,10 @@
  *
  * The brand button keeps white text in both schemes, so its hover and active
  * backgrounds are pinned to shades that stay dark enough for it.
+ *
+ * Buttons wear the logo tiles: blue for brand, grey for alt. The highlights
+ * sit over the base color, so hover and active only swap that base. The top
+ * highlight stays above the label to keep its contrast.
  * -------------------------------------------------------------------------- */
 
 :root {
@@ -69,55 +132,396 @@
   --vp-button-brand-active-border: transparent;
   --vp-button-brand-active-text: var(--vp-c-white);
   --vp-button-brand-active-bg: #2547cc;
-}
 
-/**
- * Component: Home
- * -------------------------------------------------------------------------- */
-
-:root {
-  --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(
-    -30deg,
-    #3960ff 30%,
-    #2b8fe6
-  );
-
-  --vp-home-hero-image-background-image: linear-gradient(
-    -45deg,
-    #3960ff 50%,
-    #41a6ff 50%
-  );
-  --vp-home-hero-image-filter: blur(44px);
+  --vp-button-alt-border: transparent;
+  --vp-button-alt-bg: var(--sprite-gray);
+  --vp-button-alt-hover-border: transparent;
+  --vp-button-alt-hover-bg: #d6d7dc;
+  --vp-button-alt-active-border: transparent;
+  --vp-button-alt-active-bg: #cbcdd2;
 }
 
 .dark {
-  --vp-home-hero-name-background: linear-gradient(
-    -30deg,
-    #5c7cff 30%,
-    #55b8ff
+  --vp-button-alt-bg: #3a3b40;
+  --vp-button-alt-hover-bg: #434449;
+  --vp-button-alt-active-bg: #4b4c51;
+}
+
+.VPButton.brand,
+.VPButton.alt {
+  background-image:
+    radial-gradient(60% 38% at 30% 0%, var(--button-light), transparent),
+    radial-gradient(35% 100% at 100% 100%, var(--button-accent), transparent),
+    radial-gradient(90% 45% at 50% 75%, var(--button-deep), transparent);
+}
+
+.VPButton.brand {
+  --button-light: rgb(228 234 255 / 45%);
+  --button-accent: var(--sprite-violet-deep);
+  --button-deep: var(--sprite-blue-deep);
+}
+
+.VPButton.alt {
+  --button-light: rgb(255 255 255 / 85%);
+  --button-accent: #f2f4f8;
+  --button-deep: var(--sprite-gray-deep);
+}
+
+.dark .VPButton.alt {
+  --button-light: rgb(85 87 93 / 85%);
+  --button-accent: #46484e;
+  --button-deep: #2c2d31;
+}
+
+/**
+ * Component: Inline code
+ *
+ * Every inline code sits on a grey logo tile, its middle band lighter than on
+ * the feature icons so the code and link colors keep a 4.5:1 contrast. Warning
+ * and danger callouts color their code too dark for a grey tile, so those keep
+ * their own chip, and a tip callout keeps its blue tint on its chips too.
+ * -------------------------------------------------------------------------- */
+
+:root {
+  --sprite-chip: var(--sprite-gray);
+  --sprite-chip-tile:
+    radial-gradient(60% 38% at 30% 0%, rgb(255 255 255 / 85%), transparent),
+    radial-gradient(35% 100% at 100% 100%, #f2f4f8, transparent),
+    radial-gradient(90% 45% at 50% 75%, #d9dade, transparent);
+}
+
+.dark {
+  --sprite-chip: #34353a;
+  --sprite-chip-tile:
+    radial-gradient(60% 38% at 30% 0%, #424449, transparent),
+    radial-gradient(35% 100% at 100% 100%, #3d3f44, transparent),
+    radial-gradient(90% 45% at 50% 75%, #2a2b2f, transparent);
+}
+
+.vp-doc .custom-block.tip {
+  --sprite-chip: var(--vp-custom-block-tip-code-bg);
+  --sprite-chip-tile: none, none, none;
+}
+
+.vp-doc :not(pre) > code:not(.warning code, .danger code, .caution code) {
+  background-color: var(--sprite-chip);
+  background-image: var(--sprite-chip-tile);
+}
+
+/**
+ * Component: Doc links
+ *
+ * Text and underline carry the blue to violet of the logo's center tile, the
+ * underline soft at rest and full on hover. Both ends of the gradient keep a
+ * 4.5:1 contrast on the page, on a tip callout and on a code chip, which is
+ * why the violet is a step deeper (light) or lighter (dark) than the logo's.
+ * Warning and danger callouts color their links, so those keep the default
+ * style. Inline code paints its chip over the link, so it carries the text
+ * gradient and the underline itself, inside the chip.
+ * -------------------------------------------------------------------------- */
+
+:root {
+  --sprite-link-from: var(--vp-c-brand-1);
+  --sprite-link-to: #6a3fd6;
+  --sprite-link-gradient: linear-gradient(90deg, var(--sprite-link-from), var(--sprite-link-to));
+}
+
+.dark {
+  --sprite-link-to: #b8a2fb;
+}
+
+.vp-doc a:not(.header-anchor, .warning a, .danger a, .caution a) {
+  --sprite-link-alpha: 55%;
+
+  text-decoration: none;
+  background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--sprite-link-from) var(--sprite-link-alpha), transparent),
+      color-mix(in srgb, var(--sprite-link-to) var(--sprite-link-alpha), transparent)
+    )
+    0 100% / 100% 1px no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding-bottom: 1px;
+}
+
+.vp-doc a:not(.header-anchor, .warning a, .danger a, .caution a):has(> code) {
+  padding-bottom: 0;
+  background: none;
+}
+
+.vp-doc a:not(.header-anchor, .warning a, .danger a, .caution a):hover {
+  --sprite-link-alpha: 100%;
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .vp-doc a:not(.header-anchor, .warning a, .danger a, .caution a) {
+    -webkit-text-fill-color: transparent;
+    background-image:
+      linear-gradient(90deg, var(--sprite-link-from), var(--sprite-link-to)),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--sprite-link-from) var(--sprite-link-alpha), transparent),
+        color-mix(in srgb, var(--sprite-link-to) var(--sprite-link-alpha), transparent)
+      );
+    background-size:
+      100% 100%,
+      100% 1px;
+    background-position:
+      0 0,
+      0 100%;
+    -webkit-background-clip: text, border-box;
+    background-clip: text, border-box;
+  }
+
+  .vp-doc a:not(.header-anchor, .warning a, .danger a, .caution a) > code {
+    background-image:
+      linear-gradient(90deg, var(--sprite-link-from), var(--sprite-link-to)),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--sprite-link-from) var(--sprite-link-alpha), transparent),
+        color-mix(in srgb, var(--sprite-link-to) var(--sprite-link-alpha), transparent)
+      ),
+      var(--sprite-chip-tile);
+    background-size:
+      100% 100%,
+      calc(100% - 0.75rem) 1px,
+      100% 100%,
+      100% 100%,
+      100% 100%;
+    background-position:
+      0 0,
+      0.375rem calc(100% - 0.125rem),
+      0 0,
+      0 0,
+      0 0;
+    background-repeat: no-repeat;
+    -webkit-background-clip: text, padding-box, padding-box, padding-box, padding-box;
+    background-clip: text, padding-box, padding-box, padding-box, padding-box;
+  }
+
+  .vp-doc a:not(.header-anchor, .warning a, .danger a, .caution a)::selection {
+    -webkit-text-fill-color: var(--vp-c-brand-1);
+  }
+}
+
+/**
+ * Component: Navigation
+ *
+ * The navbar, sidebar and outline links show the doc link gradient where the
+ * default theme shows the brand color: on the current page and on hover. The
+ * gradient sits on the inline text, so it spans the words, not the whole row.
+ * -------------------------------------------------------------------------- */
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .VPNavMenuLink:is(:hover, .active) > span,
+  .VPSidebarItem.is-link > .item > .link:hover > .text > bdi,
+  .VPSidebarItem.is-active > .item > .link > .text > bdi,
+  .outline-link:is(:hover, .active) > bdi {
+    background-image: var(--sprite-link-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+.VPSidebarItem:is(.level-2, .level-3, .level-4, .level-5).is-active > .item > .indicator,
+.VPDocAsideOutline .outline-marker {
+  background-image: linear-gradient(180deg, var(--sprite-link-from), var(--sprite-link-to));
+}
+
+/**
+ * Component: Gradient accents
+ *
+ * The rest of the theme's brand-colored bits take the link gradient too: the
+ * heading anchor, whose `#` is the logo's center glyph, the active code tab,
+ * the pager and feature links with their hover border, the footer link and
+ * the search highlights, which sit on the blue logo tile.
+ * -------------------------------------------------------------------------- */
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .vp-doc .header-anchor,
+  .pager-link .title > bdi,
+  .VPFeature .link-text-value > bdi,
+  .VPFooter a {
+    background-image: var(--sprite-link-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+.VPFeature .link-text-icon {
+  color: var(--sprite-link-to);
+}
+
+.VPFooter a {
+  text-decoration-color: var(--sprite-link-to);
+}
+
+.vp-code-group input:checked + label::after {
+  background-image: var(--sprite-link-gradient);
+}
+
+.VPDocFooter .pager .pager-link:hover,
+.VPHomeFeatures .item .VPFeature.link:hover,
+.VPLocalSearchBox .results .result.selected {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--sprite-card-bg), var(--sprite-card-bg)) padding-box,
+    linear-gradient(135deg, var(--sprite-link-from), var(--sprite-link-to)) border-box;
+}
+
+.pager-link {
+  --sprite-card-bg: var(--vp-c-bg);
+}
+
+.VPFeature {
+  --sprite-card-bg: var(--vp-c-bg-soft);
+}
+
+.VPLocalSearchBox .results .result {
+  --sprite-card-bg: var(--vp-local-search-result-selected-bg);
+}
+
+:root {
+  --vp-local-search-highlight-bg: var(--sprite-blue);
+  --vp-local-search-highlight-text: #ffffff;
+}
+
+.VPLocalSearchBox mark {
+  background-image:
+    radial-gradient(60% 38% at 30% 0%, rgb(228 234 255 / 45%), transparent),
+    radial-gradient(35% 100% at 100% 100%, var(--sprite-violet-deep), transparent),
+    radial-gradient(90% 45% at 50% 75%, var(--sprite-blue-deep), transparent);
+}
+
+/**
+ * Component: Home hero
+ *
+ * The name is split like on the share image: a muted `vite-plugin-` and the
+ * `svg-spritemap` that matters. The glow behind the logo mixes its tiles,
+ * blended in OKLCH where supported: the hues between two tiles stay vivid
+ * instead of going grey, and the stops reach past sRGB on wide-gamut screens.
+ * -------------------------------------------------------------------------- */
+
+:root {
+  --vp-home-hero-name-color: var(--vp-c-text-1);
+  --vp-home-hero-name-background: none;
+  --sprite-hero-prefix: #85868c;
+
+  --vp-home-hero-image-background-image: conic-gradient(
+    from 200deg,
+    var(--sprite-violet),
+    var(--sprite-blue),
+    var(--sprite-mint),
+    var(--sprite-yellow),
+    var(--sprite-coral),
+    var(--sprite-violet)
   );
+  --vp-home-hero-image-filter: blur(48px);
+  --sprite-glow-opacity: 0.4;
+}
+
+@supports (background-image: conic-gradient(in oklch, red, blue)) {
+  :root {
+    --vp-home-hero-image-background-image: conic-gradient(
+      in oklch from 200deg,
+      oklch(0.66 0.24 300),
+      oklch(0.58 0.27 266),
+      oklch(0.82 0.2 165),
+      oklch(0.9 0.19 95),
+      oklch(0.7 0.24 22),
+      oklch(0.66 0.24 300)
+    );
+  }
+}
+
+.dark {
+  --vp-home-hero-name-color: #ffffff;
+  --sprite-hero-prefix: #96979c;
+  --sprite-glow-opacity: 0.32;
 }
 
 @media (min-width: 640px) {
   :root {
-    --vp-home-hero-image-filter: blur(56px);
+    --vp-home-hero-image-filter: blur(64px);
   }
 }
 
 @media (min-width: 960px) {
   :root {
-    --vp-home-hero-image-filter: blur(68px);
+    --vp-home-hero-image-filter: blur(80px);
   }
 }
 
-/* Overrides */
+.VPHero .name {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.VPHero .hero-prefix {
+  -webkit-text-fill-color: var(--sprite-hero-prefix);
+  font-weight: 450;
+}
+
+.VPHero .hero-main {
+  white-space: nowrap;
+}
+
+.VPHero .tagline {
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+
+/*
+ * The glow turns and breathes through `rotate` and `scale` on the blurred layer,
+ * which the compositor handles; animating the gradient would re-blur every
+ * frame. Centering moves to `translate`, which applies before both, so the
+ * glow stays on the logo whatever its angle and size.
+ */
+.VPHero .image-container .image-bg {
+  opacity: var(--sprite-glow-opacity);
+  transform: none;
+  translate: -50% -50%;
+}
+
+@keyframes sprite-glow-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes sprite-glow-breathe {
+  to {
+    opacity: calc(var(--sprite-glow-opacity) * 1.2);
+    scale: 1.08;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .VPHero .image-container .image-bg {
+    animation:
+      sprite-glow-spin 24s linear infinite,
+      sprite-glow-breathe 5s ease-in-out infinite alternate;
+  }
+}
+
 .VPHomeHero .name,
 .VPHomeHero .text {
   @media (min-width: 640px) {
     max-width: 700px;
   }
 }
+
+/**
+ * Component: Home features
+ *
+ * Nine features in a 3 by 3 grid, like the nine tiles of the logo: each icon
+ * sits on the tile at the same place, with the same soft blurred highlights.
+ * `.sprite-tile` draws the same tiles elsewhere, the 404 page included; its
+ * grey tile stays light in dark mode, as in the logo.
+ * -------------------------------------------------------------------------- */
 
 .VPHomeFeatures .items {
   justify-content: center;
@@ -127,4 +531,90 @@
   @media (min-width: 960px) {
     width: calc(100% / 3);
   }
+}
+
+.VPFeature .icon,
+.sprite-tile {
+  --tile: var(--sprite-gray);
+  --tile-light: #ffffff;
+  --tile-deep: var(--sprite-gray-deep);
+  --tile-accent: #f2f4f8;
+  --tile-ink: #34363c;
+
+  border-radius: 6px;
+  color: var(--tile-ink);
+  background:
+    radial-gradient(70% 24% at 40% 22%, var(--tile-light), transparent),
+    radial-gradient(36% 40% at 88% 14%, var(--tile-accent), transparent),
+    radial-gradient(30% 44% at 84% 84%, var(--tile-accent), transparent),
+    radial-gradient(80% 16% at 50% 58%, var(--tile-deep), transparent),
+    var(--tile);
+  transform: skewX(var(--sprite-skew));
+}
+
+.VPFeature .icon {
+  width: 52px;
+  height: 52px;
+}
+
+.VPFeature .icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.dark .VPFeature .icon {
+  --tile: #3a3b40;
+  --tile-light: #55575d;
+  --tile-deep: #2c2d31;
+  --tile-accent: #46484e;
+  --tile-ink: #e1e2e6;
+}
+
+.VPHomeFeatures .item:nth-child(1) .icon,
+.sprite-tile--violet {
+  --tile: var(--sprite-violet);
+  --tile-light: #ede6ff;
+  --tile-deep: var(--sprite-violet-deep);
+  --tile-accent: var(--sprite-blue);
+  --tile-ink: #ffffff;
+}
+
+.VPHomeFeatures .item:nth-child(3) .icon,
+.sprite-tile--mint {
+  --tile: var(--sprite-mint);
+  --tile-light: #dcfff3;
+  --tile-deep: var(--sprite-mint-deep);
+  --tile-accent: #47bfff;
+  --tile-ink: #053d2d;
+}
+
+.VPHomeFeatures .item:nth-child(5) .icon,
+.sprite-tile--blue {
+  --tile: var(--sprite-blue);
+  --tile-light: #e4eaff;
+  --tile-deep: var(--sprite-blue-deep);
+  --tile-accent: var(--sprite-violet-deep);
+  --tile-ink: #ffffff;
+}
+
+.VPHomeFeatures .item:nth-child(7) .icon,
+.sprite-tile--coral {
+  --tile: var(--sprite-coral);
+  --tile-light: #ffe4e4;
+  --tile-deep: var(--sprite-coral-deep);
+  --tile-accent: var(--sprite-yellow);
+  --tile-ink: #ffffff;
+}
+
+.VPHomeFeatures .item:nth-child(9) .icon,
+.sprite-tile--yellow {
+  --tile: var(--sprite-yellow);
+  --tile-light: #fff7d9;
+  --tile-deep: var(--sprite-yellow-deep);
+  --tile-accent: var(--sprite-coral);
+  --tile-ink: #4a3300;
+}
+
+.VPFeature .title {
+  font-weight: 600;
 }

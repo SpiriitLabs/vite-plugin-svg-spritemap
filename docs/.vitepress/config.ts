@@ -34,6 +34,61 @@ export default defineConfig({
   title: 'vite-plugin-svg-spritemap',
   description: 'A Vite plugin that packs your SVG files into a single spritemap, usable from markup, styles and JavaScript',
   base,
+  head: [
+    [
+      'link',
+      { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` },
+    ],
+    [
+      'meta',
+      { property: 'og:type', content: 'website' },
+    ],
+    [
+      'meta',
+      { property: 'og:site_name', content: 'vite-plugin-svg-spritemap' },
+    ],
+    [
+      'meta',
+      { property: 'og:image', content: `${hostname}${base}og-image.png` },
+    ],
+    [
+      'meta',
+      { property: 'og:image:width', content: '2560' },
+    ],
+    [
+      'meta',
+      { property: 'og:image:height', content: '1280' },
+    ],
+    [
+      'meta',
+      { property: 'og:image:alt', content: 'vite-plugin-svg-spritemap: one SVG spritemap from all your icons, built by Vite' },
+    ],
+    [
+      'meta',
+      { name: 'twitter:card', content: 'summary_large_image' },
+    ],
+  ],
+  transformHead({ page, title, description }) {
+    const path = page.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')
+    return [
+      [
+        'link',
+        { rel: 'canonical', href: `${hostname}${base}${path}` },
+      ],
+      [
+        'meta',
+        { property: 'og:url', content: `${hostname}${base}${path}` },
+      ],
+      [
+        'meta',
+        { property: 'og:title', content: title },
+      ],
+      [
+        'meta',
+        { property: 'og:description', content: description },
+      ],
+    ]
+  },
   sitemap: {
     hostname,
   },
@@ -46,10 +101,11 @@ export default defineConfig({
   },
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config
+    logo: '/logo.svg',
     nav: [
-      { text: 'Guide', link: '/guide/' },
-      { text: 'Options', link: '/options' },
-      { text: 'Examples', link: '/examples' },
+      { text: 'Guide', link: '/guide/', activeMatch: '^/guide/' },
+      { text: 'Options', link: '/options', activeMatch: '^/options' },
+      { text: 'Examples', link: '/examples', activeMatch: '^/examples' },
     ],
 
     sidebar: {
@@ -87,6 +143,10 @@ export default defineConfig({
           ],
         },
       ],
+    },
+    footer: {
+      message: 'Released under the MIT License.',
+      copyright: 'Made by <a href="https://github.com/SpiriitLabs">Spiriit</a>',
     },
     socialLinks: [
       { icon: 'github', link: 'https://github.com/SpiriitLabs/vite-plugin-svg-spritemap' },

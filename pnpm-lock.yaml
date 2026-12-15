@@ -9,6 +9,9 @@ catalogs:
     '@antfu/eslint-config':
       specifier: 10.0.0
       version: 10.0.0
+    '@fontsource-variable/google-sans-flex':
+      specifier: ^5.3.5
+      version: 5.3.5
     '@oxvg/napi':
       specifier: 0.0.10
       version: 0.0.10
@@ -177,6 +180,9 @@ importers:
       '@antfu/eslint-config':
         specifier: 'catalog:'
         version: 10.0.0(@typescript-eslint/typescript-estree@8.75.0(supports-color@11.0.0)(typescript@6.0.3))(@typescript-eslint/utils@8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(ts-declaration-location@1.0.7(typescript@6.0.3))(typescript@6.0.3)(vitest@5.1.2)
+      '@fontsource-variable/google-sans-flex':
+        specifier: 'catalog:'
+        version: 5.3.5
       '@oxvg/napi':
         specifier: 'catalog:'
         version: 0.0.10
@@ -1091,6 +1097,9 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@fontsource-variable/google-sans-flex@5.3.5':
+    resolution: {integrity: sha512-M+OUgwQEUT/v24G9hBqaBH0VmGjCiKZA7ecv3lMoaVXf4QXk7fjoIPmkIdWyascy/mGNCGeyAm7zqoPdzcxPIg==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -6657,7 +6666,7 @@ snapshots:
       '@modelcontextprotocol/client': 2.5.0
       '@modelcontextprotocol/server': 2.5.0
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.10)
-      h3: 2.0.8(crossws@0.4.17(srvx@1.0.10))
+      h3: 2.1.1(crossws@0.4.17(srvx@1.0.10))
       pathe: 2.0.3
     transitivePeerDependencies:
       - crossws
@@ -7024,6 +7033,8 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@fontsource-variable/google-sans-flex@5.3.5': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -9410,7 +9421,7 @@ snapshots:
   devframe@1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.10):
     dependencies:
       crossws: 0.4.17(srvx@1.0.10)
-      h3: 2.0.8(crossws@0.4.17(srvx@1.0.10))
+      h3: 2.1.1(crossws@0.4.17(srvx@1.0.10))
       nostics: 1.4.0
       pathe: 2.0.3
     optionalDependencies:
