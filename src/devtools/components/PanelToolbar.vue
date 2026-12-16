@@ -129,17 +129,20 @@ defineExpose({
     // Takes the free space of a single row, so the controls sit at its end
     flex: 1 0 auto;
     display: flex;
-    align-items: center;
+    // The heading and the summary differ in size: centered, their baselines would not meet
+    align-items: baseline;
     gap: 8px;
     min-width: 0;
   }
 
   &__logo {
     flex: none;
+    align-self: center;
     width: 32px;
     height: 32px;
-    // The mark's viewBox has room around the tiles, which would look like a gap
-    margin: -4px -2px -4px -6px;
+    // The mark's viewBox has room around the tiles, which would look like a gap.
+    // Vertically it also has to stay shorter than the text, or the texts leave the center
+    margin: -6px -2px -6px -6px;
   }
 
   &__heading {
