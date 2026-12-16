@@ -492,6 +492,11 @@ describe('devtools panel', () => {
     expect(await reset.isDisabled()).toBe(true)
     expect(await mixin.textContent()).toBe('@include sprite(\'themable\');')
 
+    const picker = details.getByLabel('Pick --color')
+    expect(await picker.getAttribute('class')).not.toContain('is-unknown')
+    await color.fill('currentColor')
+    expect(await picker.getAttribute('class')).toContain('is-unknown')
+
     await color.fill('#f00')
     const preview = details.locator('.icon-preview__svg')
     expect(await preview.evaluate(svg => (svg as SVGElement).style.getPropertyValue('--color'))).toBe('#f00')
