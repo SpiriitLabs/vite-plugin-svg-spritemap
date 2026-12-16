@@ -84,8 +84,10 @@ function onKeydown(event: KeyboardEvent): void {
         <span class="icon-card__name">{{ props.icon.id }}</span>
         <span class="icon-card__meta">
           <span class="icon-card__size">{{ props.icon.width }}×{{ props.icon.height }}</span>
-          <span v-if="props.icon.currentColor" class="icon-card__color" title="Paints with currentColor">color</span>
-          <span v-if="variables.length > 0" class="icon-card__vars" :title="variablesTitle">{{ variables.length }}<span class="icon-card__vars-word">{{ variables.length === 1 ? ' var' : ' vars' }}</span></span>
+          <span v-if="props.icon.currentColor || variables.length > 0" class="icon-card__chips">
+            <span v-if="props.icon.currentColor" class="icon-card__color" title="Paints with currentColor">color</span>
+            <span v-if="variables.length > 0" class="icon-card__vars" :title="variablesTitle">{{ variables.length }}<span class="icon-card__vars-word">{{ variables.length === 1 ? ' var' : ' vars' }}</span></span>
+          </span>
         </span>
       </span>
     </button>
@@ -167,8 +169,10 @@ function onKeydown(event: KeyboardEvent): void {
     white-space: nowrap;
   }
 
+  // The chips move to a line of their own rather than squeeze the size out
   &__meta {
     display: flex;
+    flex-wrap: wrap;
     gap: rem-calc(4);
     align-items: center;
     min-width: 0;
@@ -183,6 +187,13 @@ function onKeydown(event: KeyboardEvent): void {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: rem-calc(4);
+    min-width: 0;
   }
 
   // Part of the card: says the icon has variables or paints with currentColor, which its details let you try
