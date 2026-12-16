@@ -625,3 +625,12 @@
 .VPFeature .title {
   font-weight: 600;
 }
+
+/**
+ * Screenshots
+ * -------------------------------------------------------------------------- */
+
+html:not(.dark) .vp-doc .dark-only,
+html.dark .vp-doc .light-only {
+  display: none;
+}
