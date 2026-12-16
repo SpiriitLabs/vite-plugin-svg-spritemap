@@ -9,6 +9,7 @@ import { createDevtoolsSnapshot } from '@/helpers/devtools'
 
 export const DEVTOOLS_DOCK_ID = 'vite-plugin-svg-spritemap'
 export const DEVTOOLS_ROUTE = '__vite-plugin-svg-spritemap'
+const PLUGIN_NAME = 'vite-plugin-svg-spritemap:devtools'
 
 /** The logo in one colour, as the other dock icons are: drawn as an image, so the colour is set per theme */
 function dockIcon(color: string): string {
@@ -50,10 +51,11 @@ export interface DevtoolsApi {
   notify: () => void
 }
 
-function collectDevtoolsApis(plugins: readonly { api?: unknown }[]): DevtoolsApi[] {
+function collectDevtoolsApis(plugins: readonly { name: string, api?: unknown }[]): DevtoolsApi[] {
+  // Matched by name: other plugins may expose an `api.devtools` too
   return plugins
-    .map(plugin => (plugin.api as { devtools?: DevtoolsApi } | undefined)?.devtools)
-    .filter((api): api is DevtoolsApi => typeof api !== 'undefined')
+    .filter(plugin => plugin.name === PLUGIN_NAME)
+    .map(plugin => (plugin.api as { devtools: DevtoolsApi }).devtools)
 }
 
 export default function DevtoolsPlugin(shared: Shared): Plugin {
@@ -88,7 +90,7 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
   }
 
   return {
-    name: 'vite-plugin-svg-spritemap:devtools',
+    name: PLUGIN_NAME,
     apply: 'serve',
     api: {
       devtools: api,
@@ -154,9 +156,12 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
           return next()
 
         const dir = join(import.meta.dirname, import.meta.env.DEVTOOLS_DIR || '../devtools')
-        res.setHeader('Content-Type', `${asset.type}; charset=utf-8`)
-        res.setHeader('Cache-Control', 'no-cache')
-        res.end(await fs.readFile(join(dir, asset.file)))
+        // A rejection would go unhandled and stop the dev server
+        await fs.readFile(join(dir, asset.file)).then((content) => {
+          res.setHeader('Content-Type', `${asset.type}; charset=utf-8`)
+          res.setHeader('Cache-Control', 'no-cache')
+          res.end(content)
+        }, next)
       })
     },
     async buildStart() {

@@ -3,6 +3,8 @@ import type { Browser } from 'playwright'
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite'
 import type { DevtoolsSpritemap } from '../src/helpers/devtools'
 import type { Shared, UserOptions } from '../src/types'
+import { promises as fs } from 'node:fs'
+import { request } from 'node:http'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -116,6 +118,24 @@ describe('devtools plugin outside a server', () => {
     const { ctx, register } = fakeContext()
     plugin.devtools!.setup(ctx)
     expect(register).toHaveBeenCalledOnce()
+  })
+
+  it('ignores the `api.devtools` of another plugin', () => {
+    const [plugin] = devtoolsPlugins(VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')))
+    const other = {
+      name: 'other',
+      api: { devtools: {} },
+    }
+    callHook(plugin.configResolved, {}, {
+      root: getPath('./fixtures/basic'),
+      base: '/',
+      plugins: [other, plugin, other],
+    } as unknown as ResolvedConfig)
+
+    const { ctx, register } = fakeContext()
+    plugin.devtools!.setup(ctx)
+    expect(register).toHaveBeenCalledOnce()
+    expect(register).toHaveBeenCalledWith(expect.objectContaining({ badge: '0' }))
   })
 })
 
@@ -240,6 +260,25 @@ describe('devtools panel', () => {
   it('falls through for anything else', async () => {
     expect(await (await fetch(`${panelUrl}nope`)).text()).not.toContain('panel.js')
     expect((await fetch(`${panelUrl}api`, { method: 'POST' })).headers.get('content-type')).not.toBe('application/json')
+  })
+
+  it('hands a failed read of a panel asset to the error handler', async () => {
+    const readFile = vi.spyOn(fs, 'readFile').mockRejectedValueOnce(new Error('ENOENT'))
+    expect((await fetch(`${panelUrl}panel.js`)).status).toBe(500)
+    readFile.mockRestore()
+    expect((await fetch(`${panelUrl}panel.js`)).status).toBe(200)
+  })
+
+  it('sits behind the host check of Vite', async () => {
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      request(`${panelUrl}api`, {
+        headers: { host: 'attacker.example' },
+      }, (res) => {
+        res.resume()
+        resolve(res.statusCode)
+      }).on('error', reject).end()
+    })
+    expect(status).toBe(403)
   })
 
   it('refreshes the badge once the first scan of the icons ends', async () => {
@@ -477,6 +516,31 @@ describe('devtools panel', () => {
     await page.keyboard.press('Enter')
     expect(await page.locator('[data-details-body]').isVisible()).toBe(true)
     expect((await page.locator('[data-details-title]').textContent())!.toLowerCase()).toBe(names[0])
+
+    await page.close()
+  })
+
+  it('keeps the latest icon list when an older request resolves last', async () => {
+    const page = await browser.newPage()
+    let requests = 0
+    await page.route('**/api', async (route) => {
+      requests++
+      if (requests !== 2)
+        return route.continue()
+      await wait(300)
+      return route.fulfill({ json: [] })
+    })
+    await page.goto(panelUrl)
+
+    const summary = page.locator('[data-summary]')
+    await expect.poll(() => summary.textContent()).toBe('8 icons · 3 spritemaps')
+
+    callHook(plugins[0].hotUpdate, {}, { file: '/icons/a.svg' })
+    await expect.poll(() => requests).toBe(2)
+    callHook(plugins[0].hotUpdate, {}, { file: '/icons/a.svg' })
+    await expect.poll(() => requests).toBe(3)
+    await wait(400)
+    expect(await summary.textContent()).toBe('8 icons · 3 spritemaps')
 
     await page.close()
   })

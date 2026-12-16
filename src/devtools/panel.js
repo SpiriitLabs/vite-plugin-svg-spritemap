@@ -645,13 +645,22 @@ async function copy(button, text) {
   report(button, ok, text)
 }
 
+let latestLoad = 0
+
 async function load() {
+  // Every update starts a load: one that resolves late must not roll the list back
+  const id = ++latestLoad
   try {
     const response = await fetch('api', { cache: 'no-store' })
-    spritemaps = await response.json()
+    const data = await response.json()
+    if (id !== latestLoad)
+      return
+    spritemaps = data
     render()
   }
   catch {
+    if (id !== latestLoad)
+      return
     list.removeAttribute('aria-busy')
     empty.hidden = false
     empty.textContent = 'Could not reach the dev server.'
