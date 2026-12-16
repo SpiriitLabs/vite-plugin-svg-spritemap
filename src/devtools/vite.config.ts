@@ -20,7 +20,8 @@ export default defineConfig({
     emptyOutDir: true,
     modulePreload: false,
     cssCodeSplit: false,
-    rolldownOptions: {
+    // Vite 7 only reads `rollupOptions`, Vite 8 aliases it to `rolldownOptions`
+    rollupOptions: {
       output: {
         entryFileNames: 'panel.js',
         assetFileNames: 'panel[extname]',
