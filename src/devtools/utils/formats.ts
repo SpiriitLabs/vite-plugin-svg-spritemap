@@ -140,7 +140,7 @@ export function detailFormats(spritemap: DevtoolsSpritemap): CopyFormat[] {
   if (spritemap.mixin)
     formats.push('mixin')
   if (spritemap.vue)
-    formats.push('import', 'component')
+    formats.push('component', 'import')
   if (spritemap.vue && spritemap.view)
     formats.push('importView')
   return formats

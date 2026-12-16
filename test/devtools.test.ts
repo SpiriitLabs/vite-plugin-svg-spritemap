@@ -799,8 +799,8 @@ describe('devtools panel, Vue', () => {
       '<use>',
       '<img>',
       'CSS',
-      '?use',
       'Component',
+      '?use',
       '?view',
     ])
     expect(await row('import').textContent()).toBe('import IconSpiriit from \'/svg/spiriit.svg?use\'')

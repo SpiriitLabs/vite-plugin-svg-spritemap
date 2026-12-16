@@ -71,8 +71,8 @@ In a project that uses [`@vitejs/plugin-vue`](/guide/vue), three more rows load 
 
 | Row | What is copied |
 | --- | --- |
-| `?use` | `import IconSpiriit from '/src/icons/spiriit.svg?use'` |
 | Component | `<IconSpiriit />` |
+| `?use` | `import IconSpiriit from '/src/icons/spiriit.svg?use'` |
 | `?view` | `import IconSpiriitView from '/src/icons/spiriit.svg?view'` |
 
 The component is named `Icon` followed by the icon name in PascalCase. The path starts from the Vite root, so the import works from any file of the project, even for an icon outside the root (`/../shared/icons/spiriit.svg?use`). The `?view` row needs [`output.view`](/options/output#output-view) and [`output.use`](/options/output#output-use).
