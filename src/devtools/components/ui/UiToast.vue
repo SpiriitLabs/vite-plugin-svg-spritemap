@@ -2,17 +2,23 @@
 const props = withDefaults(defineProps<{
   message: string
   failed?: boolean
-}>(), { failed: false })
+  /** The message is the same as the previous one */
+  repeated?: boolean
+}>(), { failed: false, repeated: false })
 </script>
 
 <template>
-  <!-- Always in the page and shown with opacity: a live region only announces what changes inside it -->
+  <!--
+    Always in the page and shown with opacity: a live region only announces what changes inside it.
+    VoiceOver skips a message identical to the previous one, hence the no-break space: out of the flow,
+    because in the text it would widen the toast
+  -->
   <div
     class="ui-toast"
     :class="{ 'is-visible': props.message !== '', 'is-failed': props.failed }"
     role="status"
   >
-    {{ props.message }}
+    {{ props.message }}<span v-if="props.repeated" class="visually-hidden">&nbsp;</span>
   </div>
 </template>
 

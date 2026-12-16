@@ -17,7 +17,7 @@ import { navigationTarget } from './utils/grid-navigation'
 const { spritemaps, loaded, failed } = useSpritemaps()
 const { settings } = useSettings()
 const { current, close } = useSelection()
-const { message, failed: toastFailed } = useToast()
+const { message, failed: toastFailed, repeated: toastRepeated } = useToast()
 
 const toolbar = useTemplateRef('toolbar')
 const list = useTemplateRef('list')
@@ -173,7 +173,7 @@ useEventListener(document, 'keydown', (event) => {
       <IconDetails ref="details" class="panel__details" />
     </div>
 
-    <UiToast class="panel__toast" :message :failed="toastFailed" />
+    <UiToast class="panel__toast" :message :failed="toastFailed" :repeated="toastRepeated" />
   </div>
 </template>
 

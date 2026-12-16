@@ -9,7 +9,10 @@ export const useToast = createGlobalState(() => {
   const failed = ref(false)
   /** The `useId()` of the control whose copy just succeeded */
   const copied = ref<string>()
-  let lastMessage = ''
+  /** Whether the message repeats the previous one, see `UiToast` */
+  const repeated = ref(false)
+  let lastText = ''
+  let again = false
 
   const { start } = useTimeoutFn(() => {
     message.value = ''
@@ -20,16 +23,15 @@ export const useToast = createGlobalState(() => {
     failed.value = options.failed === true
     copied.value = options.source
 
-    // VoiceOver skips a message identical to the previous one
-    let next = text
-    if (next === lastMessage)
-      next += '\u00A0'
-    lastMessage = next
+    // Every other repeat, so two messages in a row never read the same
+    again = text === lastText && !again
+    lastText = text
 
     // Emptied first, so the live region announces the message as a new one
     message.value = ''
     requestAnimationFrame(() => {
-      message.value = next
+      message.value = text
+      repeated.value = again
     })
     start()
   }
@@ -41,5 +43,12 @@ export const useToast = createGlobalState(() => {
       show('Copy failed', { failed: true })
   }
 
-  return { message, failed, copied, show, copy }
+  return {
+    message,
+    failed,
+    repeated,
+    copied,
+    show,
+    copy,
+  }
 })
