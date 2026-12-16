@@ -103,8 +103,7 @@ defineExpose({
       title="Documentation"
     >
       <svg class="panel-toolbar__docs-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z" />
-        <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z" />
+        <path d="M12 7C10 5.4 7.4 5 4 5v13c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V5c-3.4 0-6 .4-8 2zM12 7v13" />
       </svg>
       <span class="panel-toolbar__docs-text">Docs</span>
       <span class="visually-hidden">(opens in a new tab)</span>
