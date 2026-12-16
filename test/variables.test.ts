@@ -6,7 +6,7 @@ import { chromium } from 'playwright'
 import * as sass from 'sass'
 import stylus from 'stylus'
 import { describe, expect, it, vi } from 'vitest'
-import { extractSvgVariables, resolveVariableTokens, sortVariableDefaults, variableToken } from '../src/helpers/variables'
+import { extractSvgVariables, resolveVariableTokens, sortVariableDefaults, usesCurrentColor, variableToken } from '../src/helpers/variables'
 import { buildVite } from './helpers/build'
 import { getPath } from './helpers/path'
 
@@ -374,6 +374,32 @@ describe('variables parsing', () => {
 
   it('builds the token the templates replace', () => {
     expect(variableToken('color')).toBe('___color___')
+  })
+})
+
+describe('currentColor detection', () => {
+  it('finds it in an attribute, a style attribute and a style element', () => {
+    expect(usesCurrentColor('<svg><path fill="currentColor"/></svg>')).toBe(true)
+    expect(usesCurrentColor('<svg><path style="stroke:currentcolor"/></svg>')).toBe(true)
+    expect(usesCurrentColor('<svg><style>.a{fill:currentColor}</style><path class="a"/></svg>')).toBe(true)
+  })
+
+  it('finds it as the default of a variable', () => {
+    expect(usesCurrentColor('<svg><path fill="var(--color, currentColor)"/></svg>')).toBe(true)
+  })
+
+  it('says no for an icon with its own colors', () => {
+    expect(usesCurrentColor('<svg><path fill="red"/></svg>')).toBe(false)
+  })
+
+  // the same walk as the variables: text and comments are not markup
+  it('ignores it outside of an attribute value', () => {
+    expect(usesCurrentColor('<svg><desc>fill="currentColor"</desc><path fill="red"/></svg>')).toBe(false)
+    expect(usesCurrentColor('<svg><!-- <path fill="currentColor"/> --><path fill="red"/></svg>')).toBe(false)
+  })
+
+  it('leaves a name that merely holds the word alone', () => {
+    expect(usesCurrentColor('<svg><path class="currentColor-mark" fill="red"/></svg>')).toBe(false)
   })
 })
 

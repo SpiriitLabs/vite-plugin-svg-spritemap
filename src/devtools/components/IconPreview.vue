@@ -9,15 +9,19 @@ const props = withDefaults(defineProps<{
   large?: boolean
   /** Values set as custom properties on the svg, which the `<use>` inherits */
   variables?: Record<string, string>
+  /** What `currentColor` is inside the icon, the text color of the preview unless given */
+  color?: string
 }>(), {
   background: 'theme',
   large: false,
   variables: () => ({}),
+  color: '',
 })
 
-const customProperties = computed(() => Object.fromEntries(
-  Object.entries(props.variables).map(([name, value]) => [`--${name}`, value]),
-))
+const style = computed(() => ({
+  ...Object.fromEntries(Object.entries(props.variables).map(([name, value]) => [`--${name}`, value])),
+  ...(props.color && { color: props.color }),
+}))
 </script>
 
 <template>
@@ -29,7 +33,7 @@ const customProperties = computed(() => Object.fromEntries(
     ]"
     aria-hidden="true"
   >
-    <svg class="icon-preview__svg" :viewBox="props.viewBox" :style="customProperties">
+    <svg class="icon-preview__svg" :viewBox="props.viewBox" :style>
       <use :href="props.href" />
     </svg>
   </span>

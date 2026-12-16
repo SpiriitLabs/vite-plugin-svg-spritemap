@@ -2,11 +2,20 @@
 import { computed, useId, useTemplateRef } from 'vue'
 import { isColor, toHex } from '../utils/color'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   name: string
   /** The default the icon declares, empty when it has none */
   fallback: string
-}>()
+  /** What the field is called, `--name` unless given */
+  label?: string
+  /** Offers the picker whatever the default, for a field that only holds a color */
+  picker?: boolean
+  /** The color typed for the icon, which `currentColor` in a value stands for */
+  currentColor?: string
+}>(), {
+  picker: false,
+  currentColor: '',
+})
 
 /** The value typed, empty while the default applies */
 const model = defineModel<string>({ default: '' })
@@ -14,9 +23,10 @@ const model = defineModel<string>({ default: '' })
 const id = useId()
 const input = useTemplateRef('input')
 
+const label = computed(() => props.label ?? `--${props.name}`)
 const value = computed(() => model.value || props.fallback)
-const hasPicker = computed(() => isColor(props.fallback))
-const hex = computed(() => toHex(value.value))
+const hasPicker = computed(() => props.picker || isColor(props.fallback))
+const hex = computed(() => toHex(value.value, props.currentColor))
 const hasSwatch = computed(() => !hasPicker.value && isColor(value.value))
 
 function pick(event: Event): void {
@@ -33,7 +43,7 @@ function restore(): void {
   <li class="variable-field">
     <span class="variable-field__head">
       <label :for="id">
-        <code class="variable-field__name">--{{ props.name }}</code>
+        <code class="variable-field__name">{{ label }}</code>
       </label>
       <!-- Shown once a value is typed: says what the default was, and brings it back -->
       <button
@@ -53,14 +63,14 @@ function restore(): void {
         class="variable-field__picker"
         :class="{ 'is-unknown': hex === null }"
         :value="hex ?? '#000000'"
-        :aria-label="`Pick --${props.name}`"
+        :aria-label="`Pick ${label}`"
         tabindex="-1"
         @input="pick"
       >
       <span
         v-else-if="hasSwatch"
         class="variable-field__swatch"
-        :style="{ background: value }"
+        :style="{ background: value, color: props.currentColor || undefined }"
         aria-hidden="true"
       />
       <input

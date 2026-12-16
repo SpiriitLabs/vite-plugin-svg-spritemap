@@ -610,3 +610,125 @@ describe('devtools panel', () => {
     await page.close()
   })
 })
+
+describe('devtools panel, currentColor', () => {
+  let server: ViteDevServer
+  let browser: Browser
+  let panelUrl: string
+
+  beforeAll(async () => {
+    browser = await chromium.launch()
+    server = await createServer({
+      configFile: false,
+      root: getPath('./fixtures/basic'),
+      logLevel: 'silent',
+      optimizeDeps: { noDiscovery: true },
+      server: { port: 5197 },
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/current-color/*.svg')),
+      ],
+    })
+    await server.listen()
+    panelUrl = `${server.resolvedUrls!.local[0]}__vite-plugin-svg-spritemap/`
+    devtoolsPlugins(server.config.plugins).forEach(plugin => plugin.devtools!.setup(fakeContext().ctx))
+  })
+
+  afterAll(async () => {
+    await server.close()
+    await browser.close()
+  })
+
+  it('reports the icons that paint with currentColor', async () => {
+    const [spritemap]: DevtoolsSpritemap[] = await (await fetch(`${panelUrl}api`)).json()
+    expect(spritemap.icons.map(({ id, currentColor }) => [id, currentColor])).toEqual([
+      ['fixed', undefined],
+      ['plain', true],
+      ['stroke', true],
+    ])
+    expect('currentColor' in spritemap.icons[0]).toBe(false)
+  })
+
+  it('offers a color for an icon that paints with currentColor', async () => {
+    const context = await browser.newContext({
+      permissions: ['clipboard-read', 'clipboard-write'],
+    })
+    const page = await context.newPage()
+    await page.goto(panelUrl)
+
+    const card = (name: string): Locator => page.locator('.icon-card').filter({
+      has: page.locator('.icon-card__name', {
+        hasText: new RegExp(`^${name}$`),
+      }),
+    })
+    await expect.poll(() => page.locator('.icon-card__color').count()).toBe(2)
+    expect(await card('fixed').locator('.icon-card__color').count()).toBe(0)
+
+    const details = page.locator('.icon-details__body')
+    const color = page.getByLabel('color', { exact: true })
+    const preview = details.locator('.icon-preview__svg')
+    const copyCss = details.getByRole('button', { name: /^Copy (?:defaults as )?CSS$/ })
+    const reset = details.getByRole('button', { name: 'Reset', exact: true })
+    const previewColor = () => preview.evaluate(svg => (svg as SVGElement).style.color)
+    const headings = async () => (await details.locator('.icon-details__heading').allTextContents()).map(text => text.trim())
+
+    await card('fixed').locator('.icon-card__button').click()
+    expect(await color.count()).toBe(0)
+    expect(await page.locator('.icon-details__variables').isVisible()).toBe(false)
+
+    // No variable on this one: the color is all there is to try
+    await card('plain').locator('.icon-card__button').click()
+    expect(await headings()).toEqual(['Copy', 'Color'])
+    expect(await color.getAttribute('placeholder')).toBe('currentColor')
+    const picker = details.getByLabel('Pick color')
+    // Nothing typed yet: the color is the one the icon inherits, which a picker can't hold
+    expect(await picker.getAttribute('class')).toContain('is-unknown')
+    expect(await previewColor()).toBe('')
+    expect(await copyCss.textContent()).toBe('Copy CSS')
+    expect(await copyCss.isDisabled()).toBe(true)
+    expect(await reset.isDisabled()).toBe(true)
+
+    await color.fill('#f00')
+    expect(await previewColor()).toBe('rgb(255, 0, 0)')
+    expect(await picker.getAttribute('class')).not.toContain('is-unknown')
+    expect(await picker.inputValue()).toBe('#ff0000')
+    await copyCss.click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('color: #f00;')
+
+    await reset.click()
+    expect(await color.inputValue()).toBe('')
+    expect(await previewColor()).toBe('')
+
+    // Another icon starts from the color it inherits again
+    await color.fill('#f00')
+    await card('stroke').locator('.icon-card__button').click()
+    expect(await color.inputValue()).toBe('')
+    expect(await headings()).toEqual(['Copy', 'Color', 'Variables'])
+    expect(await copyCss.textContent()).toBe('Copy defaults as CSS')
+
+    // A variable that defaults to currentColor follows the color typed, until it gets its own value
+    const stroke = page.getByLabel('--stroke', { exact: true })
+    const strokePicker = details.getByLabel('Pick --stroke')
+    expect(await stroke.getAttribute('placeholder')).toBe('currentColor')
+    expect(await strokePicker.getAttribute('class')).toContain('is-unknown')
+    await color.fill('#00f')
+    expect(await strokePicker.getAttribute('class')).not.toContain('is-unknown')
+    expect(await strokePicker.inputValue()).toBe('#0000ff')
+    // A color that is itself currentColor says nothing more
+    await color.fill('currentColor')
+    expect(await strokePicker.getAttribute('class')).toContain('is-unknown')
+    await color.fill('#00f')
+
+    await stroke.fill('#0f0')
+    expect(await strokePicker.inputValue()).toBe('#00ff00')
+    await copyCss.click()
+    // The Windows clipboard turns \n into \r\n
+    await expect.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')).toBe('color: #00f;\n--stroke: #0f0;')
+
+    // A number field that is given currentColor shows it in the color typed
+    const weight = page.getByLabel('--weight', { exact: true })
+    await weight.fill('currentColor')
+    expect(await details.locator('.variable-field__swatch').evaluate(swatch => getComputedStyle(swatch).backgroundColor)).toBe('rgb(0, 0, 255)')
+
+    await context.close()
+  })
+})

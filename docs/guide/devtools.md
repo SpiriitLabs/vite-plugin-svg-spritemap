@@ -27,7 +27,7 @@ export default defineConfig({
 ## What the panel shows
 
 - One section per spritemap, so [multiple instances](/guide/multiple-instances) share the same panel. Each section shows its [`route`](/options/#route) and its icon count, and can be collapsed.
-- Each icon is drawn from the spritemap the dev server serves. Its card shows the icon name and its dimensions, and a `2 vars` chip when the icon declares [variables](/guide/variables).
+- Each icon is drawn from the spritemap the dev server serves. Its card shows the icon name and its dimensions, a `2 vars` chip when the icon declares [variables](/guide/variables), and a `color` chip when it paints with `currentColor`.
 - A search field filters the icons of every spritemap by name. Press <kbd>/</kbd> to focus it. A search also opens the collapsed sections that have a match.
 - **Background** changes the background of the previews (theme, light, dark or checkerboard), so a white icon or one painted with `currentColor` stays visible.
 - **Size** changes the size of the cards (small, medium or large).
@@ -81,6 +81,18 @@ Type a value in a field to try it out. The large preview updates as you type, th
 Your values stay in place when the icon changes on disk. They are not saved anywhere else.
 
 If the spritemap is built with [`variables.spritemap: 'resolve'`](/options/#variables-spritemap), the defaults are already baked into it, so the preview can't show another value. The panel still lists the variables and says so.
+
+### `currentColor`
+
+An icon that paints with `currentColor` takes the text color of the place where you use it. The panel finds these icons, whether `currentColor` is written in an attribute, in a `style` attribute, in a `<style>` element or as the default of a variable, as in `stroke="var(--stroke, currentColor)"`.
+
+Their details have a **Color** field above the variables. Until you type a value, the preview uses its own text color, which follows **Background**. Type a color or pick one, and the preview is drawn with it, the way the icon follows the `color` of your own CSS through a `<use>`.
+
+- A variable that defaults to `currentColor` follows the color you typed, until you give that variable a value of its own.
+- **Copy CSS** adds the color as a `color: #e11d48;` declaration, before the custom properties.
+- **Reset** clears it with the rest.
+
+The mixin row doesn't change: inside a data URI, `currentColor` is not your text color. See the [tip about `currentColor`](/guide/variables#declaring-a-variable).
 
 ## Keyboard
 

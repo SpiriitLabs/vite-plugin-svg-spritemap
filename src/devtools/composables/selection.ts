@@ -14,6 +14,8 @@ export const useSelection = createGlobalState(() => {
   /** The icon whose details are shown, and the values typed for its variables */
   const selected = ref<{ sprite: string, id: string }>()
   const overrides = ref<Record<string, string>>({})
+  /** The color typed for an icon that paints with `currentColor`, empty while it inherits one */
+  const color = ref('')
   /** The button that opened the details, focused again once they close */
   const opener = shallowRef<HTMLElement>()
 
@@ -39,12 +41,14 @@ export const useSelection = createGlobalState(() => {
   function open(spritemap: DevtoolsSpritemap, icon: DevtoolsIcon, button?: HTMLElement): void {
     selected.value = { sprite: spritemap.name, id: icon.id }
     overrides.value = {}
+    color.value = ''
     opener.value = button
   }
 
   function close(): void {
     selected.value = undefined
     overrides.value = {}
+    color.value = ''
   }
 
   function setOverride(name: string, value: string): void {
@@ -54,8 +58,13 @@ export const useSelection = createGlobalState(() => {
       delete overrides.value[name]
   }
 
+  function setColor(value: string): void {
+    color.value = value
+  }
+
   function resetOverrides(): void {
     overrides.value = {}
+    color.value = ''
   }
 
   // A live reload keeps the typed values, but not for an icon or a variable that is gone
@@ -71,18 +80,22 @@ export const useSelection = createGlobalState(() => {
       if (!(name in variables))
         delete overrides.value[name]
     }
+    if (!current.value.icon.currentColor)
+      color.value = ''
   })
 
   return {
     selected,
     current,
     overrides,
+    color,
     typedValues,
     opener,
     isSelected,
     open,
     close,
     setOverride,
+    setColor,
     resetOverrides,
   }
 })

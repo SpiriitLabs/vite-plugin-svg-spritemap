@@ -84,6 +84,7 @@ function onKeydown(event: KeyboardEvent): void {
         <span class="icon-card__name">{{ props.icon.id }}</span>
         <span class="icon-card__meta">
           <span class="icon-card__size">{{ props.icon.width }}×{{ props.icon.height }}</span>
+          <span v-if="props.icon.currentColor" class="icon-card__color" title="Paints with currentColor">color</span>
           <span v-if="variables.length > 0" class="icon-card__vars" :title="variablesTitle">{{ variables.length }}<span class="icon-card__vars-word">{{ variables.length === 1 ? ' var' : ' vars' }}</span></span>
         </span>
       </span>
@@ -170,15 +171,16 @@ function onKeydown(event: KeyboardEvent): void {
 
   &__size {
     min-width: 0;
+    margin-right: auto;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  // Part of the card: says the icon has variables, which its details let you try
-  &__vars {
+  // Part of the card: says the icon has variables or paints with currentColor, which its details let you try
+  &__vars,
+  &__color {
     flex: none;
-    margin-left: auto;
     padding: 0 4px;
     border-radius: 4px;
     background: var(--primary-soft);
@@ -189,7 +191,8 @@ function onKeydown(event: KeyboardEvent): void {
     white-space: pre;
   }
 
-  &.is-selected &__vars {
+  &.is-selected &__vars,
+  &.is-selected &__color {
     background: var(--primary);
     color: var(--bg-base);
   }

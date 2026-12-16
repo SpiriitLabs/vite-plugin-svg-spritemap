@@ -1,7 +1,7 @@
 import type { Shared, StylesLang } from '@/types'
 import { relative } from 'node:path'
 import { normalizePath } from 'vite'
-import { resolvesSpritemap } from '@/helpers/variables'
+import { resolvesSpritemap, usesCurrentColor } from '@/helpers/variables'
 
 export interface DevtoolsIcon {
   id: string
@@ -11,6 +11,8 @@ export interface DevtoolsIcon {
   height: number
   viewBox: number[]
   variables?: Record<string, string>
+  /** Set when the icon paints with `currentColor`, so the panel offers a color to try */
+  currentColor?: true
 }
 
 export interface DevtoolsSpritemap {
@@ -43,6 +45,7 @@ export function createDevtoolsSnapshot(shared: Shared, root: string): DevtoolsSp
         height: svg.height,
         viewBox: svg.viewBox,
         ...(svg.variables && { variables: svg.variables.defaults }),
+        ...(usesCurrentColor(svg.source) && { currentColor: true as const }),
       }))
     : []
 

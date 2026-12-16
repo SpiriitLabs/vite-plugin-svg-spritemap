@@ -38,7 +38,7 @@ const SHORTCUTS = [
 ]
 
 const { settings } = useSettings()
-const { selected, current, overrides, typedValues, opener, close, setOverride, resetOverrides } = useSelection()
+const { selected, current, overrides, color, typedValues, opener, close, setOverride, setColor, resetOverrides } = useSelection()
 const { openIcon } = useEditor()
 const { copied, copy } = useToast()
 
@@ -60,12 +60,17 @@ const formats = computed(() => {
   }))
 })
 
-const hasOverrides = computed(() => typedValues.value.length > 0)
+const hasOverrides = computed(() => typedValues.value.length > 0 || color.value !== '')
 
-/** The values typed as custom properties, or the defaults until one is */
-const declarations = computed(() => (hasOverrides.value
-  ? typedValues.value
-  : variables.value).map(([name, value]) => `--${name}: ${value};`).join('\n'))
+/** The values typed as declarations, or the defaults of the variables until one is */
+const declarations = computed(() => [
+  ...(color.value
+    ? [`color: ${color.value};`]
+    : []),
+  ...(hasOverrides.value
+    ? typedValues.value
+    : variables.value).map(([name, value]) => `--${name}: ${value};`),
+].join('\n'))
 
 // Runs before the details are redrawn, while the focus is still where the user left it
 watch(selected, async (icon) => {
@@ -140,6 +145,7 @@ watch(selected, async (icon) => {
         :view-box="previewViewBox(current.icon)"
         :background="settings.bg"
         :variables="overrides"
+        :color
         large
       />
 
@@ -152,32 +158,52 @@ watch(selected, async (icon) => {
         </li>
       </ul>
 
-      <div v-if="variables.length > 0" class="icon-details__variables">
-        <h3 class="icon-details__heading">
-          Variables
-        </h3>
-        <!-- An older dev server sends no `themable`: the spritemap keeps its `var()` by default -->
-        <p v-if="current.spritemap.themable === false" class="icon-details__note">
-          This spritemap is built with <code>variables.spritemap: 'resolve'</code>, so the defaults are baked in and a value can't be previewed here.
-        </p>
-        <ul class="icon-details__fields">
-          <VariableField
-            v-for="[name, fallback] in variables"
-            :key="name"
-            :name
-            :fallback
-            :model-value="overrides[name] ?? ''"
-            @update:model-value="setOverride(name, $event)"
-          />
-        </ul>
+      <div v-if="current.icon.currentColor || variables.length > 0" class="icon-details__variables">
+        <template v-if="current.icon.currentColor">
+          <h3 class="icon-details__heading">
+            Color
+          </h3>
+          <!-- The icon paints with `currentColor`, which is the `color` of where it is used -->
+          <ul class="icon-details__fields">
+            <VariableField
+              name="color"
+              label="color"
+              fallback="currentColor"
+              picker
+              :model-value="color"
+              @update:model-value="setColor"
+            />
+          </ul>
+        </template>
+        <template v-if="variables.length > 0">
+          <h3 class="icon-details__heading">
+            Variables
+          </h3>
+          <!-- An older dev server sends no `themable`: the spritemap keeps its `var()` by default -->
+          <p v-if="current.spritemap.themable === false" class="icon-details__note">
+            This spritemap is built with <code>variables.spritemap: 'resolve'</code>, so the defaults are baked in and a value can't be previewed here.
+          </p>
+          <ul class="icon-details__fields">
+            <VariableField
+              v-for="[name, fallback] in variables"
+              :key="name"
+              :name
+              :fallback
+              :current-color="color"
+              :model-value="overrides[name] ?? ''"
+              @update:model-value="setOverride(name, $event)"
+            />
+          </ul>
+        </template>
         <div class="icon-details__actions">
           <button
             type="button"
             class="icon-details__action"
             :class="{ 'is-copied': copied === declarationsId }"
+            :disabled="declarations === ''"
             @click="copy(declarations, declarationsId)"
           >
-            {{ hasOverrides ? 'Copy CSS' : 'Copy defaults as CSS' }}
+            {{ hasOverrides || variables.length === 0 ? 'Copy CSS' : 'Copy defaults as CSS' }}
           </button>
           <button type="button" class="icon-details__action" :disabled="!hasOverrides" @click="resetOverrides">
             Reset
