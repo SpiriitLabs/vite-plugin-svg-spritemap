@@ -27,13 +27,17 @@ const SHORTCUTS = [
     action: 'Copy the focused icon',
   },
   {
+    keys: ['E'],
+    action: 'Open the icon in your editor',
+  },
+  {
     keys: ['Esc'],
     action: 'Close the details',
   },
 ]
 
 const { settings } = useSettings()
-const { selected, current, overrides, typedValues, opener, close, setOverride, resetOverrides } = useSelection()
+const { selected, current, overrides, typedValues, opener, close, setOverride, resetOverrides, edit } = useSelection()
 const { copied, copy } = useToast()
 
 const fileId = useId()
@@ -104,15 +108,26 @@ watch(selected, async (icon) => {
         </button>
       </header>
 
-      <button
-        type="button"
-        class="icon-details__file"
-        :class="{ 'is-copied': copied === fileId }"
-        title="Copy the file path"
-        @click="copy(current.icon.file, fileId)"
-      >
-        {{ current.icon.file }}
-      </button>
+      <div class="icon-details__source">
+        <button
+          type="button"
+          class="icon-details__file"
+          :class="{ 'is-copied': copied === fileId }"
+          title="Copy the file path"
+          @click="copy(current.icon.file, fileId)"
+        >
+          {{ current.icon.file }}
+        </button>
+        <button
+          type="button"
+          class="icon-details__edit"
+          title="Open in editor (E)"
+          @click="edit(current.spritemap, current.icon)"
+        >
+          <UiGlyph name="edit" />
+          <span class="visually-hidden">Open in editor</span>
+        </button>
+      </div>
       <p class="icon-details__meta">
         {{ current.icon.width }}×{{ current.icon.height }} · viewBox {{ current.icon.viewBox.join(' ') }}
       </p>
@@ -247,14 +262,15 @@ watch(selected, async (icon) => {
     white-space: nowrap;
   }
 
-  &__close {
+  &__close,
+  &__edit {
     --ui-glyph-size: 14px;
 
     display: grid;
+    flex: none;
     place-items: center;
     width: 24px;
     height: 24px;
-    margin-left: auto;
     padding: 0;
     border: 0;
     border-radius: 4px;
@@ -268,9 +284,18 @@ watch(selected, async (icon) => {
     }
   }
 
+  &__close {
+    margin-left: auto;
+  }
+
+  &__source {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
   &__file {
-    display: block;
-    max-width: 100%;
+    min-width: 0;
     padding: 0;
     overflow: hidden;
     border: 0;

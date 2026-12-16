@@ -3,7 +3,7 @@ export type CopyFormat = 'name' | 'symbol' | 'use' | 'img' | 'css' | 'mixin'
 export type QuickFormat = Exclude<CopyFormat, 'mixin'>
 export type PreviewBackground = 'theme' | 'light' | 'dark' | 'checker'
 export type CardSize = 's' | 'm' | 'l'
-export type GlyphName = 'copy' | 'check' | 'close' | 'chevron'
+export type GlyphName = 'copy' | 'check' | 'close' | 'chevron' | 'edit'
 /** A variable of an icon, with its default or the value typed for it */
 export type VariableEntry = [name: string, value: string]
 

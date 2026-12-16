@@ -2,14 +2,17 @@ import type { VariableEntry } from '../types'
 import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
 import { createGlobalState } from '@vueuse/core'
 import { computed, ref, shallowRef, watch } from 'vue'
+import { openInEditor } from '../utils/editor'
 import { sortedVariables } from '../utils/formats'
 import { useSpritemaps } from './spritemaps'
+import { useToast } from './toast'
 
 /** The id the cards point to with `aria-controls` */
 export const DETAILS_ID = 'icon-details'
 
 export const useSelection = createGlobalState(() => {
   const { spritemaps } = useSpritemaps()
+  const { show } = useToast()
 
   /** The icon whose details are shown, and the values typed for its variables */
   const selected = ref<{ sprite: string, id: string }>()
@@ -58,6 +61,13 @@ export const useSelection = createGlobalState(() => {
     overrides.value = {}
   }
 
+  async function edit(spritemap: DevtoolsSpritemap, icon: DevtoolsIcon): Promise<void> {
+    if (await openInEditor(`${spritemap.root}/${icon.file}`))
+      show(`Opening ${icon.file} in your editor`)
+    else
+      show('Could not open the editor', { failed: true })
+  }
+
   // A live reload keeps the typed values, but not for an icon or a variable that is gone
   watch(spritemaps, () => {
     if (!selected.value)
@@ -84,5 +94,6 @@ export const useSelection = createGlobalState(() => {
     close,
     setOverride,
     resetOverrides,
+    edit,
   }
 })

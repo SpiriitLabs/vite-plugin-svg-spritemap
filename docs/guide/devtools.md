@@ -59,8 +59,11 @@ In a frame narrower than 720px, the details open in a sheet at the bottom instea
 The details show:
 
 - the path of the source file (click it to copy it), the dimensions and the viewBox
+- a button that opens the source file in your editor, next to its path
 - a large preview
 - every copy format, one per row. Click a row to copy it, whatever **Copy as** is set to.
+
+The file opens through the dev server, in the editor Vite finds running or the one the `LAUNCH_EDITOR` environment variable names, as a click on the Vite error overlay does. The editor has to be startable from the command line: when nothing opens, the terminal of the dev server says why.
 
 When the spritemap generates a [stylesheet](/guide/styles) with a mixin, one more row holds the call of the mixin for this icon, in the language of the stylesheet: `@include sprite('spiriit');`.
 
@@ -89,4 +92,5 @@ If the spritemap is built with [`variables.spritemap: 'resolve'`](/options/#vari
 | <kbd>Home</kbd> / <kbd>End</kbd> | Go to the first or the last icon |
 | <kbd>Enter</kbd> | Open or close the details of the focused icon |
 | <kbd>C</kbd> | Copy the focused icon |
+| <kbd>E</kbd> | Open the focused icon in your editor |
 | <kbd>Esc</kbd> | Clear the search, or close the details |

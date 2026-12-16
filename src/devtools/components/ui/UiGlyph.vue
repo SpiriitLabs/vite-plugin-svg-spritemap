@@ -10,6 +10,7 @@ const PATHS: Record<GlyphName, string> = {
   check: 'm5 12.5 4.5 4.5L19 7.5',
   close: 'm6 6 12 12M18 6 6 18',
   chevron: 'm9 6 6 6-6 6',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
 }
 </script>
 

@@ -58,6 +58,7 @@ describe('createDevtoolsSnapshot', () => {
 
     expect(createDevtoolsSnapshot(shared, '/')).toEqual({
       name: 'icons',
+      root: '/',
       route: '/__icons',
       href: '/base/__icons',
       prefix: 'sprite-',
@@ -241,6 +242,7 @@ describe('devtools panel', () => {
       },
     ])
     expect(spritemaps[0].href).toMatch(/^\/base\/__spritemap__\w+$/)
+    expect(spritemaps.every(spritemap => spritemap.root === getPath('./fixtures/basic'))).toBe(true)
     expect(spritemaps[1].icons[0]).toEqual({
       id: 'CH',
       symbolId: 'flag-CH',
@@ -422,6 +424,38 @@ describe('devtools panel', () => {
     expect(await item.getAttribute('class')).not.toContain('is-selected')
 
     await context.close()
+  })
+
+  it('opens the file of an icon in the editor', async () => {
+    const page = await browser.newPage()
+    const opened: URL[] = []
+    await page.route('**/__open-in-editor**', (route) => {
+      opened.push(new URL(route.request().url()))
+      return route.fulfill({ status: 200, body: '' })
+    })
+    await page.goto(panelUrl)
+
+    const card = section(page, 'flags').locator('.icon-card__button').first()
+    await card.click()
+    await page.getByRole('button', { name: 'Open in editor' }).click()
+    await expect.poll(() => opened.length).toBe(1)
+    // Vite resolves a relative file from where the server was started, not from its root
+    expect(opened[0].pathname).toBe('/base/__open-in-editor')
+    expect(opened[0].searchParams.get('file')).toBe(getPath('./fixtures/basic/flags/CH.svg'))
+    await expect.poll(() => page.locator('.ui-toast').textContent()).toBe('Opening flags/CH.svg in your editor')
+
+    await card.focus()
+    await page.keyboard.press('e')
+    await expect.poll(() => opened.length).toBe(2)
+    expect(opened[1].searchParams.get('file')).toBe(getPath('./fixtures/basic/flags/CH.svg'))
+
+    await page.unroute('**/__open-in-editor**')
+    await page.route('**/__open-in-editor**', route => route.abort())
+    await page.keyboard.press('e')
+    await expect.poll(() => page.locator('.ui-toast').textContent()).toBe('Could not open the editor')
+    expect(await page.locator('.ui-toast').getAttribute('class')).toContain('is-failed')
+
+    await page.close()
   })
 
   it('shows the variables of an icon and previews a value', async () => {

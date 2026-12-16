@@ -15,6 +15,8 @@ export interface DevtoolsIcon {
 
 export interface DevtoolsSpritemap {
   name: string
+  /** The Vite root, which the `file` of each icon is relative to */
+  root: string
   /** The route as written in the user's code */
   route: string
   /** Where the dev server serves the current spritemap */
@@ -53,6 +55,7 @@ export function createDevtoolsSnapshot(shared: Shared, root: string): DevtoolsSp
 
   return {
     name: shared.options.route.name,
+    root: normalizePath(root),
     route: shared.routeUrl,
     href: svgManager
       ? `${shared.routeUrlBase}__${svgManager.hash}`

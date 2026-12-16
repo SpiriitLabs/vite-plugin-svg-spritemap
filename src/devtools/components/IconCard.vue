@@ -14,7 +14,7 @@ const props = defineProps<{
 }>()
 
 const { settings } = useSettings()
-const { isSelected, open, close } = useSelection()
+const { isSelected, open, close, edit } = useSelection()
 const { copied, copy } = useToast()
 
 const id = useId()
@@ -42,9 +42,14 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey)
     return
 
-  if (event.key.toLowerCase() === 'c') {
+  const key = event.key.toLowerCase()
+  if (key === 'c') {
     event.preventDefault()
     copyIcon()
+  }
+  else if (key === 'e') {
+    event.preventDefault()
+    edit(props.spritemap, props.icon)
   }
 }
 </script>
