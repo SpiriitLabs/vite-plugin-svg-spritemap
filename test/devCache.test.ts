@@ -1,8 +1,9 @@
 import type { Browser, Page } from 'playwright'
 import type { ViteDevServer } from 'vite'
 import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
+import { createServer, normalizePath } from 'vite'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
@@ -74,6 +75,13 @@ beforeAll(async () => {
   })
   await server.listen()
   baseUrl = server.resolvedUrls!.local[0].replace(/\/$/, '')
+
+  // listen() resolves before chokidar watches every file, and a write made earlier is never seen
+  await vi.waitFor(() => {
+    const watched = Object.entries(server.watcher.getWatched())
+      .flatMap(([directory, names]) => names.map(name => normalizePath(join(directory, name))))
+    expect(watched).toEqual(expect.arrayContaining(Object.values(icons)))
+  }, { timeout: 10000, interval: 50 })
 })
 
 afterEach(async () => {
