@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useElementSize, useEventListener } from '@vueuse/core'
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import IconDetails from './components/IconDetails.vue'
 import PanelResizer from './components/PanelResizer.vue'
 import PanelToolbar from './components/PanelToolbar.vue'
@@ -11,7 +11,7 @@ import { DETAILS_ID, useSelection } from './composables/selection'
 import { useSettings } from './composables/settings'
 import { useSpritemaps } from './composables/spritemaps'
 import { useToast } from './composables/toast'
-import { needsView, plural } from './utils/formats'
+import { plural } from './utils/formats'
 import { navigationTarget } from './utils/grid-navigation'
 
 const { spritemaps, loaded, failed } = useSpritemaps()
@@ -37,7 +37,6 @@ const sections = computed(() => spritemaps.value.map(spritemap => ({
 
 const total = computed(() => spritemaps.value.reduce((count, spritemap) => count + spritemap.icons.length, 0))
 const visible = computed(() => sections.value.reduce((count, section) => count + section.icons.length, 0))
-const hasView = computed(() => spritemaps.value.some(spritemap => spritemap.view))
 
 const summary = computed(() => {
   if (!loaded.value)
@@ -70,12 +69,6 @@ const customProperties = computed(() => ({
     ? undefined
     : `${width.value}px`,
 }))
-
-// The fragment formats only exist when some spritemap has views
-watch([loaded, hasView], () => {
-  if (loaded.value && !hasView.value && needsView(settings.value.copy))
-    settings.value.copy = 'name'
-})
 
 function cards(): HTMLElement[] {
   return [
@@ -115,7 +108,8 @@ useEventListener(document, 'keydown', (event) => {
     event.preventDefault()
     toolbar.value?.focusSearch()
   }
-  else if (event.key === 'Escape' && current.value) {
+  // An open popover takes the Escape for itself
+  else if (event.key === 'Escape' && current.value && !document.querySelector(':popover-open')) {
     close()
   }
 })
@@ -137,7 +131,6 @@ useEventListener(document, 'keydown', (event) => {
       v-model:query="query"
       class="panel__toolbar"
       :summary
-      :view-formats="hasView"
       @leave="focusCard(cards().find(card => card.checkVisibility()))"
     />
 

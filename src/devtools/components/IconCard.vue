@@ -5,7 +5,7 @@ import { useEditor } from '../composables/editor'
 import { DETAILS_ID, useSelection } from '../composables/selection'
 import { useSettings } from '../composables/settings'
 import { useToast } from '../composables/toast'
-import { FORMATS, formatValue, previewViewBox, quickFormat, sortedVariables } from '../utils/formats'
+import { cardFormat, FORMATS, formatValue, previewViewBox, sortedVariables } from '../utils/formats'
 import IconPreview from './IconPreview.vue'
 import UiGlyph from './ui/UiGlyph.vue'
 
@@ -25,7 +25,7 @@ const button = useTemplateRef('button')
 const variables = computed(() => sortedVariables(props.icon))
 const variablesTitle = computed(() => variables.value.map(([name, value]) => `--${name}: ${value}`).join('\n'))
 const selected = computed(() => isSelected(props.spritemap, props.icon))
-const format = computed(() => quickFormat(settings.value.copy, props.spritemap))
+const format = computed(() => cardFormat(settings.value.copy, props.spritemap))
 const formatName = computed(() => FORMATS[format.value].toLowerCase())
 const isCopied = computed(() => copied.value === id)
 

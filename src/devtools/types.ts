@@ -1,6 +1,4 @@
 export type CopyFormat = 'name' | 'symbol' | 'use' | 'img' | 'css' | 'mixin' | 'import' | 'component' | 'importView'
-/** The formats the copy button of a card offers */
-export type QuickFormat = Exclude<CopyFormat, 'mixin' | 'import' | 'component' | 'importView'>
 export type PreviewBackground = 'theme' | 'light' | 'dark' | 'checker'
 export type CardSize = 's' | 'm' | 'l'
 export type GlyphName = 'copy' | 'check' | 'close' | 'chevron' | 'edit'
@@ -10,16 +8,18 @@ export type VariableEntry = [name: string, value: string]
 export interface SegmentedOption<T extends string> {
   value: T
   label: string
-  /** Shown in place of the label, which then only names the option */
-  short?: string
   swatch?: PreviewBackground
   hue?: number
 }
 
 export interface Settings {
-  copy: QuickFormat
+  copy: CopyFormat
   bg: PreviewBackground
   size: CardSize
+  /** The formats moved by hand, in their new order: the others follow in the default one */
+  formatOrder: CopyFormat[]
+  hiddenCopyAs: CopyFormat[]
+  hiddenDetails: CopyFormat[]
   detailsWidth?: number
   collapsed: string[]
 }

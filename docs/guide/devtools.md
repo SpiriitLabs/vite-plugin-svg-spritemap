@@ -30,7 +30,9 @@ export default defineConfig({
 - Each icon is drawn from the spritemap the dev server serves. Its card shows the icon name and its dimensions, a `2 vars` chip when the icon declares [variables](/guide/variables), and a `color` chip when it paints with `currentColor`.
 - A search field filters the icons of every spritemap by name. Press <kbd>/</kbd> to focus it. A search also opens the collapsed sections that have a match.
 - **Background** changes the background of the previews (theme, light, dark or checkerboard), so a white icon or one painted with `currentColor` stays visible.
-- **Size** changes the size of the cards (small, medium or large).
+- The **Settings** button opens the less frequent choices: **Copy as** (see below), **Card size** (small, medium or large) and **Copy formats**.
+
+The panel remembers these choices in the browser.
 
 The panel updates live when an svg is added, changed or deleted.
 
@@ -38,7 +40,7 @@ The panel exists only on the dev server, and only once Vite DevTools has set it 
 
 ## Copying an icon
 
-Each card has a copy button at its top right corner. It appears when you hover or focus the card, and is always visible on a touch screen. **Copy as** chooses what it copies:
+Each card has a copy button at its top right corner. It appears when you hover or focus the card, and is always visible on a touch screen. **Copy as**, under **Settings**, chooses what it copies:
 
 | Copy as | What is copied |
 | --- | --- |
@@ -49,6 +51,17 @@ Each card has a copy button at its top right corner. It appears when you hover o
 | CSS | `url('/__spritemap#sprite-spiriit-view')` |
 
 `<img>` and CSS use the `-view` fragment, so they are only offered when [`output.view`](/options/output#output-view) and [`output.use`](/options/output#output-use) are enabled.
+
+**Copy as** can also offer the other formats of the [details](#details-of-an-icon): the mixin and the Vue component and imports. They start out of it: turn them on in [Copy formats](#copy-formats). A card copies them without the values you typed in the details. On a spritemap that lacks the format, a card copies `<use>` instead (`?use` for `?view`).
+
+### Copy formats
+
+**Copy formats**, under **Settings**, lists every format the project offers, with two checkboxes each:
+
+- **Copy as** chooses the formats offered by **Copy as**, any of them included. Hide the one it uses, and **Copy as** moves to the first one left. The last one can't be hidden, so the copy button of a card always has a format.
+- **Details** chooses the rows shown in the details of an icon.
+
+The arrows of a row move it up or down, in **Copy as** and in the details alike. **Reset formats** puts back the default order and every format.
 
 ## Details of an icon
 
@@ -61,7 +74,7 @@ The details show:
 - the path of the source file (click it to copy it), the dimensions and the viewBox
 - a button that opens the source file in your editor, next to its path
 - a large preview
-- every copy format, one per row. Click a row to copy it, whatever **Copy as** is set to.
+- every copy format you haven't hidden, one per row, in the order you chose. Click a row to copy it, whatever **Copy as** is set to.
 
 The file opens through the dev server, in the editor Vite finds running or the one the `LAUNCH_EDITOR` environment variable names, as a click on the Vite error overlay does. The editor has to be startable from the command line: when nothing opens, the terminal of the dev server says why.
 

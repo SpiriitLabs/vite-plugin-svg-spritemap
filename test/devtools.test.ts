@@ -353,7 +353,11 @@ describe('devtools panel', () => {
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('CH')
     expect(await page.locator('.icon-card.is-copied').count()).toBe(1)
 
-    await page.locator('label', { hasText: '<use>' }).click()
+    expect(await page.locator('.panel-settings__popover').isVisible()).toBe(false)
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('group', { name: 'Copy as' }).getByText('<use>').click()
+    await page.keyboard.press('Escape')
+    expect(await page.locator('.panel-settings__popover').isVisible()).toBe(false)
     await copyButton.click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('<svg><use href="/__flags#flag-CH"/></svg>')
     await expect.poll(() => page.locator('.ui-toast').textContent()).toBe('Copied <svg><use href="/__flags#flag-CH"/></svg>')
@@ -406,7 +410,12 @@ describe('devtools panel', () => {
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('url(\'/__flags#flag-CH-view\')')
 
     // The copy button of a card copies in the Copy as format
-    await page.locator('label', { hasText: 'CSS' }).click()
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('group', { name: 'Copy as' }).getByText('CSS').click()
+    // Escape closes the settings first, then the details
+    await page.keyboard.press('Escape')
+    expect(await page.locator('.panel-settings__popover').isVisible()).toBe(false)
+    expect(await details.isVisible()).toBe(true)
     await item.locator('.icon-card__copy').click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('url(\'/__flags#flag-CH-view\')')
     expect(await item.locator('.icon-card__copy').getAttribute('aria-label')).toBe('Copy css of CH')
@@ -425,6 +434,123 @@ describe('devtools panel', () => {
     await page.keyboard.press('Escape')
     expect(await details.isVisible()).toBe(false)
     expect(await item.getAttribute('class')).not.toContain('is-selected')
+
+    await context.close()
+  })
+
+  it('reorders and hides the copy formats', async () => {
+    const page = await browser.newPage()
+    await page.goto(panelUrl)
+
+    const card = section(page, 'flags').locator('.icon-card__button').first()
+    await expect.poll(() => card.count()).toBe(1)
+    await card.click()
+    const labels = () => page.locator('.icon-details__body .copy-format__label').allTextContents()
+    const copyAs = page.getByRole('group', { name: 'Copy as' })
+    const copyAsLabels = () => copyAs.locator('label').allTextContents()
+    expect(await labels()).toEqual([
+      'Name',
+      'Symbol id',
+      '<use>',
+      '<img>',
+      'CSS',
+    ])
+
+    await page.getByRole('button', { name: 'Settings' }).click()
+    const list = page.getByRole('table', { name: 'Copy formats' })
+    expect(await list.getByRole('button', { name: 'Move Name up' }).isDisabled()).toBe(true)
+    await list.getByRole('button', { name: 'Move CSS up' }).click()
+    // The focus stays on the button whose row moved
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('Move CSS up')
+    expect(await labels()).toEqual([
+      'Name',
+      'Symbol id',
+      '<use>',
+      'CSS',
+      '<img>',
+    ])
+    expect(await copyAsLabels()).toEqual([
+      'Name',
+      'Symbol id',
+      '<use>',
+      'CSS',
+      '<img>',
+    ])
+
+    // The details and Copy as each keep their own formats
+    await list.getByRole('checkbox', { name: 'Symbol id in the details' }).uncheck()
+    expect(await labels()).toEqual(['Name', '<use>', 'CSS', '<img>'])
+    expect(await copyAsLabels()).toEqual([
+      'Name',
+      'Symbol id',
+      '<use>',
+      'CSS',
+      '<img>',
+    ])
+    await list.getByRole('checkbox', { name: '<use> in Copy as' }).uncheck()
+    expect(await copyAsLabels()).toEqual(['Name', 'Symbol id', 'CSS', '<img>'])
+    expect(await labels()).toEqual(['Name', '<use>', 'CSS', '<img>'])
+
+    // Hiding the format Copy as uses moves it to the first one left
+    await list.getByRole('checkbox', { name: 'Name in Copy as' }).uncheck()
+    expect(await copyAs.getByRole('radio', { name: 'Symbol id' }).isChecked()).toBe(true)
+
+    // Copy as keeps one format, the details none if asked
+    for (const name of ['Symbol id', 'CSS'])
+      await list.getByRole('checkbox', { name: `${name} in Copy as` }).uncheck()
+    expect(await list.getByRole('checkbox', { name: '<img> in Copy as' }).isDisabled()).toBe(true)
+    expect(await copyAsLabels()).toEqual(['<img>'])
+    for (const name of ['Name', '<use>', 'CSS', '<img>'])
+      await list.getByRole('checkbox', { name: `${name} in the details` }).uncheck()
+    expect(await labels()).toEqual([])
+
+    await page.reload()
+    await page.getByRole('button', { name: 'Settings' }).click()
+    expect(await copyAsLabels()).toEqual(['<img>'])
+    await page.getByRole('button', { name: 'Reset formats' }).click()
+    expect(await copyAsLabels()).toEqual([
+      'Name',
+      'Symbol id',
+      '<use>',
+      '<img>',
+      'CSS',
+    ])
+    expect(await page.getByRole('button', { name: 'Reset formats' }).count()).toBe(0)
+
+    await page.close()
+  })
+
+  it('copies a card in any format Copy as is given', async () => {
+    const context = await browser.newContext({
+      permissions: ['clipboard-read', 'clipboard-write'],
+    })
+    const page = await context.newPage()
+    await page.goto(panelUrl)
+
+    const copyAs = page.getByRole('group', { name: 'Copy as' })
+    const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+    const themable = section(page, 'themable').locator('.icon-card').first()
+    const flag = section(page, 'flags').locator('.icon-card').first()
+    await expect.poll(() => themable.count()).toBe(1)
+
+    await page.getByRole('button', { name: 'Settings' }).click()
+    // The formats a project may lack start out of Copy as
+    expect(await copyAs.locator('label').allTextContents()).toEqual([
+      'Name',
+      'Symbol id',
+      '<use>',
+      '<img>',
+      'CSS',
+    ])
+    await page.getByRole('checkbox', { name: 'Mixin in Copy as' }).check()
+    await copyAs.getByText('Mixin').click()
+    await page.keyboard.press('Escape')
+
+    await themable.locator('.icon-card__copy').click()
+    await expect.poll(clipboard).toBe('@include sprite(\'themable\');')
+    // A spritemap without a stylesheet copies a <use> instead
+    await flag.locator('.icon-card__copy').click()
+    await expect.poll(clipboard).toBe('<svg><use href="/__flags#flag-CH"/></svg>')
 
     await context.close()
   })
@@ -562,7 +688,8 @@ describe('devtools panel', () => {
     const card = page.locator('.icon-card__button').first()
     const width = async () => (await card.boundingBox())!.width
     const medium = await width()
-    await page.locator('label[title="Large"]').click()
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('group', { name: 'Card size' }).getByText('Large').click()
     expect(await page.locator('.panel').getAttribute('class')).toContain('panel--large')
     expect(await width()).toBeGreaterThan(medium)
 

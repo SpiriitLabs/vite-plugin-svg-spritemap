@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import { useEditor } from '../composables/editor'
+import { useFormats } from '../composables/formats'
 import { DETAILS_ID, useSelection } from '../composables/selection'
 import { useSettings } from '../composables/settings'
 import { useToast } from '../composables/toast'
@@ -40,6 +41,7 @@ const SHORTCUTS = [
 const { settings } = useSettings()
 const { selected, current, overrides, color, typedValues, opener, close, setOverride, setColor, resetOverrides } = useSelection()
 const { openIcon } = useEditor()
+const { shownInDetails } = useFormats()
 const { copied, copy } = useToast()
 
 const fileId = useId()
@@ -54,7 +56,7 @@ const formats = computed(() => {
   if (!current.value)
     return []
   const { spritemap, icon } = current.value
-  return detailFormats(spritemap).map(format => ({
+  return shownInDetails(detailFormats(spritemap)).map(format => ({
     format,
     value: formatValue(format, spritemap, icon, typedValues.value, color.value),
   }))

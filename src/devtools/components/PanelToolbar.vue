@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import type { CardSize, PreviewBackground, QuickFormat, SegmentedOption } from '../types'
-import { computed, useTemplateRef } from 'vue'
+import type { PreviewBackground, SegmentedOption } from '../types'
+import { useTemplateRef } from 'vue'
 import { useSettings } from '../composables/settings'
-import { needsView } from '../utils/formats'
 import PanelLogo from './PanelLogo.vue'
+import PanelSettings from './PanelSettings.vue'
 import UiSegmented from './ui/UiSegmented.vue'
 
 const props = defineProps<{
   summary: string
-  /** Whether some spritemap has views, which the fragment formats need */
-  viewFormats: boolean
 }>()
 
 const emit = defineEmits<{
@@ -19,14 +17,6 @@ const emit = defineEmits<{
 
 const query = defineModel<string>('query', { default: '' })
 
-const COPY_OPTIONS: SegmentedOption<QuickFormat>[] = [
-  { value: 'name', label: 'Name', hue: 140 },
-  { value: 'use', label: '<use>', hue: 30 },
-  { value: 'symbol', label: 'Symbol id', hue: 270 },
-  { value: 'img', label: '<img>', hue: 200 },
-  { value: 'css', label: 'CSS', hue: 330 },
-]
-
 const BACKGROUND_OPTIONS: SegmentedOption<PreviewBackground>[] = [
   { value: 'theme', label: 'Theme', swatch: 'theme' },
   { value: 'light', label: 'Light', swatch: 'light' },
@@ -34,17 +24,9 @@ const BACKGROUND_OPTIONS: SegmentedOption<PreviewBackground>[] = [
   { value: 'checker', label: 'Checkerboard', swatch: 'checker' },
 ]
 
-const SIZE_OPTIONS: SegmentedOption<CardSize>[] = [
-  { value: 's', label: 'Small', short: 'S' },
-  { value: 'm', label: 'Medium', short: 'M' },
-  { value: 'l', label: 'Large', short: 'L' },
-]
-
 const { settings } = useSettings()
 
 const search = useTemplateRef('search')
-
-const copyOptions = computed(() => COPY_OPTIONS.filter(option => props.viewFormats || !needsView(option.value)))
 
 function clear(event: KeyboardEvent): void {
   if (query.value === '')
@@ -90,9 +72,8 @@ defineExpose({
     </label>
 
     <div class="panel-toolbar__settings">
-      <UiSegmented v-model="settings.copy" class="panel-toolbar__setting" legend="Copy as" :options="copyOptions" />
       <UiSegmented v-model="settings.bg" class="panel-toolbar__setting" legend="Background" :options="BACKGROUND_OPTIONS" />
-      <UiSegmented v-model="settings.size" class="panel-toolbar__setting" legend="Size" :options="SIZE_OPTIONS" />
+      <PanelSettings class="panel-toolbar__setting" />
     </div>
 
     <a

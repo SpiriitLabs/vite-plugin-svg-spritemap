@@ -1,6 +1,7 @@
-import type { CopyFormat, QuickFormat, VariableEntry } from '../types'
+import type { CopyFormat, VariableEntry } from '../types'
 import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
 
+/** In their default order */
 export const FORMATS: Record<CopyFormat, string> = {
   name: 'Name',
   symbol: 'Symbol id',
@@ -8,10 +9,20 @@ export const FORMATS: Record<CopyFormat, string> = {
   img: '<img>',
   css: 'CSS',
   mixin: 'Mixin',
-  import: '?use',
   component: 'Component',
+  import: '?use',
   importView: '?view',
 }
+
+export const DEFAULT_ORDER = Object.keys(FORMATS) as CopyFormat[]
+
+/** Left out of Copy as until asked for, so it starts with the formats every project has */
+export const HIDDEN_FROM_COPY_AS: CopyFormat[] = [
+  'mixin',
+  'component',
+  'import',
+  'importView',
+]
 
 export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1
@@ -125,13 +136,6 @@ export function needsView(format: CopyFormat): boolean {
   return format === 'img' || format === 'css'
 }
 
-/** A fragment format falls back to `<use>` on a spritemap without views */
-export function quickFormat(format: QuickFormat, spritemap: DevtoolsSpritemap): QuickFormat {
-  return needsView(format) && !spritemap.view
-    ? 'use'
-    : format
-}
-
 /** Every format the details of an icon offer */
 export function detailFormats(spritemap: DevtoolsSpritemap): CopyFormat[] {
   const formats: CopyFormat[] = ['name', 'symbol', 'use']
@@ -144,4 +148,14 @@ export function detailFormats(spritemap: DevtoolsSpritemap): CopyFormat[] {
   if (spritemap.vue && spritemap.view)
     formats.push('importView')
   return formats
+}
+
+/** The format a card copies in: one its spritemap lacks falls back to `?use`, or to `<use>` */
+export function cardFormat(format: CopyFormat, spritemap: DevtoolsSpritemap): CopyFormat {
+  const offered = detailFormats(spritemap)
+  if (offered.includes(format))
+    return format
+  return format === 'importView' && offered.includes('import')
+    ? 'import'
+    : 'use'
 }

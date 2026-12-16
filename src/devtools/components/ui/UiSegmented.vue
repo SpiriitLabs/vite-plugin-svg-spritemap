@@ -5,6 +5,8 @@ import { useId } from 'vue'
 const props = defineProps<{
   legend: string
   options: SegmentedOption<T>[]
+  /** Puts the legend above the options, and keeps it on a narrow frame */
+  stacked?: boolean
 }>()
 
 const model = defineModel<T>({ required: true })
@@ -13,7 +15,7 @@ const name = useId()
 </script>
 
 <template>
-  <fieldset class="ui-segmented">
+  <fieldset class="ui-segmented" :class="{ 'ui-segmented--stacked': props.stacked }">
     <legend class="ui-segmented__legend">
       {{ props.legend }}
     </legend>
@@ -26,12 +28,11 @@ const name = useId()
         'ui-segmented__option--compact': option.swatch,
       }"
       :style="option.hue != null ? { '--hue': option.hue } : undefined"
-      :title="option.swatch || option.short ? option.label : undefined"
+      :title="option.swatch ? option.label : undefined"
     >
       <input v-model="model" class="ui-segmented__input" type="radio" :name :value="option.value">
       <span v-if="option.swatch" class="ui-segmented__swatch" :class="`ui-segmented__swatch--${option.swatch}`" />
-      <span v-else-if="option.short" aria-hidden="true">{{ option.short }}</span>
-      <span :class="{ 'visually-hidden': option.swatch || option.short }">{{ option.label }}</span>
+      <span :class="{ 'visually-hidden': option.swatch }">{{ option.label }}</span>
     </label>
   </fieldset>
 </template>
@@ -53,11 +54,25 @@ const name = useId()
     padding: 0 6px 0 4px;
     color: var(--text-muted);
     white-space: nowrap;
+  }
 
-    // A narrow frame keeps the options only: the legend still names the group
-    @media (max-width: 640px) {
+  // A narrow frame keeps the options only: the legend still names the group
+  @media (max-width: 640px) {
+    &:not(.ui-segmented--stacked) &__legend {
       @include mixins.visually-hidden;
     }
+  }
+
+  &--stacked {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding: 0;
+    border: 0;
+  }
+
+  &--stacked &__legend {
+    flex-basis: 100%;
+    padding: 0 0 4px;
   }
 
   &__option {
