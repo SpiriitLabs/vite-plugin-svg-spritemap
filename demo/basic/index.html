@@ -64,14 +64,29 @@
       <h2>Variables (background-image data uri)</h2>
 
       <p>
-        One <code>spiriit.svg</code> file, three renderings. Each rule passes its own
-        <code>$variables</code> map to the <code>sprite()</code> mixin.
+        One file per icon, several renderings. Each rule passes its own <code>$variables</code> map
+        to the <code>sprite()</code> mixin: colors for <code>spiriit.svg</code> and
+        <code>logo.svg</code>, a color and a number for the stroke of <code>layers.svg</code>.
+        A tile of the logo is a flat color under blurred shades, so each of its colors comes as
+        a pair: <code>hash</code> with <code>hash-shade</code>, <code>tile</code> with
+        <code>tile-shade</code>.
       </p>
 
       <div class="example__svgs">
         <span class="icon icon-spiriit variables__default"></span>
         <span class="icon icon-spiriit variables__red"></span>
         <span class="icon icon-spiriit variables__two-tone"></span>
+      </div>
+
+      <div class="example__svgs">
+        <span class="icon icon-logo variables__logo"></span>
+        <span class="icon icon-logo variables__logo-dark"></span>
+      </div>
+
+      <div class="example__svgs">
+        <span class="icon icon-layers variables__layers"></span>
+        <span class="icon icon-layers variables__layers-thin"></span>
+        <span class="icon icon-layers variables__layers-bold"></span>
       </div>
     </div>
 
@@ -84,10 +99,27 @@
         external spritemap reference is themable with no extra work.
       </p>
 
+      <p>
+        The SVG Spritemap panel of Vite DevTools does the same live: pick <code>logo</code> to
+        recolor it, or <code>layers</code> to change <code>--stroke</code> (a color) and
+        <code>--stroke-width</code> (a number).
+      </p>
+
       <div class="example__svgs">
         <svg class="icon icon-spiriit"><use xlink:href="/__spritemap#icon-spiriit"></use></svg>
         <svg class="icon icon-spiriit variables-runtime__red"><use xlink:href="/__spritemap#icon-spiriit"></use></svg>
         <svg class="icon icon-spiriit variables-runtime__two-tone"><use xlink:href="/__spritemap#icon-spiriit"></use></svg>
+      </div>
+
+      <div class="example__svgs">
+        <svg class="icon icon-logo"><use xlink:href="/__spritemap#icon-logo"></use></svg>
+        <svg class="icon icon-logo variables-runtime__logo-dark"><use xlink:href="/__spritemap#icon-logo"></use></svg>
+      </div>
+
+      <div class="example__svgs">
+        <svg class="icon icon-layers"><use xlink:href="/__spritemap#icon-layers"></use></svg>
+        <svg class="icon icon-layers variables-runtime__layers-thin"><use xlink:href="/__spritemap#icon-layers"></use></svg>
+        <svg class="icon icon-layers variables-runtime__layers-bold"><use xlink:href="/__spritemap#icon-layers"></use></svg>
       </div>
     </div>
 

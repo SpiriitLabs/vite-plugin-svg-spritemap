@@ -8,16 +8,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-//color rainbow gradient animation keyframes
-@keyframes rainbow {
-  from {
-    color: #ff0000;
-  }
-  to {
-    color: #ff9500;
-  }
-}
-
 //color rainbow bg gradient animation keyframes
 @keyframes rainbow-bg {
   from {
@@ -39,10 +29,6 @@ body {
       height: @value[height];
     }
   });
-
-  &-vite {
-    animation: rainbow infinite 1s alternate;
-  }
 }
 
 h1 {
@@ -103,6 +89,26 @@ h2 {
   &__two-tone {
     .sprite('spiriit'; @variables: 'color' '#a484f8', 'accent' '#00d99b');
   }
+
+  &__logo {
+    .sprite('logo');
+  }
+
+  &__logo-dark {
+    .sprite('logo'; @variables: 'hash' '#00d99b', 'hash-shade' '#01b883', 'tile' '#3c3f44', 'tile-shade' '#1b1b1f');
+  }
+
+  &__layers {
+    .sprite('layers');
+  }
+
+  &__layers-thin {
+    .sprite('layers', @variables: 'stroke-width' 1);
+  }
+
+  &__layers-bold {
+    .sprite('layers'; @variables: 'stroke' '#ff5f5f', 'stroke-width' 3);
+  }
 }
 
 .variables-runtime {
@@ -113,5 +119,21 @@ h2 {
   &__two-tone {
     --color: #a484f8;
     --accent: #00d99b;
+  }
+
+  &__logo-dark {
+    --hash: #00d99b;
+    --hash-shade: #01b883;
+    --tile: #3c3f44;
+    --tile-shade: #1b1b1f;
+  }
+
+  &__layers-thin {
+    --stroke-width: 1;
+  }
+
+  &__layers-bold {
+    --stroke: #ff5f5f;
+    --stroke-width: 3;
   }
 }
