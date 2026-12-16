@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
 import { computed, useId, useTemplateRef } from 'vue'
+import { useEditor } from '../composables/editor'
 import { DETAILS_ID, useSelection } from '../composables/selection'
 import { useSettings } from '../composables/settings'
 import { useToast } from '../composables/toast'
@@ -14,7 +15,8 @@ const props = defineProps<{
 }>()
 
 const { settings } = useSettings()
-const { isSelected, open, close, edit } = useSelection()
+const { isSelected, open, close } = useSelection()
+const { openIcon } = useEditor()
 const { copied, copy } = useToast()
 
 const id = useId()
@@ -39,7 +41,7 @@ function copyIcon(): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.ctrlKey || event.metaKey || event.altKey)
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey)
     return
 
   const key = event.key.toLowerCase()
@@ -49,7 +51,7 @@ function onKeydown(event: KeyboardEvent): void {
   }
   else if (key === 'e') {
     event.preventDefault()
-    edit(props.spritemap, props.icon)
+    openIcon(props.spritemap, props.icon)
   }
 }
 </script>

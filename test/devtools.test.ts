@@ -442,17 +442,26 @@ describe('devtools panel', () => {
     // Vite resolves a relative file from where the server was started, not from its root
     expect(opened[0].pathname).toBe('/base/__open-in-editor')
     expect(opened[0].searchParams.get('file')).toBe(getPath('./fixtures/basic/flags/CH.svg'))
-    await expect.poll(() => page.locator('.ui-toast').textContent()).toBe('Opening flags/CH.svg in your editor')
+    await expect.poll(() => page.locator('.ui-toast').textContent()).toBe('Asked the dev server to open flags/CH.svg')
 
     await card.focus()
     await page.keyboard.press('e')
     await expect.poll(() => opened.length).toBe(2)
     expect(opened[1].searchParams.get('file')).toBe(getPath('./fixtures/basic/flags/CH.svg'))
 
+    // A held key opens the file once, not once per repeat
+    await page.keyboard.down('e')
+    await page.keyboard.down('e')
+    await page.keyboard.down('e')
+    await page.keyboard.up('e')
+    await expect.poll(() => opened.length).toBe(3)
+    await wait(100)
+    expect(opened).toHaveLength(3)
+
     await page.unroute('**/__open-in-editor**')
     await page.route('**/__open-in-editor**', route => route.abort())
     await page.keyboard.press('e')
-    await expect.poll(() => page.locator('.ui-toast').textContent()).toBe('Could not open the editor')
+    await expect.poll(() => page.locator('.ui-toast').textContent()).toBe('Could not reach the dev server')
     expect(await page.locator('.ui-toast').getAttribute('class')).toContain('is-failed')
 
     await page.close()

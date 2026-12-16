@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
+import { useEditor } from '../composables/editor'
 import { DETAILS_ID, useSelection } from '../composables/selection'
 import { useSettings } from '../composables/settings'
 import { useToast } from '../composables/toast'
@@ -37,7 +38,8 @@ const SHORTCUTS = [
 ]
 
 const { settings } = useSettings()
-const { selected, current, overrides, typedValues, opener, close, setOverride, resetOverrides, edit } = useSelection()
+const { selected, current, overrides, typedValues, opener, close, setOverride, resetOverrides } = useSelection()
+const { openIcon } = useEditor()
 const { copied, copy } = useToast()
 
 const fileId = useId()
@@ -122,7 +124,7 @@ watch(selected, async (icon) => {
           type="button"
           class="icon-details__edit"
           title="Open in editor (E)"
-          @click="edit(current.spritemap, current.icon)"
+          @click="openIcon(current.spritemap, current.icon)"
         >
           <UiGlyph name="edit" />
           <span class="visually-hidden">Open in editor</span>
