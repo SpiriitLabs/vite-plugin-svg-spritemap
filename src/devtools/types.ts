@@ -1,6 +1,6 @@
-export type CopyFormat = 'name' | 'symbol' | 'use' | 'img' | 'css' | 'mixin'
+export type CopyFormat = 'name' | 'symbol' | 'use' | 'img' | 'css' | 'mixin' | 'import' | 'component' | 'importView'
 /** The formats the copy button of a card offers */
-export type QuickFormat = Exclude<CopyFormat, 'mixin'>
+export type QuickFormat = Exclude<CopyFormat, 'mixin' | 'import' | 'component' | 'importView'>
 export type PreviewBackground = 'theme' | 'light' | 'dark' | 'checker'
 export type CardSize = 's' | 'm' | 'l'
 export type GlyphName = 'copy' | 'check' | 'close' | 'chevron' | 'edit'

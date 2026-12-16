@@ -30,11 +30,13 @@ export interface DevtoolsSpritemap {
   view: boolean
   /** The mixin of the generated stylesheet, when there is one to call */
   mixin?: { lang: Exclude<StylesLang, 'css'>, name: string }
+  /** Set when `@vitejs/plugin-vue` is in the config, so an icon loads as a component (`*.svg?use`) */
+  vue?: true
   icons: DevtoolsIcon[]
 }
 
 /** What the DevTools panel shows for one instance */
-export function createDevtoolsSnapshot(shared: Shared, root: string): DevtoolsSpritemap {
+export function createDevtoolsSnapshot(shared: Shared, root: string, vue: boolean): DevtoolsSpritemap {
   const svgManager = shared.svgManager
   const icons = svgManager
     ? Array.from(svgManager.svgs.values(), svg => ({
@@ -68,6 +70,7 @@ export function createDevtoolsSnapshot(shared: Shared, root: string): DevtoolsSp
     // A fragment needs the `<use>` that draws the icon as much as its `<view>`
     view: output !== false && output.view && output.use,
     ...(mixin && { mixin }),
+    ...(vue && output !== false && { vue: true as const }),
     icons,
   }
 }

@@ -8,6 +8,9 @@ export const FORMATS: Record<CopyFormat, string> = {
   img: '<img>',
   css: 'CSS',
   mixin: 'Mixin',
+  import: '?use',
+  component: 'Component',
+  importView: '?view',
 }
 
 export function plural(count: number, word: string): string {
@@ -65,7 +68,36 @@ function mixinCall(spritemap: DevtoolsSpritemap, icon: DevtoolsIcon, values: Var
     : ''});`
 }
 
-export function formatValue(format: CopyFormat, spritemap: DevtoolsSpritemap, icon: DevtoolsIcon, values: VariableEntry[] = []): string {
+/** `Icon` and the icon id in PascalCase, whatever the prefix of the spritemap */
+function componentName(icon: DevtoolsIcon, view = false): string {
+  const words = icon.id.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  return `Icon${words.map(word => word[0].toUpperCase() + word.slice(1)).join('')}${view
+    ? 'View'
+    : ''}`
+}
+
+/** From the Vite root, which Vite resolves wherever the file that imports it is, even outside the root */
+function vueImport(icon: DevtoolsIcon, view: boolean): string {
+  return `import ${componentName(icon, view)} from ${quote(`/${icon.file}?${view
+    ? 'view'
+    : 'use'}`)}`
+}
+
+/** The component renders a single `<svg>`, so its `style` lands where the `<use>` inherits it */
+function vueComponent(icon: DevtoolsIcon, values: VariableEntry[], color: string): string {
+  const declarations = [
+    ...(color
+      ? [`color: ${quote(color)}`]
+      : []),
+    ...values.map(([key, value]) => `${quote(`--${key}`)}: ${quote(value)}`),
+  ]
+  const style = declarations.length > 0
+    ? ` :style="{ ${declarations.join(', ').replace(/"/g, '&quot;')} }"`
+    : ''
+  return `<${componentName(icon)}${style} />`
+}
+
+export function formatValue(format: CopyFormat, spritemap: DevtoolsSpritemap, icon: DevtoolsIcon, values: VariableEntry[] = [], color = ''): string {
   const fragment = `${spritemap.route}#${icon.symbolId}`
   switch (format) {
     case 'symbol':
@@ -78,6 +110,12 @@ export function formatValue(format: CopyFormat, spritemap: DevtoolsSpritemap, ic
       return `url('${fragment}-view')`
     case 'mixin':
       return mixinCall(spritemap, icon, values)
+    case 'import':
+      return vueImport(icon, false)
+    case 'importView':
+      return vueImport(icon, true)
+    case 'component':
+      return vueComponent(icon, values, color)
     default:
       return icon.id
   }
@@ -101,5 +139,9 @@ export function detailFormats(spritemap: DevtoolsSpritemap): CopyFormat[] {
     formats.push('img', 'css')
   if (spritemap.mixin)
     formats.push('mixin')
+  if (spritemap.vue)
+    formats.push('import', 'component')
+  if (spritemap.vue && spritemap.view)
+    formats.push('importView')
   return formats
 }

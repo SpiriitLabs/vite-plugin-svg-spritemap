@@ -5,6 +5,7 @@ import type { DevtoolsSpritemap } from '../src/helpers/devtools'
 import type { Shared, UserOptions } from '../src/types'
 import { promises as fs } from 'node:fs'
 import { request } from 'node:http'
+import vue from '@vitejs/plugin-vue'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -56,7 +57,7 @@ describe('createDevtoolsSnapshot', () => {
       routeUrlBase: '/base/__icons',
     }
 
-    expect(createDevtoolsSnapshot(shared, '/')).toEqual({
+    expect(createDevtoolsSnapshot(shared, '/', false)).toEqual({
       name: 'icons',
       root: '/',
       route: '/__icons',
@@ -70,16 +71,21 @@ describe('createDevtoolsSnapshot', () => {
     shared.options = createOptions({
       variables: { spritemap: 'resolve' },
     }).options
-    expect(createDevtoolsSnapshot(shared, '/').themable).toBe(false)
+    expect(createDevtoolsSnapshot(shared, '/', false).themable).toBe(false)
   })
 
-  it('tells whether fragments and a mixin are available', () => {
-    const snapshot = (options: UserOptions): DevtoolsSpritemap => createDevtoolsSnapshot({
+  it('tells whether fragments, a mixin and Vue components are available', () => {
+    const snapshot = (options: UserOptions, vue = false): DevtoolsSpritemap => createDevtoolsSnapshot({
       svgManager: null,
       options: createOptions(options).options,
       routeUrl: '/__spritemap',
       routeUrlBase: '/__spritemap',
-    }, '/')
+    }, '/', vue)
+
+    expect(snapshot({}, true).vue).toBe(true)
+    expect('vue' in snapshot({})).toBe(false)
+    // Without an output, the Vue plugin has no symbol to point at
+    expect('vue' in snapshot({ output: false }, true)).toBe(false)
 
     expect(snapshot({ output: false }).view).toBe(false)
     expect(snapshot({
@@ -728,6 +734,101 @@ describe('devtools panel, currentColor', () => {
     const weight = page.getByLabel('--weight', { exact: true })
     await weight.fill('currentColor')
     expect(await details.locator('.variable-field__swatch').evaluate(swatch => getComputedStyle(swatch).backgroundColor)).toBe('rgb(0, 0, 255)')
+
+    await context.close()
+  })
+})
+
+describe('devtools panel, Vue', () => {
+  let server: ViteDevServer
+  let browser: Browser
+  let panelUrl: string
+
+  beforeAll(async () => {
+    browser = await chromium.launch()
+    server = await createServer({
+      configFile: false,
+      root: getPath('./fixtures/vue'),
+      cacheDir: getPath('./fixtures/vue/node_modules/.vite-5198'),
+      logLevel: 'silent',
+      optimizeDeps: { noDiscovery: true },
+      server: { port: 5198 },
+      plugins: [
+        vue(),
+        // themable.svg sits outside the root, which the imports have to reach as well
+        VitePluginSvgSpritemap([
+          getPath('./fixtures/vue/svg/spiriit.svg'),
+          getPath('./fixtures/basic/variables/themable.svg'),
+        ]),
+      ],
+    })
+    await server.listen()
+    panelUrl = `${server.resolvedUrls!.local[0]}__vite-plugin-svg-spritemap/`
+    devtoolsPlugins(server.config.plugins).forEach(plugin => plugin.devtools!.setup(fakeContext().ctx))
+  })
+
+  afterAll(async () => {
+    await server.close()
+    await browser.close()
+  })
+
+  it('tells the panel that icons load as Vue components', async () => {
+    const [spritemap]: DevtoolsSpritemap[] = await (await fetch(`${panelUrl}api`)).json()
+    expect(spritemap.vue).toBe(true)
+  })
+
+  it('copies the imports and the component of an icon', async () => {
+    const context = await browser.newContext({
+      permissions: ['clipboard-read', 'clipboard-write'],
+    })
+    const page = await context.newPage()
+    await page.goto(panelUrl)
+
+    const details = page.locator('.icon-details__body')
+    const row = (format: string) => details.locator(`[data-format="${format}"] code`)
+    const card = (id: string) => page.locator('.icon-card').filter({
+      has: page.locator('.icon-card__name', {
+        hasText: new RegExp(`^${id}$`),
+      }),
+    }).locator('.icon-card__button')
+
+    await card('spiriit').click()
+    expect(await details.locator('.copy-format__label').allTextContents()).toEqual([
+      'Name',
+      'Symbol id',
+      '<use>',
+      '<img>',
+      'CSS',
+      '?use',
+      'Component',
+      '?view',
+    ])
+    expect(await row('import').textContent()).toBe('import IconSpiriit from \'/svg/spiriit.svg?use\'')
+    expect(await row('component').textContent()).toBe('<IconSpiriit />')
+    expect(await row('importView').textContent()).toBe('import IconSpiriitView from \'/svg/spiriit.svg?view\'')
+
+    await card('themable').click()
+    const importUse = await row('import').textContent()
+    const importView = await row('importView').textContent()
+    expect(importUse).toBe('import IconThemable from \'/../basic/variables/themable.svg?use\'')
+    expect(importView).toBe('import IconThemableView from \'/../basic/variables/themable.svg?view\'')
+
+    // The values typed for the variables go on the component, which hands them to its `<use>`
+    await page.getByLabel('--color', { exact: true }).fill('#f00')
+    await page.getByLabel('--weight', { exact: true }).fill('1 2')
+    expect(await row('component').textContent()).toBe('<IconThemable :style="{ \'--color\': \'#f00\', \'--weight\': \'1 2\' }" />')
+    await details.locator('[data-format="component"]').click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('<IconThemable :style="{ \'--color\': \'#f00\', \'--weight\': \'1 2\' }" />')
+
+    // What is copied loads, from any file of the project
+    for (const line of [importUse!, importView!]) {
+      const path = line.match(/'(.+)'/)![1]
+      const resolved = await server.environments.client.pluginContainer.resolveId(path, getPath('./fixtures/vue/main.ts'))
+      expect(resolved?.id).toBe(`${getPath('./fixtures/basic/variables/themable.svg')}?${path.split('?')[1]}`)
+      expect(await server.environments.client.transformRequest(resolved!.id)).toEqual(expect.objectContaining({
+        code: expect.stringContaining('export function render'),
+      }))
+    }
 
     await context.close()
   })

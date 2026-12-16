@@ -6,7 +6,7 @@ export interface Token {
 }
 
 // The snippets come from formatValue(), so a few token shapes cover them all
-const TOKENS = /(?<string>'[^']*'|"[^"]*")|(?<tag><\/?[\w-]+|\/?>)|(?<attr>[\w-]+(?==))|(?<keyword>[@$][\w-]+)|(?<fn>\.?[\w-]+(?:\.[\w-]+)*(?=\())/g
+const TOKENS = /(?<string>'[^']*'|"[^"]*")|(?<tag><\/?[\w-]+|\/?>)|(?<attr>[\w-]+(?==))|(?<keyword>[@$][\w-]+|^import(?= )|(?<= )from(?= '))|(?<fn>\.?[\w-]+(?:\.[\w-]+)*(?=\())/g
 
 export function highlight(code: string): Token[] {
   const tokens: Token[] = []

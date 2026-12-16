@@ -58,6 +58,7 @@ function collectDevtoolsApis(plugins: readonly { name: string, api?: unknown }[]
 export default function DevtoolsPlugin(shared: Shared): Plugin {
   let root = ''
   let base = '/'
+  let vue = false
   let instances: DevtoolsApi[] = []
   let enabled = false
   let dock: { update: (patch: { badge: string }) => void } | undefined
@@ -65,7 +66,7 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
   const clients = new Set<ServerResponse>()
 
   const api: DevtoolsApi = {
-    snapshot: () => createDevtoolsSnapshot(shared, root),
+    snapshot: () => createDevtoolsSnapshot(shared, root, vue),
     notify() {
       clearTimeout(timer)
       timer = setTimeout(() => {
@@ -95,6 +96,7 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
     configResolved(config) {
       root = config.root
       base = config.base
+      vue = config.plugins.some(plugin => plugin.name === 'vite:vue')
       // A config built by hand exposes no plugins: this instance is then alone
       const found = collectDevtoolsApis(config.plugins)
       instances = found.length > 0

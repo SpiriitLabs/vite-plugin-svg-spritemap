@@ -56,7 +56,7 @@ const formats = computed(() => {
   const { spritemap, icon } = current.value
   return detailFormats(spritemap).map(format => ({
     format,
-    value: formatValue(format, spritemap, icon, typedValues.value),
+    value: formatValue(format, spritemap, icon, typedValues.value, color.value),
   }))
 })
 

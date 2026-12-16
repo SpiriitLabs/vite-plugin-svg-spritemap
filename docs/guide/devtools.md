@@ -67,6 +67,16 @@ The file opens through the dev server, in the editor Vite finds running or the o
 
 When the spritemap generates a [stylesheet](/guide/styles) with a mixin, one more row holds the call of the mixin for this icon, in the language of the stylesheet: `@include sprite('spiriit');`.
 
+In a project that uses [`@vitejs/plugin-vue`](/guide/vue), three more rows load the icon as a component:
+
+| Row | What is copied |
+| --- | --- |
+| `?use` | `import IconSpiriit from '/src/icons/spiriit.svg?use'` |
+| Component | `<IconSpiriit />` |
+| `?view` | `import IconSpiriitView from '/src/icons/spiriit.svg?view'` |
+
+The component is named `Icon` followed by the icon name in PascalCase. The path starts from the Vite root, so the import works from any file of the project, even for an icon outside the root (`/../shared/icons/spiriit.svg?use`). The `?view` row needs [`output.view`](/options/output#output-view) and [`output.use`](/options/output#output-use).
+
 ### Variables
 
 For an icon that declares variables, the panel lists each one, with its default as the placeholder of its field. A color swatch shows when the value is a color.
@@ -74,6 +84,7 @@ For an icon that declares variables, the panel lists each one, with its default 
 Type a value in a field to try it out. The large preview updates as you type, the way a `<use>` element takes the custom properties you set on it at runtime. A color field also has a picker.
 
 - The mixin row follows your values: `@include sprite('spiriit', $variables: ('accent': #e11d48));`.
+- So does the Vue component row: `<IconSpiriit :style="{ '--accent': '#e11d48' }" />`.
 - **Copy CSS** copies the values you typed as custom property declarations, such as `--accent: #e11d48;`. Until you type one, the button reads **Copy defaults as CSS** and copies the defaults.
 - A typed field shows its default next to its name. Click it to go back to the default.
 - **Reset** clears everything you typed.
@@ -90,6 +101,7 @@ Their details have a **Color** field above the variables. Until you type a value
 
 - A variable that defaults to `currentColor` follows the color you typed, until you give that variable a value of its own.
 - **Copy CSS** adds the color as a `color: #e11d48;` declaration, before the custom properties.
+- The Vue component row adds it to its `style`, where the icon picks it up as `currentColor`.
 - **Reset** clears it with the rest.
 
 The mixin row doesn't change: inside a data URI, `currentColor` is not your text color. See the [tip about `currentColor`](/guide/variables#declaring-a-variable).
