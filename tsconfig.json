@@ -31,6 +31,7 @@
     "test",
     "dist",
     "demo",
+    "src/devtools",
     "tsdown.config.ts",
     "vitest.config.ts"
   ]

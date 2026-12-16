@@ -47,11 +47,12 @@
   "scripts": {
     "build": "tsdown",
     "build:watch": "tsdown --watch",
+    "build:devtools:watch": "vite build --watch -c src/devtools/vite.config.ts",
     "test": "vitest",
     "coverage": "vitest run --coverage",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "typecheck": "tsc --noEmit --skipLibCheck && tsc -p tsconfig.test.json",
+    "typecheck": "tsc --noEmit --skipLibCheck && tsc -p tsconfig.test.json && vue-tsc --noEmit -p src/devtools",
     "prepublishOnly": "pnpm build",
     "attw": "pnpm -s dlx @arethetypeswrong/cli --profile node16 --ignore-rules cjs-resolves-to-esm --pack .",
     "docs:dev": "vitepress dev docs",
@@ -92,6 +93,7 @@
     "@vitejs/devtools-kit": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "@vueuse/core": "catalog:",
     "eslint": "catalog:",
     "kolorist": "catalog:",
     "less": "catalog:",
@@ -106,6 +108,7 @@
     "vite": "catalog:",
     "vitepress": "catalog:",
     "vitest": "catalog:",
-    "vue": "catalog:"
+    "vue": "catalog:",
+    "vue-tsc": "catalog:"
   }
 }

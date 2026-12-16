@@ -155,7 +155,7 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
         if (!asset)
           return next()
 
-        const dir = join(import.meta.dirname, import.meta.env.DEVTOOLS_DIR || '../devtools')
+        const dir = join(import.meta.dirname, import.meta.env.DEVTOOLS_DIR || '../../dist/devtools')
         // A rejection would go unhandled and stop the dev server
         await fs.readFile(join(dir, asset.file)).then((content) => {
           res.setHeader('Content-Type', `${asset.type}; charset=utf-8`)

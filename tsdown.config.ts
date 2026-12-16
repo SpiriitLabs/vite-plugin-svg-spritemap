@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs'
 import { resolve } from 'node:path'
 import { glob } from 'tinyglobby'
 import { defineConfig } from 'tsdown'
+import { build } from 'vite'
 
 export default defineConfig({
   entry: ['src/index.ts'],
@@ -21,13 +22,10 @@ export default defineConfig({
         await fs.copyFile(file, file.replace('src/styles', 'dist/styles'))
     }
 
-    // DevTools panel assets, served as is by the devtools plugin
-    const devtools = async () => {
-      await fs.mkdir('dist/devtools', { recursive: true })
-      const files = await glob('src/devtools/*')
-      for (const file of files)
-        await fs.copyFile(file, file.replace('src/devtools', 'dist/devtools'))
-    }
+    // The DevTools panel is a Vue app of its own, built after tsdown has emptied `dist/`
+    const devtools = () => build({
+      configFile: resolve(import.meta.dirname, 'src/devtools/vite.config.ts'),
+    })
 
     // awaited: the build is only done once the mixin templates `Styles` reads at
     // runtime are actually on disk

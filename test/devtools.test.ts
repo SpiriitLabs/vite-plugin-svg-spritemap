@@ -1,5 +1,5 @@
 import type {} from '@vitejs/devtools-kit'
-import type { Browser } from 'playwright'
+import type { Browser, Locator, Page } from 'playwright'
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite'
 import type { DevtoolsSpritemap } from '../src/helpers/devtools'
 import type { Shared, UserOptions } from '../src/types'
@@ -36,6 +36,14 @@ function callHook(hook: unknown, context: unknown, ...args: unknown[]) {
 }
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+function section(page: Page, name: string): Locator {
+  return page.locator('.sprite-section').filter({
+    has: page.locator('.sprite-section__name', {
+      hasText: new RegExp(`^${name}$`),
+    }),
+  })
+}
 
 describe('createDevtoolsSnapshot', () => {
   it('lists no icon before the manager exists', () => {
@@ -251,7 +259,7 @@ describe('devtools panel', () => {
   it('serves the panel assets', async () => {
     const html = await fetch(panelUrl)
     expect(html.headers.get('content-type')).toBe('text/html; charset=utf-8')
-    expect(await html.text()).toContain('<script type="module" src="panel.js"></script>')
+    expect(await html.text()).toContain('<script type="module" crossorigin src="./panel.js"></script>')
 
     expect((await fetch(`${panelUrl}panel.js?v=1`)).headers.get('content-type')).toBe('text/javascript; charset=utf-8')
     expect((await fetch(`${panelUrl}panel.css`)).headers.get('content-type')).toBe('text/css; charset=utf-8')
@@ -320,26 +328,28 @@ describe('devtools panel', () => {
     const page = await context.newPage()
     await page.goto(panelUrl)
 
-    const sections = page.locator('[data-sprite]')
+    const sections = page.locator('.sprite-section')
     await expect.poll(() => sections.count()).toBe(3)
-    expect(await sections.nth(0).locator('.icon').count()).toBe(4)
-    expect(await sections.nth(1).locator('.icon').count()).toBe(3)
-    expect(await page.locator('[data-summary]').textContent()).toBe('8 icons · 3 spritemaps')
+    expect(await sections.nth(0).locator('.icon-card').count()).toBe(4)
+    expect(await sections.nth(1).locator('.icon-card').count()).toBe(3)
+    expect(await page.locator('.panel-toolbar__summary').textContent()).toBe('8 icons · 3 spritemaps')
     expect(await sections.nth(1).locator('use').first().getAttribute('href')).toMatch(/^\/base\/__flags__\w+#flag-CH$/)
     // CH.svg starts its viewBox at y 85.333, which the symbol applies on its own
-    expect(await sections.nth(1).locator('.preview svg').first().getAttribute('viewBox')).toBe('0 0 513 342')
+    expect(await sections.nth(1).locator('.icon-preview__svg').first().getAttribute('viewBox')).toBe('0 0 513 342')
 
-    await page.locator('[data-search]').fill('ch')
-    expect(await page.locator('.icon:visible').count()).toBe(1)
+    await page.getByRole('searchbox').fill('ch')
+    expect(await page.locator('.icon-card:visible').count()).toBe(1)
     expect(await sections.nth(0).isVisible()).toBe(false)
 
-    await page.locator('li:visible [data-copy]').click()
+    const copyButton = page.locator('.icon-card__copy:visible')
+    await copyButton.click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('CH')
+    expect(await page.locator('.icon-card.is-copied').count()).toBe(1)
 
     await page.locator('label', { hasText: '<use>' }).click()
-    await page.locator('li:visible [data-copy]').click()
+    await copyButton.click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('<svg><use href="/__flags#flag-CH"/></svg>')
-    await expect.poll(() => page.locator('[data-toast]').textContent()).toBe('Copied <svg><use href="/__flags#flag-CH"/></svg>')
+    await expect.poll(() => page.locator('.ui-toast').textContent()).toBe('Copied <svg><use href="/__flags#flag-CH"/></svg>')
 
     await context.close()
   })
@@ -351,33 +361,31 @@ describe('devtools panel', () => {
     const page = await context.newPage()
     await page.goto(panelUrl)
 
-    const item = page.locator('[data-sprite="flags"] li').first()
-    const details = page.locator('[data-details-body]')
-    await expect.poll(() => item.locator('.icon').count()).toBe(1)
+    const flags = section(page, 'flags')
+    const item = flags.locator('.icon-card').first()
+    const card = item.locator('.icon-card__button')
+    const details = page.locator('.icon-details__body')
+    await expect.poll(() => card.count()).toBe(1)
     expect(await details.isVisible()).toBe(false)
-    expect(await page.locator('[data-details-empty]').isVisible()).toBe(true)
+    expect(await page.locator('.icon-details__empty').isVisible()).toBe(true)
 
     // The column is always there, so opening an icon doesn't move the cards
-    // Measured in one go, so a live reload of the list can't come in between
-    const [before, after] = await page.evaluate(() => {
-      const grid = document.querySelector('[data-sprite="flags"] .grid')!
-      const width = grid.getBoundingClientRect().width
-      grid.querySelector<HTMLElement>('.icon')!.click()
-      return [width, grid.getBoundingClientRect().width]
-    })
-    expect(after).toBe(before)
-    expect(await page.locator('[data-details-empty]').isVisible()).toBe(false)
-    await item.locator('.icon').click()
-
-    await item.locator('.icon').click()
+    const grid = flags.locator('.sprite-section__grid')
+    const before = (await grid.boundingBox())!.width
+    await card.click()
     expect(await details.isVisible()).toBe(true)
-    expect(await page.locator('[data-details-title]').textContent()).toBe('CH')
-    expect(await page.locator('[data-details-file]').textContent()).toBe('flags/CH.svg')
-    expect(await item.getAttribute('data-selected')).toBe('')
-    expect(await item.locator('.icon').getAttribute('aria-expanded')).toBe('true')
-    expect(await page.locator('[data-details-variables]').isVisible()).toBe(false)
+    expect((await grid.boundingBox())!.width).toBe(before)
+    expect(await page.locator('.icon-details__empty').count()).toBe(0)
+    // Opening the details moves the focus to them
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('icon-details')
+
+    expect(await page.locator('.icon-details__title').textContent()).toBe('CH')
+    expect(await page.locator('.icon-details__file').textContent()).toBe('flags/CH.svg')
+    expect(await item.getAttribute('class')).toContain('is-selected')
+    expect(await card.getAttribute('aria-expanded')).toBe('true')
+    expect(await page.locator('.icon-details__variables').isVisible()).toBe(false)
     // No stylesheet on this spritemap, so no mixin to call
-    expect(await details.locator('.format-label').allTextContents()).toEqual([
+    expect(await details.locator('.copy-format__label').allTextContents()).toEqual([
       'Name',
       'Symbol id',
       '<use>',
@@ -392,18 +400,24 @@ describe('devtools panel', () => {
 
     // The copy button of a card copies in the Copy as format
     await page.locator('label', { hasText: 'CSS' }).click()
-    await item.locator('[data-copy]').click()
+    await item.locator('.icon-card__copy').click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('url(\'/__flags#flag-CH-view\')')
-    expect(await item.locator('[data-copy]').getAttribute('aria-label')).toBe('Copy css of CH')
+    expect(await item.locator('.icon-card__copy').getAttribute('aria-label')).toBe('Copy css of CH')
 
     // A second click on the open card closes its details
-    await item.locator('.icon').click()
+    await card.click()
     expect(await details.isVisible()).toBe(false)
-    await item.locator('.icon').click()
+    await card.click()
 
+    // Closing from inside the details gives the focus back to the card
+    await page.getByRole('button', { name: 'Close the details' }).click()
+    expect(await details.isVisible()).toBe(false)
+    expect(await card.evaluate(button => button === document.activeElement)).toBe(true)
+
+    await card.click()
     await page.keyboard.press('Escape')
     expect(await details.isVisible()).toBe(false)
-    expect(await item.getAttribute('data-selected')).toBe(null)
+    expect(await item.getAttribute('class')).not.toContain('is-selected')
 
     await context.close()
   })
@@ -415,30 +429,31 @@ describe('devtools panel', () => {
     const page = await context.newPage()
     await page.goto(panelUrl)
 
-    const vars = page.locator('[data-sprite="themable"] .icon[data-vars]')
-    await expect.poll(() => vars.locator('.vars-badge').textContent()).toBe('2 vars')
-    expect(await page.locator('.vars-badge').count()).toBe(1)
+    const card = section(page, 'themable').locator('.icon-card__button')
+    await expect.poll(() => card.locator('.icon-card__vars').textContent()).toBe('2 vars')
+    expect(await page.locator('.icon-card__vars').count()).toBe(1)
 
-    const details = page.locator('[data-details-body]')
-    await vars.click()
+    const details = page.locator('.icon-details__body')
+    await card.click()
     expect(await details.isVisible()).toBe(true)
-    expect(await vars.getAttribute('aria-expanded')).toBe('true')
-    expect(await page.locator('[data-details-note]').isVisible()).toBe(false)
+    expect(await card.getAttribute('aria-expanded')).toBe('true')
+    expect(await page.locator('.icon-details__note').isVisible()).toBe(false)
 
-    const color = page.locator('#var-color')
-    const copyCss = page.locator('[data-details-copy]')
-    const reset = page.locator('[data-details-reset]')
+    const color = page.getByLabel('--color', { exact: true })
+    const defaults = details.locator('.variable-field__default')
+    const copyCss = details.getByRole('button', { name: /^Copy (?:defaults as )?CSS$/ })
+    const reset = details.getByRole('button', { name: 'Reset', exact: true })
     const mixin = details.locator('[data-format="mixin"] code')
     expect(await color.getAttribute('placeholder')).toBe('#fff')
-    expect(await details.locator('.var-default:visible').count()).toBe(0)
+    expect(await defaults.count()).toBe(0)
     expect(await copyCss.textContent()).toBe('Copy defaults as CSS')
     expect(await reset.isDisabled()).toBe(true)
     expect(await mixin.textContent()).toBe('@include sprite(\'themable\');')
 
     await color.fill('#f00')
-    const preview = details.locator('[data-details-preview] svg')
-    expect(await preview.evaluate(svg => svg.style.getPropertyValue('--color'))).toBe('#f00')
-    expect(await details.locator('.var-default:visible').allTextContents()).toEqual(['default #fff'])
+    const preview = details.locator('.icon-preview__svg')
+    expect(await preview.evaluate(svg => (svg as SVGElement).style.getPropertyValue('--color'))).toBe('#f00')
+    expect(await defaults.allTextContents()).toEqual(['default #fff'])
     expect(await mixin.textContent()).toBe('@include sprite(\'themable\', $variables: (\'color\': #f00));')
     expect(await copyCss.textContent()).toBe('Copy CSS')
     expect(await reset.isDisabled()).toBe(false)
@@ -446,24 +461,24 @@ describe('devtools panel', () => {
     await copyCss.click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('--color: #f00;')
 
-    await page.locator('#var-weight').fill('1 2')
+    await page.getByLabel('--weight', { exact: true }).fill('1 2')
     expect(await mixin.textContent()).toBe('@include sprite(\'themable\', $variables: (\'color\': #f00, \'weight\': \'1 2\'));')
 
     await reset.click()
-    expect(await preview.evaluate(svg => svg.style.getPropertyValue('--color'))).toBe('')
+    expect(await preview.evaluate(svg => (svg as SVGElement).style.getPropertyValue('--color'))).toBe('')
     expect(await reset.isDisabled()).toBe(true)
     await copyCss.click()
     // The Windows clipboard turns \n into \r\n
     await expect.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')).toBe('--color: #fff;\n--weight: 2;')
 
     await color.fill('#00f')
-    await details.locator('.var-default:visible').click()
+    await defaults.click()
     expect(await color.inputValue()).toBe('')
     expect(await reset.isDisabled()).toBe(true)
 
     await page.keyboard.press('Escape')
     expect(await details.isVisible()).toBe(false)
-    expect(await vars.getAttribute('aria-expanded')).toBe('false')
+    expect(await card.getAttribute('aria-expanded')).toBe('false')
 
     await context.close()
   })
@@ -472,33 +487,34 @@ describe('devtools panel', () => {
     const page = await browser.newPage()
     await page.goto(panelUrl)
 
-    const sections = page.locator('[data-sprite]')
+    const sections = page.locator('.sprite-section')
     await expect.poll(() => sections.count()).toBe(3)
     const flags = sections.nth(1)
-    const isOpen = () => flags.evaluate((section: HTMLDetailsElement) => section.open)
+    const isOpen = () => flags.evaluate(element => (element as HTMLDetailsElement).open)
+    const summary = page.locator('.panel-toolbar__summary')
 
     await flags.locator('summary').click()
     expect(await isOpen()).toBe(false)
 
-    const search = page.locator('[data-search]')
+    const search = page.getByRole('searchbox')
     await search.fill('ch')
     expect(await isOpen()).toBe(true)
-    expect(await flags.locator('.icon:visible').count()).toBe(1)
-    expect(await page.locator('[data-summary]').textContent()).toBe('1 of 8 icons · 3 spritemaps')
+    expect(await flags.locator('.icon-card:visible').count()).toBe(1)
+    expect(await summary.textContent()).toBe('1 of 8 icons · 3 spritemaps')
 
     await search.fill('')
     expect(await isOpen()).toBe(false)
-    expect(await page.locator('[data-summary]').textContent()).toBe('8 icons · 3 spritemaps')
+    expect(await summary.textContent()).toBe('8 icons · 3 spritemaps')
 
-    const card = page.locator('.icon').first()
+    const card = page.locator('.icon-card__button').first()
     const width = async () => (await card.boundingBox())!.width
     const medium = await width()
     await page.locator('label[title="Large"]').click()
-    expect(await page.evaluate(() => document.body.dataset.size)).toBe('l')
+    expect(await page.locator('.panel').getAttribute('class')).toContain('panel--large')
     expect(await width()).toBeGreaterThan(medium)
 
-    const names = await sections.nth(0).locator('.icon').evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.name))
-    const focused = () => page.evaluate(() => (document.activeElement as HTMLElement).dataset.name)
+    const names = await sections.nth(0).locator('.icon-card__name').allTextContents()
+    const focused = () => page.evaluate(() => document.activeElement?.querySelector('.icon-card__name')?.textContent)
 
     await search.focus()
     await page.keyboard.press('ArrowDown')
@@ -510,12 +526,14 @@ describe('devtools panel', () => {
     await page.keyboard.press('End')
     // The collapsed flags are skipped: the last card is the themable one
     expect(await focused()).toBe('themable')
+    await page.keyboard.press('ArrowUp')
+    expect(names).toContain(await focused())
     await page.keyboard.press('Home')
     expect(await focused()).toBe(names[0])
 
     await page.keyboard.press('Enter')
-    expect(await page.locator('[data-details-body]').isVisible()).toBe(true)
-    expect((await page.locator('[data-details-title]').textContent())!.toLowerCase()).toBe(names[0])
+    expect(await page.locator('.icon-details__body').isVisible()).toBe(true)
+    expect(await page.locator('.icon-details__title').textContent()).toBe(names[0])
 
     await page.close()
   })
@@ -532,7 +550,7 @@ describe('devtools panel', () => {
     })
     await page.goto(panelUrl)
 
-    const summary = page.locator('[data-summary]')
+    const summary = page.locator('.panel-toolbar__summary')
     await expect.poll(() => summary.textContent()).toBe('8 icons · 3 spritemaps')
 
     callHook(plugins[0].hotUpdate, {}, { file: '/icons/a.svg' })

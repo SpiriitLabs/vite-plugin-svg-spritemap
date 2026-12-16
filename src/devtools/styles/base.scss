@@ -1,0 +1,48 @@
+:root {
+  color-scheme: light dark;
+
+  /* Vite DevTools UI tokens (@vitejs/devtools-ui) */
+  --primary: light-dark(#5e74df, #b5c2fe);
+  --primary-soft: light-dark(#6b84fd1a, #6b84fd26);
+  --bg-base: light-dark(#fff, #111);
+  --bg-secondary: light-dark(#eee, #222);
+  --bg-active: #8881;
+  --border: #8882;
+  --text: light-dark(#262626, #e5e5e5);
+  --text-muted: light-dark(#737373, #a3a3a3);
+  --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  --radius: 6px;
+
+  scrollbar-color: #8884 transparent;
+  scrollbar-width: thin;
+  accent-color: var(--primary);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-base);
+  color: var(--text);
+  font: 13px/1.5 var(--font-sans);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
