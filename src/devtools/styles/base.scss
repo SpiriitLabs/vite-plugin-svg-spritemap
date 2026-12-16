@@ -1,0 +1,32 @@
+@use 'api' as *;
+@use 'tokens';
+
+:root {
+  accent-color: var(--primary);
+  color-scheme: light dark;
+  scrollbar-color: var(--scrollbar) transparent;
+  scrollbar-width: thin;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  font: #{rem-calc(13)}/1.5 var(--font-sans);
+  color: var(--text);
+  background: var(--bg-base);
+}
+
+.visually-hidden {
+  @include visually-hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}

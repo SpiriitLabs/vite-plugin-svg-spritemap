@@ -27,6 +27,7 @@ const TAG_LOCAL_NAME_RE = /^<\s*(?:[\w.-]+:)?([a-z_][\w.-]*)/i
 // `g` so it can be searched from an offset rather than from a copy of the source
 const STYLE_CLOSE_RE = /<\/(?:[\w.-]+:)?style\s*>/gi
 const VAR_NAME_RE = /^--([a-z][\w-]*)$/i
+const CURRENT_COLOR_RE = /(?<![\w-])currentcolor(?![\w-])/i
 
 interface VarOccurrence {
   start: number
@@ -180,7 +181,7 @@ function scanVarFunctions(value: string): { occurrences: VarOccurrence[], unbala
   return { occurrences, unbalanced: false }
 }
 
-/** A stretch of `source` a `var()` may live in, in source order. */
+/** A stretch of `source` a css value may live in, in source order. */
 interface VarSite {
   /** Offset of `value` in the source, so an occurrence maps back to it. */
   start: number
@@ -220,14 +221,15 @@ function scanTo(source: string, from: number, close: string): number {
 }
 
 /**
- * Attribute values and `<style>` element contents, in source order. The source is
- * walked once rather than matched for attributes anywhere, so text that merely reads
- * like one (`<desc>fill="var(--x, red)"</desc>`), a commented-out attribute and a css
- * attribute selector are all left alone. A `<style>` is taken as one stretch of text:
- * its rules need no parsing, replacing a `var()` with its token is textual, and which
- * elements a selector matches is the browser's problem once it renders.
+ * Attribute values and `<style>` element contents that match `pattern`, in source
+ * order. The source is walked once rather than matched for attributes anywhere, so
+ * text that merely reads like one (`<desc>fill="var(--x, red)"</desc>`), a
+ * commented-out attribute and a css attribute selector are all left alone. A `<style>`
+ * is taken as one stretch of text: its rules need no parsing, replacing a `var()` with
+ * its token is textual, and which elements a selector matches is the browser's problem
+ * once it renders.
  */
-function collectVarSites(source: string): VarSite[] {
+function collectSites(source: string, pattern: RegExp): VarSite[] {
   const sites: VarSite[] = []
   let cursor = 0
 
@@ -253,7 +255,7 @@ function collectVarSites(source: string): VarSite[] {
     for (const match of tag.matchAll(ATTRIBUTE_RE)) {
       const value = match[2] ?? match[3]
 
-      if (!VAR_CALL_RE.test(value) || /^xmlns(?:$|:)/i.test(match[1]))
+      if (!pattern.test(value) || /^xmlns(?:$|:)/i.test(match[1]))
         continue
 
       sites.push({
@@ -272,11 +274,16 @@ function collectVarSites(source: string): VarSite[] {
     const content = source.slice(end, close ? close.index : source.length)
     cursor = close ? STYLE_CLOSE_RE.lastIndex : source.length
 
-    if (VAR_CALL_RE.test(content))
+    if (pattern.test(content))
       sites.push({ start: end, value: content, label: '`<style>`' })
   }
 
   return sites
+}
+
+/** Whether the svg paints with `currentColor`, in an attribute or a `<style>` element. */
+export function usesCurrentColor(source: string): boolean {
+  return collectSites(source, CURRENT_COLOR_RE).length > 0
 }
 
 /** Parse `var(--name, default)` out of the attributes and styles of an svg. */
@@ -289,7 +296,7 @@ export function extractSvgVariables(source: string): SvgVariablesResult | null {
   let template = ''
   let cursor = 0
 
-  for (const site of collectVarSites(source)) {
+  for (const site of collectSites(source, VAR_CALL_RE)) {
     const valueStart = site.start
     const { occurrences, unbalanced } = scanVarFunctions(site.value)
 

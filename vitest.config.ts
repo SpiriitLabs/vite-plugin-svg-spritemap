@@ -37,6 +37,7 @@ export default defineConfig({
         'src/client.d.ts',
         'src/env.d.ts',
         'src/events.d.ts',
+        'src/devtools/**',
       ],
       reporter: ['lcov', 'text'],
       thresholds: {

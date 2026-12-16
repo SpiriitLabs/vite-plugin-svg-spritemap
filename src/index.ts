@@ -5,6 +5,7 @@ import { createOptions } from '@helpers/options'
 import BuildPlugin from '@plugins/build'
 import CommonPlugin from '@plugins/common'
 import DevPlugin from '@plugins/dev'
+import DevtoolsPlugin from '@plugins/devtools'
 import VuePlugin from '@plugins/vue'
 
 export type {
@@ -48,5 +49,6 @@ export default function VitePluginSvgSpritemap(
     BuildPlugin(shared),
     DevPlugin(shared),
     VuePlugin(shared),
+    DevtoolsPlugin(shared),
   ]
 }

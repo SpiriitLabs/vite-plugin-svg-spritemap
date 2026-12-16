@@ -1,5 +1,9 @@
 [![npm](https://img.shields.io/npm/v/@spiriit/vite-plugin-svg-spritemap)](https://www.npmjs.com/package/@spiriit/vite-plugin-svg-spritemap) [![node-current](https://img.shields.io/node/v/@spiriit/vite-plugin-svg-spritemap)](https://nodejs.org/) [![Coverage Status](https://coveralls.io/repos/github/SpiriitLabs/vite-plugin-svg-spritemap/badge.svg?branch=main)](https://coveralls.io/github/SpiriitLabs/vite-plugin-svg-spritemap?branch=main)
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/SpiriitLabs/vite-plugin-svg-spritemap/main/docs/public/logo.svg" width="160" height="160" alt="vite-plugin-svg-spritemap logo">
+</p>
+
 # [vite-plugin-svg-spritemap](https://spiriitlabs.github.io/vite-plugin-svg-spritemap)
 
 > This plugin supports Vite 7 and 8.
@@ -19,6 +23,7 @@ This Vite plugin packs your SVG files into a single SVG [spritemap](https://css-
 - 🎨 Theme an icon per usage with [variables](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/variables)
 - 🛡️ Generate [TypeScript types](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/options/#types) for your icon names
 - 🔥 HMR support
+- 🧰 Browse and copy every icon from [Vite DevTools](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/devtools)
 - ⚙️ Optimize your SVGs with SVGO or OXVG
 
 ## 📦 Install
