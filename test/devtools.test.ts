@@ -198,10 +198,12 @@ describe('devtools panel', () => {
     expect(register).toHaveBeenCalledWith({
       id: 'vite-plugin-svg-spritemap',
       title: 'SVG Spritemap',
+      description: 'Browse, copy and theme the icons of every spritemap',
       icon: {
         light: expect.stringMatching(/^data:image\/svg\+xml,/),
         dark: expect.stringMatching(/^data:image\/svg\+xml,/),
       },
+      category: 'ui',
       type: 'iframe',
       url: '/base/__vite-plugin-svg-spritemap/',
       badge: '8',

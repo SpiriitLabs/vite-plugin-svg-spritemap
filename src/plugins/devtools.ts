@@ -113,7 +113,9 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
         dock = ctx.docks.register({
           id: DEVTOOLS_DOCK_ID,
           title: 'SVG Spritemap',
+          description: 'Browse, copy and theme the icons of every spritemap',
           icon: DOCK_ICON,
+          category: 'ui',
           type: 'iframe',
           url: `${base}${DEVTOOLS_ROUTE}/`,
           badge: badge(),
