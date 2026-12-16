@@ -37,6 +37,8 @@ const name = useId()
 </template>
 
 <style lang="scss">
+@use '../../styles/mixins';
+
 .ui-segmented {
   display: flex;
   margin: 0;
@@ -54,11 +56,7 @@ const name = useId()
 
     // A narrow frame keeps the options only: the legend still names the group
     @media (max-width: 640px) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
+      @include mixins.visually-hidden;
     }
   }
 

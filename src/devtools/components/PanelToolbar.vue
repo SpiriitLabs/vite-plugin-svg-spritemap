@@ -113,14 +113,7 @@ defineExpose({
 </template>
 
 <style lang="scss">
-@mixin visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+@use '../styles/mixins';
 
 .panel-toolbar {
   display: flex;
@@ -258,7 +251,7 @@ defineExpose({
     &__heading,
     &__summary,
     &__docs-text {
-      @include visually-hidden;
+      @include mixins.visually-hidden;
     }
 
     &__search {
