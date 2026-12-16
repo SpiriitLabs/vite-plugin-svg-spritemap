@@ -101,14 +101,17 @@
 
       <p>
         The SVG Spritemap panel of Vite DevTools does the same live: pick <code>logo</code> to
-        recolor it, or <code>layers</code> to change <code>--stroke</code> (a color) and
-        <code>--stroke-width</code> (a number).
+        recolor it, <code>layers</code> to change <code>--stroke</code> (a color) and
+        <code>--stroke-width</code> (a number), or <code>spiriit</code>, whose <code>--color</code>
+        defaults to <code>currentColor</code>, to give it a color.
       </p>
 
       <div class="example__svgs">
         <svg class="icon icon-spiriit"><use xlink:href="/__spritemap#icon-spiriit"></use></svg>
         <svg class="icon icon-spiriit variables-runtime__red"><use xlink:href="/__spritemap#icon-spiriit"></use></svg>
         <svg class="icon icon-spiriit variables-runtime__two-tone"><use xlink:href="/__spritemap#icon-spiriit"></use></svg>
+        <!-- spiriit.svg defaults its color to currentColor, so this one follows the animated text color -->
+        <svg class="icon icon-spiriit variables-runtime__current"><use xlink:href="/__spritemap#icon-spiriit"></use></svg>
       </div>
 
       <div class="example__svgs">

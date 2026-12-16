@@ -11,6 +11,16 @@ body {
 }
 
 //color rainbow gradient animation keyframes
+@keyframes rainbow {
+  from {
+    color: #ff0000;
+  }
+  to {
+    color: #ff9500;
+  }
+}
+
+//color rainbow gradient animation keyframes
 @keyframes rainbow-bg {
   from {
     background-color: #ff0000;
@@ -106,6 +116,11 @@ h2 {
 }
 
 .variables-runtime {
+  // spiriit.svg defaults --color to currentColor, so a <use> follows the text color
+  &__current {
+    animation: rainbow infinite 1s alternate;
+  }
+
   &__red {
     --color: #ff5f5f;
   }
