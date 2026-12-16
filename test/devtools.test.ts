@@ -414,7 +414,8 @@ describe('devtools panel', () => {
     expect(await preview.evaluate(svg => svg.style.getPropertyValue('--color'))).toBe('')
     expect(await reset.isDisabled()).toBe(true)
     await copyCss.click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('--color: #fff;\n--weight: 2;')
+    // The Windows clipboard turns \n into \r\n
+    await expect.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')).toBe('--color: #fff;\n--weight: 2;')
 
     await color.fill('#00f')
     await details.locator('.var-default:visible').click()

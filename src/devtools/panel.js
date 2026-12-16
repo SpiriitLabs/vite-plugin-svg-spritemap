@@ -248,14 +248,15 @@ function renderSpritemap(spritemap) {
     h('ul', { class: 'grid' }, spritemap.icons.map(icon => renderIcon(spritemap, icon))),
   ])
 
-  section.addEventListener('toggle', () => {
+  // Not `toggle`: it fires late and merges with the one a search causes, which would drop the choice
+  section.querySelector('summary').addEventListener('click', () => {
     // A search opens every section with a match, which is not the user's choice
     if (search.value.trim())
       return
     if (section.open)
-      collapsed.delete(spritemap.name)
-    else
       collapsed.add(spritemap.name)
+    else
+      collapsed.delete(spritemap.name)
     saveSettings()
   })
 
