@@ -115,6 +115,8 @@ async function moveFrom(event: MouseEvent, format: CopyFormat, offset: -1 | 1): 
 </template>
 
 <style lang="scss">
+@use '../styles/api' as *;
+
 .format-list {
   display: flex;
   flex-direction: column;
@@ -125,17 +127,17 @@ async function moveFrom(event: MouseEvent, format: CopyFormat, offset: -1 | 1): 
   }
 
   &__caption {
-    padding: 0 0 4px;
+    padding: rem-calc(0 0 4);
     color: var(--text-muted);
-    text-align: left;
+    text-align: start;
   }
 
   &__head {
-    padding: 0 4px 2px;
+    padding: rem-calc(0 4 2);
+    font-size: rem-calc(11);
+    font-weight: 400;
     color: var(--text-muted);
-    font-size: 11px;
-    font-weight: normal;
-    text-align: left;
+    text-align: start;
 
     &--toggle {
       text-align: center;
@@ -143,26 +145,34 @@ async function moveFrom(event: MouseEvent, format: CopyFormat, offset: -1 | 1): 
   }
 
   &__row {
-    &:hover {
-      background: var(--bg-active);
+    --format-list-row-background: transparent;
+    --format-list-row-color: currentcolor;
+
+    color: var(--format-list-row-color);
+    background: var(--format-list-row-background);
+
+    @media (hover: hover) {
+      &:hover {
+        --format-list-row-background: var(--bg-active);
+      }
     }
 
     &.is-unused {
-      color: var(--text-muted);
+      --format-list-row-color: var(--text-muted);
     }
   }
 
   &__name {
-    padding: 0 4px;
-    font-weight: normal;
-    text-align: left;
+    padding: rem-calc(0 4);
+    font-weight: 400;
+    text-align: start;
     white-space: nowrap;
   }
 
   &__toggle {
-    padding: 0 8px;
-    text-align: center;
+    padding: rem-calc(0 8);
     vertical-align: middle;
+    text-align: center;
   }
 
   &__checkbox {
@@ -172,31 +182,39 @@ async function moveFrom(event: MouseEvent, format: CopyFormat, offset: -1 | 1): 
 
   &__order {
     display: flex;
+    gap: rem-calc(2);
     justify-content: flex-end;
-    gap: 2px;
   }
 
   &__move {
+    --ui-glyph-size: #{rem-calc(12)};
+    --format-list-move-background: transparent;
+    --format-list-move-color: var(--text-muted);
+
     display: grid;
     place-items: center;
-    width: 22px;
-    height: 22px;
+    width: rem-calc(22);
+    height: rem-calc(22);
     padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--text-muted);
+    color: var(--format-list-move-color);
     cursor: pointer;
-    --ui-glyph-size: 12px;
+    background: var(--format-list-move-background);
+    border: 0;
+    border-radius: rem-calc(4);
 
-    &:hover:not(:disabled) {
-      background: var(--bg-active);
-      color: var(--text);
+    @media (hover: hover) {
+      &:hover {
+        --format-list-move-background: var(--bg-active);
+        --format-list-move-color: var(--text);
+      }
     }
 
     &:disabled {
-      opacity: .3;
+      --format-list-move-background: transparent;
+      --format-list-move-color: var(--text-muted);
+
       cursor: default;
+      opacity: 0.3;
     }
   }
 
@@ -209,17 +227,22 @@ async function moveFrom(event: MouseEvent, format: CopyFormat, offset: -1 | 1): 
   }
 
   &__reset {
-    align-self: flex-start;
-    margin-top: 4px;
-    padding: 2px 4px;
-    border: 0;
-    background: none;
-    color: var(--primary);
-    font: inherit;
-    cursor: pointer;
+    --format-list-reset-decoration: none;
 
-    &:hover {
-      text-decoration: underline;
+    align-self: flex-start;
+    padding: rem-calc(2 4);
+    margin-block-start: rem-calc(4);
+    font: inherit;
+    color: var(--primary);
+    text-decoration: var(--format-list-reset-decoration);
+    cursor: pointer;
+    background: none;
+    border: 0;
+
+    @media (hover: hover) {
+      &:hover {
+        --format-list-reset-decoration: underline;
+      }
     }
   }
 }

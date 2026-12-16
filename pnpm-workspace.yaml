@@ -57,11 +57,19 @@ catalog:
   picomatch: ^4.0.7
   playwright: ^1.66.0
   postcss: ^8.5.35
+  postcss-html: ^2.0.1
   pug: ^3.0.4
   react: ^19.3.1
   react-dom: ^19.3.1
   rollup: ^4.71.0
   sass: ^1.109.0
+  stylelint: ^18.2.0
+  stylelint-config-html: ^2.0.0
+  stylelint-config-recess-order: ^7.10.2
+  stylelint-config-recommended-vue: ^2.0.0
+  stylelint-config-standard-scss: ^18.0.0
+  stylelint-declaration-strict-value: ^1.13.0
+  stylelint-order: ^9.0.0
   stylus: ^0.64.0
   svelte: ^5.61.0
   svelte-check: ^4.8.0

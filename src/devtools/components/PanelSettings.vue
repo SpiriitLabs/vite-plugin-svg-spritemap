@@ -57,60 +57,70 @@ const copyOptions = computed<SegmentedOption<CopyFormat>[]>(() => copyAsFormats.
 </template>
 
 <style lang="scss">
-@use '../styles/mixins';
+@use '../styles/api' as *;
 
 // A frame too narrow for either side of the button
 @position-try --panel-settings-across {
+  margin: rem-calc(4 8);
   position-area: block-end span-all;
-  margin: 4px 8px;
 }
 
 .panel-settings {
   display: flex;
 
   &__button {
+    --panel-settings-button-background: transparent;
+    --panel-settings-button-color: var(--text-muted);
+
     display: flex;
+    gap: rem-calc(4);
     align-items: center;
-    gap: 4px;
-    min-height: 28px;
-    padding: 0 8px;
+    min-height: rem-calc(28);
+    padding: rem-calc(0 8);
+    font: inherit;
+    color: var(--panel-settings-button-color);
+    cursor: pointer;
+    background: var(--panel-settings-button-background);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: none;
-    color: var(--text-muted);
-    font: inherit;
-    cursor: pointer;
-    transition: background-color .15s, color .15s;
+    transition: background-color 0.15s, color 0.15s;
 
-    &:hover,
+    @media (hover: hover) {
+      &:hover {
+        --panel-settings-button-background: var(--bg-active);
+        --panel-settings-button-color: var(--text);
+      }
+    }
+
     &:has(+ :popover-open) {
-      background: var(--bg-active);
-      color: var(--text);
+      --panel-settings-button-background: var(--bg-active);
+      --panel-settings-button-color: var(--text);
     }
   }
 
   &__icon {
-    width: 14px;
-    height: 14px;
+    width: rem-calc(14);
+    height: rem-calc(14);
     fill: none;
-    stroke: currentColor;
+    stroke: currentcolor;
     stroke-width: 1.75;
     stroke-linecap: round;
   }
 
   &__popover {
     flex-direction: column;
-    gap: 12px;
+    gap: rem-calc(12);
+
     // A fixed width the Copy as options wrap in, whichever are on
-    width: min(320px, 100vw - 16px);
-    max-height: calc(100vh - 16px);
+    width: min(#{rem-calc(320)}, 100vw - #{rem-calc(16)});
+    max-height: calc(100vh - #{rem-calc(16)});
+    padding: rem-calc(10 12 12);
     overflow-y: auto;
-    padding: 10px 12px 12px;
+    color: inherit;
+    background: var(--bg-base);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: var(--bg-base);
-    color: inherit;
-    box-shadow: 0 8px 24px #0002;
+    box-shadow: var(--shadow-smooth);
 
     &:popover-open {
       display: flex;
@@ -121,15 +131,15 @@ const copyOptions = computed<SegmentedOption<CopyFormat>[]>(() => copyAsFormats.
   @supports (position-area: block-end) {
     &__popover {
       inset: auto;
-      margin: 4px 0;
+      margin: rem-calc(4 0);
       position-area: block-end span-inline-start;
       position-try-fallbacks: flip-inline, --panel-settings-across;
     }
   }
 
-  @media (max-width: 640px) {
+  @include breakpoint(small down) {
     &__text {
-      @include mixins.visually-hidden;
+      @include visually-hidden;
     }
   }
 }

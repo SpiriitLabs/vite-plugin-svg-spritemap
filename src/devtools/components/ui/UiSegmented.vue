@@ -38,61 +38,69 @@ const name = useId()
 </template>
 
 <style lang="scss">
-@use '../../styles/mixins';
+@use '../../styles/api' as *;
 
 .ui-segmented {
   display: flex;
+  min-inline-size: auto;
+  padding: rem-calc(2);
   margin: 0;
-  padding: 2px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  min-inline-size: auto;
 
   &__legend {
     float: left;
     align-self: center;
-    padding: 0 6px 0 4px;
+    padding-block: 0;
+    padding-inline: rem-calc(4 6);
     color: var(--text-muted);
     white-space: nowrap;
   }
 
   // A narrow frame keeps the options only: the legend still names the group
-  @media (max-width: 640px) {
+  @include breakpoint(small down) {
     &:not(.ui-segmented--stacked) &__legend {
-      @include mixins.visually-hidden;
+      @include visually-hidden;
     }
   }
 
   &--stacked {
     flex-wrap: wrap;
-    row-gap: 2px;
+    row-gap: rem-calc(2);
     padding: 0;
     border: 0;
   }
 
   &--stacked &__legend {
     flex-basis: 100%;
-    padding: 0 0 4px;
+    padding: rem-calc(0 0 4);
   }
 
   &__option {
+    --ui-segmented-option-background: transparent;
+    --ui-segmented-option-color: currentcolor;
+
     display: flex;
     align-items: center;
-    min-height: 22px;
-    min-width: 24px;
-    padding: 0 8px;
-    border-radius: 4px;
-    cursor: pointer;
+    min-width: rem-calc(24);
+    min-height: rem-calc(22);
+    padding: rem-calc(0 8);
+    color: var(--ui-segmented-option-color);
     white-space: nowrap;
-    transition: background-color .15s, color .15s;
+    cursor: pointer;
+    background: var(--ui-segmented-option-background);
+    border-radius: rem-calc(4);
+    transition: background-color 0.15s, color 0.15s;
 
-    &:hover {
-      background: var(--bg-active);
+    @media (hover: hover) {
+      &:hover {
+        --ui-segmented-option-background: var(--bg-active);
+      }
     }
 
     &:has(:checked) {
-      background: var(--primary-soft);
-      color: var(--primary);
+      --ui-segmented-option-background: var(--primary-soft);
+      --ui-segmented-option-color: var(--primary);
     }
 
     &:has(:focus-visible) {
@@ -102,47 +110,49 @@ const name = useId()
   }
 
   // Hue per option, as plugin inspect colors client and ssr
+  // stylelint-disable function-disallowed-list -- the hue is the option's own, which the script sets on it
   &__option--hue {
-    color: light-dark(hsl(var(--hue) 100% 20% / .7), hsl(var(--hue) 50% 60% / .7));
+    --ui-segmented-option-color: light-dark(hsl(var(--hue) 100% 20% / 70%), hsl(var(--hue) 50% 60% / 70%));
 
     &:has(:checked) {
-      background: light-dark(hsl(var(--hue) 100% 20% / .1), hsl(var(--hue) 50% 60% / .15));
-      color: light-dark(hsl(var(--hue) 100% 20%), hsl(var(--hue) 50% 60%));
+      --ui-segmented-option-background: light-dark(hsl(var(--hue) 100% 20% / 10%), hsl(var(--hue) 50% 60% / 15%));
+      --ui-segmented-option-color: light-dark(hsl(var(--hue) 100% 20%), hsl(var(--hue) 50% 60%));
     }
   }
+  // stylelint-enable function-disallowed-list
 
   &__option--compact {
-    padding: 0 5px;
+    padding: rem-calc(0 5);
   }
 
   &__input {
     position: absolute;
-    opacity: 0;
     pointer-events: none;
+    opacity: 0;
   }
 
   &__swatch {
-    width: 14px;
-    height: 14px;
-    border: 1px solid #8885;
+    width: rem-calc(14);
+    height: rem-calc(14);
+    border: 1px solid var(--border-strong);
     border-radius: 50%;
 
     &--theme {
-      background: linear-gradient(135deg, #fff 50%, #111 50%);
+      background: linear-gradient(135deg, var(--preview-light) 50%, var(--preview-dark) 50%);
     }
 
     &--light {
-      background: #fff;
+      background: var(--preview-light);
     }
 
     &--dark {
-      background: #111;
+      background: var(--preview-dark);
     }
 
     &--checker {
-      background-color: #fff;
-      background-image: conic-gradient(#ddd 25%, transparent 0 50%, #ddd 0 75%, transparent 0);
-      background-size: 8px 8px;
+      background-color: var(--preview-light);
+      background-image: conic-gradient(var(--preview-checker) 25%, transparent 0 50%, var(--preview-checker) 0 75%, transparent 0);
+      background-size: rem-calc(8 8);
     }
   }
 }

@@ -38,62 +38,68 @@ const tokens = computed(() => highlight(props.value))
 </template>
 
 <style lang="scss">
-.copy-format {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  width: 100%;
-  min-height: 26px;
-  padding: 3px 6px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+@use '../styles/api' as *;
 
-  &:hover {
-    background: var(--bg-active);
+.copy-format {
+  --copy-format-background: transparent;
+  --copy-format-border: transparent;
+
+  display: flex;
+  gap: rem-calc(8);
+  align-items: baseline;
+  width: 100%;
+  min-height: rem-calc(26);
+  padding: rem-calc(3 6);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: var(--copy-format-background);
+  border: 1px solid var(--copy-format-border);
+  border-radius: rem-calc(4);
+
+  @media (hover: hover) {
+    &:hover {
+      --copy-format-background: var(--bg-active);
+    }
   }
 
   &.is-copied {
-    border-color: var(--primary);
-    background: var(--primary-soft);
+    --copy-format-background: var(--primary-soft);
+    --copy-format-border: var(--primary);
   }
 
   &__label {
     flex: none;
-    width: 62px;
+    width: rem-calc(62);
+    font-size: rem-calc(12);
     color: var(--text-muted);
-    font-size: 12px;
   }
 
   &__value {
     min-width: 0;
     overflow: hidden;
-    font-family: var(--font-mono);
-    font-size: 12px;
     text-overflow: ellipsis;
+    font-family: var(--font-mono);
+    font-size: rem-calc(12);
     white-space: nowrap;
   }
 
-  // Vitesse, the theme of Vite DevTools, darkened where needed for a 4.5:1 contrast
   &__token--string {
-    color: light-dark(#a0584a, #c98a7d);
+    color: var(--syntax-string);
   }
 
   &__token--tag,
   &__token--keyword {
-    color: light-dark(#1e754f, #4d9375);
+    color: var(--syntax-keyword);
   }
 
   &__token--attr {
-    color: light-dark(#85731a, #bd976a);
+    color: var(--syntax-attr);
   }
 
   &__token--fn {
-    color: light-dark(#4f7a33, #80a665);
+    color: var(--syntax-fn);
   }
 }
 </style>

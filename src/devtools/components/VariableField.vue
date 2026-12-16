@@ -88,36 +88,43 @@ function restore(): void {
 </template>
 
 <style lang="scss">
+@use '../styles/api' as *;
+
 .variable-field {
   &__head {
     display: flex;
+    gap: rem-calc(8);
     align-items: baseline;
-    gap: 8px;
-    margin-bottom: 4px;
+    margin-block-end: rem-calc(4);
   }
 
   &__name {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: rem-calc(12);
   }
 
   &__default {
-    min-width: 0;
-    padding: 0 5px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: none;
-    cursor: pointer;
-    color: var(--text-muted);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    --variable-field-default-border: var(--border);
+    --variable-field-default-color: var(--text-muted);
 
-    &:hover {
-      border-color: var(--primary);
-      color: var(--primary);
+    min-width: 0;
+    padding: rem-calc(0 5);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: var(--font-mono);
+    font-size: rem-calc(11);
+    color: var(--variable-field-default-color);
+    white-space: nowrap;
+    cursor: pointer;
+    background: none;
+    border: 1px solid var(--variable-field-default-border);
+    border-radius: var(--radius-full);
+
+    @media (hover: hover) {
+      &:hover {
+        --variable-field-default-border: var(--primary);
+        --variable-field-default-color: var(--primary);
+      }
     }
   }
 
@@ -128,17 +135,21 @@ function restore(): void {
   }
 
   &__input {
+    --variable-field-input-border: var(--border);
+
     width: 100%;
-    min-height: 28px;
-    padding: 3px 8px 3px 30px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg-active);
+    min-height: rem-calc(28);
+    padding-block: rem-calc(3);
+    padding-inline: rem-calc(30 8);
+    font: #{rem-calc(12)} var(--font-mono);
     color: inherit;
-    font: 12px var(--font-mono);
+    background: var(--bg-active);
+    border: 1px solid var(--variable-field-input-border);
+    border-radius: var(--radius);
 
     &:focus {
-      border-color: var(--primary);
+      --variable-field-input-border: var(--primary);
+
       outline: none;
     }
   }
@@ -146,17 +157,17 @@ function restore(): void {
   &__swatch,
   &__picker {
     position: absolute;
-    left: 7px;
-    width: 16px;
-    height: 16px;
-    border: 1px solid #8886;
-    border-radius: 4px;
+    inset-inline-start: rem-calc(7);
+    width: rem-calc(16);
+    height: rem-calc(16);
+    border: 1px solid var(--border-strong);
+    border-radius: rem-calc(4);
   }
 
   &__picker {
     padding: 0;
-    background: none;
     cursor: pointer;
+    background: none;
 
     &::-webkit-color-swatch-wrapper {
       padding: 0;
@@ -164,11 +175,11 @@ function restore(): void {
 
     &::-webkit-color-swatch {
       border: 0;
-      border-radius: 3px;
+      border-radius: rem-calc(3);
     }
 
     &.is-unknown {
-      opacity: .4;
+      opacity: 0.4;
     }
   }
 }

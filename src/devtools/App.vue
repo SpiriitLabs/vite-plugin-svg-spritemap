@@ -171,18 +171,21 @@ useEventListener(document, 'keydown', (event) => {
 </template>
 
 <style lang="scss">
+@use 'styles/api' as *;
+
 .panel {
-  --icon-card-size: 104px;
-  --icon-preview-size: 72px;
+  --icon-card-size: #{rem-calc(104)};
+  --icon-preview-size: #{rem-calc(72)};
+  --panel-sticky-top: var(--toolbar-height, #{rem-calc(45)});
 
   &--small {
-    --icon-card-size: 80px;
-    --icon-preview-size: 56px;
+    --icon-card-size: #{rem-calc(80)};
+    --icon-preview-size: #{rem-calc(56)};
   }
 
   &--large {
-    --icon-card-size: 152px;
-    --icon-preview-size: 112px;
+    --icon-card-size: #{rem-calc(152)};
+    --icon-preview-size: #{rem-calc(112)};
   }
 
   &.is-resizing {
@@ -192,8 +195,8 @@ useEventListener(document, 'keydown', (event) => {
 
   &__toolbar {
     position: sticky;
-    top: 0;
-    z-index: 1;
+    inset-block-start: 0;
+    z-index: var(--z-index-sticky);
   }
 
   &__layout {
@@ -207,11 +210,11 @@ useEventListener(document, 'keydown', (event) => {
   }
 
   &__list {
-    padding: 4px 12px 24px;
+    padding: rem-calc(4 12 24);
   }
 
   &__empty {
-    margin: 48px 12px;
+    margin: rem-calc(48 12);
     color: var(--text-muted);
     text-align: center;
   }
@@ -219,57 +222,59 @@ useEventListener(document, 'keydown', (event) => {
   // Straddles the border of the details, which it sits over
   &__resizer {
     position: sticky;
-    top: var(--toolbar-height, 45px);
-    z-index: 1;
+    inset-block-start: var(--panel-sticky-top);
+    z-index: var(--z-index-sticky);
+    display: none;
     flex: none;
-    height: calc(100vh - var(--toolbar-height, 45px));
-    margin: 0 -5px 0 -4px;
+    height: calc(100vh - var(--panel-sticky-top));
+    margin-inline: rem-calc(-4 -5);
   }
 
-  // Always there on a wide frame, so opening an icon never re-flows the grid
+  // A narrow frame shows the details as a sheet at the bottom, over the cards
   &__details {
-    position: sticky;
-    top: var(--toolbar-height, 45px);
-    flex: none;
-    width: var(--details-width, clamp(240px, 34%, 320px));
-    height: calc(100vh - var(--toolbar-height, 45px));
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--z-index-sheet);
+    max-height: 60vh;
   }
 
   &__toast {
     position: fixed;
-    bottom: 16px;
+    inset-block-end: rem-calc(16);
     left: 50%;
-    max-width: calc(100% - 32px);
+    max-width: calc(100% - #{rem-calc(32)});
   }
 
-  // A narrow frame gets a bottom sheet instead of a column
-  @media (max-width: 720px) {
-    &__resizer {
-      display: none;
-    }
-
-    &__details {
-      position: fixed;
-      inset: auto 0 0;
-      z-index: 2;
-      width: auto;
-      height: auto;
-      max-height: 60vh;
-    }
-
-    // The sheet floats over the grid, so it only shows while an icon is open
+  @include breakpoint(medium down) {
+    // The sheet floats over the cards, so it only shows while an icon is open
     &:not(.is-details-open) &__details {
       display: none;
     }
 
     // Lets the last cards scroll clear of the sheet
     &.is-details-open &__list {
-      padding-bottom: 60vh;
+      padding-block-end: 60vh;
     }
 
     &.is-details-open &__toast {
-      top: calc(var(--toolbar-height, 45px) + 8px);
-      bottom: auto;
+      inset-block: calc(var(--panel-sticky-top) + #{rem-calc(8)}) auto;
+    }
+  }
+
+  // Always there on a wide frame, so opening an icon never re-flows the grid
+  @include breakpoint(large) {
+    &__resizer {
+      display: block;
+    }
+
+    &__details {
+      position: sticky;
+      inset: var(--panel-sticky-top) auto auto;
+      z-index: auto;
+      flex: none;
+      width: var(--details-width, clamp(#{rem-calc(240)}, 34%, #{rem-calc(320)}));
+      height: calc(100vh - var(--panel-sticky-top));
+      max-height: none;
     }
   }
 }

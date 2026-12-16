@@ -54,21 +54,23 @@ function toggle(): void {
 </template>
 
 <style lang="scss">
+@use '../styles/api' as *;
+
 .sprite-section {
-  border-bottom: 1px solid var(--border);
+  border-block-end: 1px solid var(--border);
 
   &:last-child {
-    border-bottom: 0;
+    border-block-end: 0;
   }
 
   &__summary {
     display: flex;
+    gap: rem-calc(8);
     align-items: center;
-    gap: 8px;
-    padding: 10px 0;
+    padding: rem-calc(10 0);
     cursor: pointer;
-    list-style: none;
     user-select: none;
+    list-style: none;
 
     &::-webkit-details-marker {
       display: none;
@@ -76,12 +78,12 @@ function toggle(): void {
   }
 
   &__chevron {
-    --ui-glyph-size: 14px;
+    --ui-glyph-size: #{rem-calc(14)};
 
     color: var(--text-muted);
 
     @media (prefers-reduced-motion: no-preference) {
-      transition: rotate .15s;
+      transition: rotate 0.15s;
     }
   }
 
@@ -95,29 +97,29 @@ function toggle(): void {
 
   &__route {
     overflow: hidden;
-    color: var(--text-muted);
-    font-family: var(--font-mono);
-    font-size: 12px;
     text-overflow: ellipsis;
+    font-family: var(--font-mono);
+    font-size: rem-calc(12);
+    color: var(--text-muted);
     white-space: nowrap;
   }
 
   &__count {
-    margin-left: auto;
-    padding: 0 7px;
-    border-radius: 999px;
-    background: var(--bg-active);
-    color: var(--text-muted);
-    font-size: 12px;
+    padding: rem-calc(0 7);
+    margin-inline-start: auto;
+    font-size: rem-calc(12);
     font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    background: var(--bg-active);
+    border-radius: var(--radius-full);
   }
 
   &__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--icon-card-size, 104px), 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(var(--icon-card-size, #{rem-calc(104)}), 1fr));
+    gap: rem-calc(8);
+    padding: rem-calc(0 0 12);
     margin: 0;
-    padding: 0 0 12px;
     list-style: none;
   }
 }

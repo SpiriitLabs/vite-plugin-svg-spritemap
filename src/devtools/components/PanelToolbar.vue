@@ -93,41 +93,45 @@ defineExpose({
 </template>
 
 <style lang="scss">
-@use '../styles/mixins';
+@use '../styles/api' as *;
 
+// A narrow frame has two rows at most: the search, then the settings on one scrolling line
 .panel-toolbar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: rem-calc(8 12);
   align-items: center;
-  gap: 8px 12px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-  background: light-dark(#ffffffd9, #050505cc);
+  padding: rem-calc(8 12);
+  background: var(--bg-toolbar);
+  border-block-end: 1px solid var(--border);
   backdrop-filter: blur(7px);
 
   &__title {
     // Takes the free space of a single row, so the controls sit at its end
-    flex: 1 0 auto;
     display: flex;
+    flex: 1 0 auto;
+    gap: rem-calc(8);
+
     // The heading and the summary differ in size: centered, their baselines would not meet
     align-items: baseline;
-    gap: 8px;
     min-width: 0;
   }
 
   &__logo {
     flex: none;
     align-self: center;
-    width: 32px;
-    height: 32px;
+    width: rem-calc(32);
+    height: rem-calc(32);
+
     // The mark's viewBox has room around the tiles, which would look like a gap.
     // Vertically it also has to stay shorter than the text, or the texts leave the center
-    margin: -6px -2px -6px -6px;
+    margin-block: rem-calc(-6);
+    margin-inline: rem-calc(-6 -2);
   }
 
   &__heading {
     margin: 0;
-    font-size: 14px;
+    font-size: rem-calc(14);
     font-weight: 600;
     white-space: nowrap;
   }
@@ -140,32 +144,32 @@ defineExpose({
   &__search {
     position: relative;
     display: flex;
+    flex: 1 1 rem-calc(200);
+    grid-column: 2 / 4;
     align-items: center;
-    flex: 1 1 200px;
-    max-width: 320px;
   }
 
   &__search-icon {
     position: absolute;
-    left: 8px;
-    width: 15px;
-    height: 15px;
+    inset-inline-start: rem-calc(8);
+    width: rem-calc(15);
+    height: rem-calc(15);
+    pointer-events: none;
     fill: none;
     stroke: var(--text-muted);
     stroke-width: 2;
     stroke-linecap: round;
-    pointer-events: none;
   }
 
   &__search-input {
     width: 100%;
-    min-height: 28px;
-    padding: 3px 28px;
+    min-height: rem-calc(28);
+    padding: rem-calc(3 28);
+    font: inherit;
+    color: inherit;
+    background: var(--bg-base);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: var(--bg-base);
-    color: inherit;
-    font: inherit;
 
     &:focus-visible {
       outline-offset: -1px;
@@ -174,13 +178,15 @@ defineExpose({
 
   &__search-key {
     position: absolute;
-    right: 6px;
-    padding: 0 5px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    inset-inline-end: rem-calc(6);
+    padding: rem-calc(0 5);
+
+    // The line height is the height of the key
+    font: #{rem-calc(11)}/#{rem-calc(16)} var(--font-mono);
     color: var(--text-muted);
-    font: 11px/16px var(--font-mono);
     pointer-events: none;
+    border: 1px solid var(--border);
+    border-radius: rem-calc(4);
   }
 
   &__search-input:focus ~ &__search-key,
@@ -188,9 +194,13 @@ defineExpose({
     opacity: 0;
   }
 
-  // Lets the groups sit on the toolbar row until a narrow frame gives them their own
   &__settings {
-    display: contents;
+    display: flex;
+    grid-column: 1 / 3;
+    gap: rem-calc(8);
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   &__setting {
@@ -198,61 +208,61 @@ defineExpose({
   }
 
   &__docs {
-    // At the right end of its row, however the toolbar wraps
-    margin-left: auto;
+    --panel-toolbar-docs-background: transparent;
+    --panel-toolbar-docs-color: var(--text-muted);
+
     display: flex;
+    grid-column: 3;
+    gap: rem-calc(4);
     align-items: center;
-    gap: 4px;
-    min-height: 28px;
-    padding: 0 8px;
+    min-height: rem-calc(28);
+    padding: rem-calc(0 8);
+
+    // At the end of its row, however the toolbar wraps
+    margin-inline-start: auto;
+    color: var(--panel-toolbar-docs-color);
+    text-decoration: none;
+    background: var(--panel-toolbar-docs-background);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    color: var(--text-muted);
-    text-decoration: none;
-    transition: background-color .15s, color .15s;
+    transition: background-color 0.15s, color 0.15s;
 
-    &:hover {
-      background: var(--bg-active);
-      color: var(--text);
+    @media (hover: hover) {
+      &:hover {
+        --panel-toolbar-docs-background: var(--bg-active);
+        --panel-toolbar-docs-color: var(--text);
+      }
     }
   }
 
   &__docs-icon {
-    width: 14px;
-    height: 14px;
+    width: rem-calc(14);
+    height: rem-calc(14);
     fill: none;
-    stroke: currentColor;
+    stroke: currentcolor;
     stroke-width: 1.75;
     stroke-linejoin: round;
   }
 
-  // Two toolbar rows at most: the search, then the settings on one scrolling line
-  @media (max-width: 640px) {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-
+  @include breakpoint(small down) {
     &__heading,
     &__summary,
     &__docs-text {
-      @include mixins.visually-hidden;
+      @include visually-hidden;
     }
+  }
+
+  @include breakpoint(medium) {
+    display: flex;
+    flex-wrap: wrap;
 
     &__search {
-      grid-column: 2 / 4;
-      max-width: none;
+      max-width: rem-calc(320);
     }
 
-    &__docs {
-      grid-column: 3;
-    }
-
+    // Lets the groups sit on the toolbar row
     &__settings {
-      grid-column: 1 / 3;
-      display: flex;
-      gap: 8px;
-      min-width: 0;
-      overflow-x: auto;
-      scrollbar-width: none;
+      display: contents;
     }
   }
 }

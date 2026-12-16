@@ -217,45 +217,48 @@ watch(selected, async (icon) => {
 </template>
 
 <style lang="scss">
+@use '../styles/api' as *;
+
+// A narrow frame shows it as a sheet at the bottom
 .icon-details {
-  padding: 0 12px 12px;
+  padding: rem-calc(0 12 12);
   overflow-y: auto;
-  border-left: 1px solid var(--border);
   background: var(--bg-base);
+  border-block-start: 1px solid var(--border);
+  box-shadow: var(--shadow-details-sheet);
 
   // Focused by script when an icon opens, which is no place to show a ring
   &:focus {
     outline: none;
   }
 
-  // A narrow frame shows it as a sheet at the bottom
-  @media (max-width: 720px) {
-    border-top: 1px solid var(--border);
-    border-left: 0;
-    box-shadow: 0 -8px 24px #0003;
+  @include breakpoint(large) {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--border);
+    box-shadow: none;
   }
 
   &__empty {
-    padding-top: 14px;
+    padding-block-start: rem-calc(14);
+    font-size: rem-calc(12);
     color: var(--text-muted);
-    font-size: 12px;
   }
 
   &__hint {
-    margin: 0 0 14px;
+    margin: rem-calc(0 0 14);
   }
 
   &__keys {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 6px 10px;
+    gap: rem-calc(6 10);
     align-items: center;
     margin: 0;
   }
 
   &__keys-term {
     display: flex;
-    gap: 3px;
+    gap: rem-calc(3);
   }
 
   &__keys-action {
@@ -263,158 +266,179 @@ watch(selected, async (icon) => {
   }
 
   &__key {
-    min-width: 18px;
-    padding: 0 4px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    font: 11px/16px var(--font-mono);
+    min-width: rem-calc(18);
+    padding: rem-calc(0 4);
+
+    // The line height is the height of the key
+    font: #{rem-calc(11)}/#{rem-calc(16)} var(--font-mono);
     text-align: center;
+    border: 1px solid var(--border);
+    border-radius: rem-calc(4);
   }
 
   &__header {
     position: sticky;
-    top: 0;
-    z-index: 1;
+    inset-block-start: 0;
+    z-index: var(--z-index-sticky);
     display: flex;
+    gap: rem-calc(8);
     align-items: center;
-    gap: 8px;
-    padding: 10px 0 4px;
+    padding: rem-calc(10 0 4);
     background: var(--bg-base);
   }
 
   &__title {
     margin: 0;
     overflow: hidden;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: 600;
     text-overflow: ellipsis;
+    font-family: var(--font-mono);
+    font-size: rem-calc(13);
+    font-weight: 600;
     white-space: nowrap;
   }
 
   &__close,
   &__edit {
-    --ui-glyph-size: 14px;
+    --ui-glyph-size: #{rem-calc(14)};
+    --icon-details-button-background: transparent;
+    --icon-details-button-color: var(--text-muted);
 
     display: grid;
     flex: none;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: rem-calc(24);
+    height: rem-calc(24);
     padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--text-muted);
+    color: var(--icon-details-button-color);
     cursor: pointer;
+    background: var(--icon-details-button-background);
+    border: 0;
+    border-radius: rem-calc(4);
 
-    &:hover {
-      background: var(--bg-active);
-      color: var(--text);
+    @media (hover: hover) {
+      &:hover {
+        --icon-details-button-background: var(--bg-active);
+        --icon-details-button-color: var(--text);
+      }
     }
   }
 
   &__close {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   &__source {
     display: flex;
+    gap: rem-calc(4);
     align-items: center;
-    gap: 4px;
   }
 
   &__file {
+    --icon-details-file-color: var(--text-muted);
+
     min-width: 0;
     padding: 0;
     overflow: hidden;
-    border: 0;
-    background: none;
-    color: var(--text-muted);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    text-align: left;
     text-overflow: ellipsis;
+    font-family: var(--font-mono);
+    font-size: rem-calc(11);
+    color: var(--icon-details-file-color);
+    text-align: start;
     white-space: nowrap;
     cursor: pointer;
+    background: none;
+    border: 0;
 
-    &:hover,
+    @media (hover: hover) {
+      &:hover {
+        --icon-details-file-color: var(--primary);
+      }
+    }
+
     &.is-copied {
-      color: var(--primary);
+      --icon-details-file-color: var(--primary);
     }
   }
 
   &__meta {
-    margin: 2px 0 10px;
-    color: var(--text-muted);
-    font-size: 11px;
+    margin: rem-calc(2 0 10);
+    font-size: rem-calc(11);
     font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
   }
 
   &__heading {
-    margin: 14px 0 6px;
-    color: var(--text-muted);
-    font-size: 11px;
+    margin: rem-calc(14 0 6);
+    font-size: rem-calc(11);
     font-weight: 600;
-    letter-spacing: .04em;
+    color: var(--text-muted);
     text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
 
   &__formats {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    margin: 0;
+    gap: rem-calc(2);
     padding: 0;
+    margin: 0;
     list-style: none;
   }
 
   &__note {
-    margin: 0 0 10px;
-    padding: 6px 8px;
+    padding: rem-calc(6 8);
+    margin: rem-calc(0 0 10);
+    font-size: rem-calc(12);
+    color: var(--warning-text);
+    background: var(--warning-bg);
     border-radius: var(--radius);
-    background: light-dark(#fef3c7, #422006);
-    color: light-dark(#92400e, #fcd34d);
-    font-size: 12px;
   }
 
   &__fields {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin: 0 0 12px;
+    gap: rem-calc(10);
     padding: 0;
+    margin: rem-calc(0 0 12);
     list-style: none;
   }
 
   &__actions {
     display: flex;
-    gap: 6px;
+    gap: rem-calc(6);
   }
 
   &__action {
-    min-height: 28px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
+    --icon-details-action-background: transparent;
+    --icon-details-action-border: var(--border);
+    --icon-details-action-color: currentcolor;
 
-    &:hover:enabled {
-      background: var(--bg-active);
+    min-height: rem-calc(28);
+    padding: rem-calc(0 10);
+    font: inherit;
+    color: var(--icon-details-action-color);
+    cursor: pointer;
+    background: var(--icon-details-action-background);
+    border: 1px solid var(--icon-details-action-border);
+    border-radius: var(--radius);
+
+    @media (hover: hover) {
+      &:hover {
+        --icon-details-action-background: var(--bg-active);
+      }
     }
 
     &.is-copied {
-      border-color: var(--primary);
-      color: var(--primary);
+      --icon-details-action-border: var(--primary);
+      --icon-details-action-color: var(--primary);
     }
 
     &:disabled {
-      color: var(--text-muted);
+      --icon-details-action-background: transparent;
+      --icon-details-action-color: var(--text-muted);
+
       cursor: default;
-      opacity: .6;
+      opacity: 0.6;
     }
   }
 }

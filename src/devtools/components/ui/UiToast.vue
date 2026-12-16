@@ -23,25 +23,29 @@ const props = withDefaults(defineProps<{
 </template>
 
 <style lang="scss">
+@use '../../styles/api' as *;
+
 .ui-toast {
-  padding: 6px 12px;
+  --ui-toast-border: var(--border);
+
+  padding: rem-calc(6 12);
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-base);
-  box-shadow: 0 4px 16px #0002;
-  font-family: var(--font-mono);
-  font-size: 12px;
   text-overflow: ellipsis;
+  font-family: var(--font-mono);
+  font-size: rem-calc(12);
   white-space: nowrap;
+  pointer-events: none;
+  background: var(--bg-base);
+  border: 1px solid var(--ui-toast-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
   opacity: 0;
   translate: -50% 0;
-  transition: opacity .15s;
-  pointer-events: none;
+  transition: opacity 0.15s;
 
   @media (prefers-reduced-motion: no-preference) {
-    translate: -50% 8px;
-    transition: opacity .15s, translate .15s;
+    translate: -50% rem-calc(8);
+    transition: opacity 0.15s, translate 0.15s;
   }
 
   &.is-visible {
@@ -50,8 +54,9 @@ const props = withDefaults(defineProps<{
   }
 
   &.is-failed {
-    border-color: #f871714d;
-    color: light-dark(#dc2626, #f87171);
+    --ui-toast-border: var(--error-border);
+
+    color: var(--error-text);
   }
 }
 </style>

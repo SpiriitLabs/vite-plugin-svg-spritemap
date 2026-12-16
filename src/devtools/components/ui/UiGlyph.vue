@@ -21,12 +21,14 @@ const PATHS: Record<GlyphName, string> = {
 </template>
 
 <style lang="scss">
+@use '../../styles/api' as *;
+
 .ui-glyph {
   flex: none;
-  width: var(--ui-glyph-size, 12px);
-  height: var(--ui-glyph-size, 12px);
+  width: var(--ui-glyph-size, #{rem-calc(12)});
+  height: var(--ui-glyph-size, #{rem-calc(12)});
   fill: none;
-  stroke: currentColor;
+  stroke: currentcolor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;

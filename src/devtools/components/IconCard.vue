@@ -102,29 +102,36 @@ function onKeydown(event: KeyboardEvent): void {
 </template>
 
 <style lang="scss">
+@use '../styles/api' as *;
+
 .icon-card {
   position: relative;
 
   &__button {
+    --icon-card-border: var(--border);
+
     display: flex;
     flex-direction: column;
     width: 100%;
     height: 100%;
     padding: 0;
     overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg-base);
-    color: inherit;
     font: inherit;
-    text-align: left;
+    color: inherit;
+    text-align: start;
     cursor: pointer;
-    // Keeps a card focused with the arrow keys clear of the sticky toolbar
-    scroll-margin: calc(var(--toolbar-height, 45px) + 8px) 0 8px;
-    transition: border-color .15s, box-shadow .15s;
 
-    &:hover {
-      border-color: var(--primary);
+    // Keeps a card focused with the arrow keys clear of the sticky toolbar
+    scroll-margin-block: calc(var(--toolbar-height, #{rem-calc(45)}) + #{rem-calc(8)}) rem-calc(8);
+    background: var(--bg-base);
+    border: 1px solid var(--icon-card-border);
+    border-radius: var(--radius);
+    transition: border-color 0.15s, box-shadow 0.15s;
+
+    @media (hover: hover) {
+      &:hover {
+        --icon-card-border: var(--primary);
+      }
     }
 
     &:focus-visible {
@@ -133,45 +140,46 @@ function onKeydown(event: KeyboardEvent): void {
   }
 
   &.is-selected &__button {
-    border-color: var(--primary);
+    --icon-card-border: var(--primary);
   }
 
   // The card whose copy button was just used
   &.is-copied &__button {
-    border-color: var(--primary);
+    --icon-card-border: var(--primary);
+
     box-shadow: 0 0 0 3px var(--primary-soft);
   }
 
   &__label {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: rem-calc(2);
     min-width: 0;
-    padding: 6px 8px 7px;
-    border-top: 1px solid var(--border);
+    padding: rem-calc(6 8 7);
+    border-block-start: 1px solid var(--border);
   }
 
   &__name {
     overflow: hidden;
-    font-family: var(--font-mono);
-    font-size: 12px;
     text-overflow: ellipsis;
+    font-family: var(--font-mono);
+    font-size: rem-calc(12);
     white-space: nowrap;
   }
 
   &__meta {
     display: flex;
+    gap: rem-calc(4);
     align-items: center;
-    gap: 4px;
     min-width: 0;
-    color: var(--text-muted);
-    font-size: 11px;
+    font-size: rem-calc(11);
     font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
   }
 
   &__size {
     min-width: 0;
-    margin-right: auto;
+    margin-inline-end: auto;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -180,63 +188,75 @@ function onKeydown(event: KeyboardEvent): void {
   // Part of the card: says the icon has variables or paints with currentColor, which its details let you try
   &__vars,
   &__color {
+    --icon-card-chip-background: var(--primary-soft);
+    --icon-card-chip-color: var(--primary);
+
     flex: none;
-    padding: 0 4px;
-    border-radius: 4px;
-    background: var(--primary-soft);
-    color: var(--primary);
+    padding: rem-calc(0 4);
     font-family: var(--font-mono);
-    font-size: 10px;
-    line-height: 16px;
+    font-size: rem-calc(10);
+
+    // The height of the chip
+    line-height: rem-calc(16);
+    color: var(--icon-card-chip-color);
     white-space: pre;
+    background: var(--icon-card-chip-background);
+    border-radius: rem-calc(4);
   }
 
   &.is-selected &__vars,
   &.is-selected &__color {
-    background: var(--primary);
-    color: var(--bg-base);
+    --icon-card-chip-background: var(--primary);
+    --icon-card-chip-color: var(--bg-base);
   }
 
   // Copies the icon in the Copy as format. Its own chip, since the preview background can be anything
   &__copy {
-    --ui-glyph-size: 15px;
+    --ui-glyph-size: #{rem-calc(15)};
+    --icon-card-copy-border: var(--border);
+    --icon-card-copy-color: var(--text);
 
     position: absolute;
-    top: 6px;
-    right: 6px;
+    inset-block-start: rem-calc(6);
+    inset-inline-end: rem-calc(6);
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: rem-calc(28);
+    height: rem-calc(28);
     padding: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg-base);
-    color: var(--text);
-    box-shadow: 0 1px 3px #0002;
+    color: var(--icon-card-copy-color);
     cursor: pointer;
-    transition: opacity .15s, border-color .15s, color .15s;
+    background: var(--bg-base);
+    border: 1px solid var(--icon-card-copy-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-hard);
+    transition: opacity 0.15s, border-color 0.15s, color 0.15s;
 
     // Hidden only where a pointer can hover: a touch screen always shows it
     @media (hover: hover) {
       opacity: 0;
-    }
 
-    &:hover {
-      border-color: var(--primary);
-      color: var(--primary);
+      &:hover {
+        --icon-card-copy-border: var(--primary);
+        --icon-card-copy-color: var(--primary);
+      }
     }
   }
 
-  &:hover &__copy,
+  @media (hover: hover) {
+    &:hover &__copy {
+      opacity: 1;
+    }
+  }
+
   &:focus-within &__copy,
   &.is-copied &__copy {
     opacity: 1;
   }
 
   &.is-copied &__copy {
-    border-color: var(--primary);
-    color: var(--primary);
+    --icon-card-copy-border: var(--primary);
+    --icon-card-copy-color: var(--primary);
   }
 
   // A small card only has room for the count
@@ -245,10 +265,10 @@ function onKeydown(event: KeyboardEvent): void {
   }
 
   &--small &__copy {
-    top: 4px;
-    right: 4px;
-    width: 24px;
-    height: 24px;
+    inset-block-start: rem-calc(4);
+    inset-inline-end: rem-calc(4);
+    width: rem-calc(24);
+    height: rem-calc(24);
   }
 }
 </style>

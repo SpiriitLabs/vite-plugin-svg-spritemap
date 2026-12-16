@@ -77,28 +77,38 @@ function onKeydown(event: KeyboardEvent): void {
 </template>
 
 <style lang="scss">
+@use '../styles/api' as *;
+
 .panel-resizer {
-  width: 9px;
-  cursor: col-resize;
+  --panel-resizer-line: transparent;
+
+  width: rem-calc(9);
   touch-action: none;
+  cursor: col-resize;
+
+  &::after {
+    position: absolute;
+    inset: rem-calc(0 3);
+    content: '';
+    background: var(--panel-resizer-line);
+    transition: background-color 0.15s;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      --panel-resizer-line: var(--primary);
+    }
+  }
 
   // The line itself is the focus indicator
   &:focus-visible {
+    --panel-resizer-line: var(--primary);
+
     outline: none;
   }
 
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0 3px;
-    background: transparent;
-    transition: background-color .15s;
-  }
-
-  &:hover::after,
-  &:focus-visible::after,
-  &.is-resizing::after {
-    background: var(--primary);
+  &.is-resizing {
+    --panel-resizer-line: var(--primary);
   }
 }
 </style>

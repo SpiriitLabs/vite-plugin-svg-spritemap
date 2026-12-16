@@ -40,38 +40,46 @@ const style = computed(() => ({
 </template>
 
 <style lang="scss">
+@use '../styles/api' as *;
+
 .icon-preview {
+  --icon-preview-background: var(--bg-secondary);
+  --icon-preview-color: var(--text);
+
   position: relative;
   display: grid;
   place-items: center;
-  height: var(--icon-preview-size, 72px);
-  padding: 14px;
-  background: var(--bg-secondary);
-  color: var(--text);
+  height: var(--icon-preview-size, #{rem-calc(72)});
+  padding: rem-calc(14);
+  color: var(--icon-preview-color);
+  background: var(--icon-preview-background);
 
   &__svg {
+    --icon-preview-svg-limit: var(--icon-preview-limit, calc(var(--icon-preview-size, #{rem-calc(72)}) - #{rem-calc(28)}));
+
     width: 100%;
+    max-width: var(--icon-preview-svg-limit);
     height: 100%;
-    max-width: var(--icon-preview-limit, calc(var(--icon-preview-size, 72px) - 28px));
-    max-height: var(--icon-preview-limit, calc(var(--icon-preview-size, 72px) - 28px));
+    max-height: var(--icon-preview-svg-limit);
     overflow: visible;
   }
 
   &--light {
-    background: #fff;
-    color: #262626;
+    --icon-preview-background: var(--preview-light);
+    --icon-preview-color: var(--preview-light-text);
   }
 
   &--dark {
-    background: #111;
-    color: #e5e5e5;
+    --icon-preview-background: var(--preview-dark);
+    --icon-preview-color: var(--preview-dark-text);
   }
 
   &--checker {
-    background-color: #fff;
-    background-image: conic-gradient(#ddd 25%, transparent 0 50%, #ddd 0 75%, transparent 0);
-    background-size: 8px 8px;
-    color: #262626;
+    --icon-preview-background: var(--preview-light);
+    --icon-preview-color: var(--preview-light-text);
+
+    background-image: conic-gradient(var(--preview-checker) 25%, transparent 0 50%, var(--preview-checker) 0 75%, transparent 0);
+    background-size: rem-calc(8 8);
   }
 
   &--large {
@@ -79,7 +87,7 @@ const style = computed(() => ({
 
     // A definite track, or the svg sizes itself from its width and overflows
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    height: clamp(88px, 22vh, 140px);
+    height: clamp(#{rem-calc(88)}, 22vh, #{rem-calc(140)});
     border: 1px solid var(--border);
     border-radius: var(--radius);
   }
