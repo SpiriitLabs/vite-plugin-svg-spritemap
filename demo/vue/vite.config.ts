@@ -4,6 +4,9 @@ import { defineConfig } from 'vite'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  devtools: {
+    apply: 'serve',
+  },
   plugins: [
     vue(),
     VitePluginSvgSpritemap('./../_fixtures/icons/*.svg', {
