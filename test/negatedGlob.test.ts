@@ -68,6 +68,10 @@ describe('negated icon patterns in dev', () => {
         `!${getPath('./fixtures/basic/svg/vite.svg')}`,
       ],
     ],
+    [
+      'directory',
+      ['{svg,flags}/*.svg', '!flags/', '!svg/vite.svg'],
+    ],
   ])('keeps the %s negated pattern as the first scan does', async (_label, pattern) => {
     const dev = await devPlugin(pattern)
     expect(await spritemapOf(dev)).not.toContain('id="sprite-vite"')

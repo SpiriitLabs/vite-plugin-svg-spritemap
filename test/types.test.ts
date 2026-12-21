@@ -317,6 +317,14 @@ describe('types class', () => {
       'absolute',
       [`${root}/svg/*.svg`, `!${root}/svg/skip.svg`],
     ],
+    [
+      'directory',
+      ['**/*.svg', '!flags', '!svg/skip.svg'],
+    ],
+    [
+      'wildcard-ended',
+      ['svg/*', '!svg/skip*'],
+    ],
   ])('leaves out the icons of a %s negated group pattern', (_label, glob) => {
     const { options } = createOptions({
       types: {

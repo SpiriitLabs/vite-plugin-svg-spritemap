@@ -13,7 +13,7 @@ export default {
 }
 ```
 
-In an array, a glob starting with `!` leaves out the files it matches, at startup and when the dev server sees a file being added or changed. A glob starting with `!(` is an extglob and still adds files.
+In an array, a glob starting with `!` leaves out the files it matches, at startup and when the dev server sees a file being added or changed. A glob naming a directory, such as `!./src/icons/legacy`, leaves out every file in it. A glob starting with `!(` is an extglob and still adds files.
 
 ```ts
 VitePluginSvgSpritemap(['./src/icons/*.svg', '!./src/icons/legacy-*.svg'])

@@ -6,8 +6,9 @@ import { normalizePath } from 'vite'
 
 /**
  * Match a file the way tinyglobby scans for it: a leading `!` (not `!(`, an
- * extglob) moves the pattern to `ignore`, and every pattern, an absolute one
- * included, is read relative to the root.
+ * extglob) moves the pattern to `ignore`, a pattern naming a directory takes
+ * in its files, and every pattern, an absolute one included, is read relative
+ * to the root.
  * @param glob - The pattern(s), as given to the plugin
  * @param root - The Vite root
  * @param options - Extra picomatch options
@@ -16,9 +17,15 @@ import { normalizePath } from 'vite'
 export function createGlobMatcher(glob: Glob, root: string, options: PicomatchOptions = {}): (file: string) => boolean {
   const posixRoot = normalizePath(root)
   const escapedRoot = escapePath(posixRoot)
-  const toRelative = (pattern: string): string => isAbsolute(pattern)
-    ? posix.relative(escapedRoot, pattern)
-    : posix.normalize(pattern)
+  const toRelative = (pattern: string): string => {
+    const trimmed = pattern.replace(/\/$/, '')
+    const expanded = trimmed.endsWith('*')
+      ? trimmed
+      : `${trimmed}/**`
+    return isAbsolute(expanded)
+      ? posix.relative(escapedRoot, expanded)
+      : posix.normalize(expanded)
+  }
 
   const match: string[] = []
   const ignore: string[] = []
