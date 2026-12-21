@@ -17,5 +17,13 @@ export const useSpritemaps = createGlobalState(() => {
   const { eventSource } = useEventSource('events')
   useEventListener(eventSource, 'message', () => execute())
 
+  // A stream that opens again may have missed a change, or reached another server
+  let opened = false
+  useEventListener(eventSource, 'open', () => {
+    if (opened)
+      execute()
+    opened = true
+  })
+
   return { spritemaps, loaded, failed }
 })

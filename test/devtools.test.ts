@@ -668,6 +668,32 @@ describe('devtools panel', () => {
 
     await page.close()
   })
+
+  it('reads the icons again once the event stream opens again', async () => {
+    const page = await browser.newPage()
+    let streams = 0
+    await page.route('**/events', (route) => {
+      streams++
+      // The first stream ends at once, as one cut by a restart of the server does
+      return streams === 1
+        ? route.fulfill({ contentType: 'text/event-stream', body: 'retry: 50\n\n' })
+        : route.continue()
+    })
+    let requests = 0
+    await page.route('**/api', (route) => {
+      requests++
+      return requests === 1
+        ? route.fulfill({ json: [] })
+        : route.continue()
+    })
+    await page.goto(panelUrl)
+
+    const summary = page.locator('.panel-toolbar__summary')
+    await expect.poll(() => summary.textContent()).toBe('8 icons · 3 spritemaps')
+    expect(requests).toBe(2)
+
+    await page.close()
+  })
 })
 
 describe('devtools panel, icons sharing an id', () => {
