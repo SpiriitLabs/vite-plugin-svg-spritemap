@@ -48,7 +48,7 @@ function toggle(): void {
       <span class="sprite-section__count">{{ count }}</span>
     </summary>
     <ul class="sprite-section__grid">
-      <IconCard v-for="icon in props.icons" :key="icon.id" :spritemap="props.spritemap" :icon />
+      <IconCard v-for="icon in props.icons" :key="icon.file" :spritemap="props.spritemap" :icon />
     </ul>
   </details>
 </template>

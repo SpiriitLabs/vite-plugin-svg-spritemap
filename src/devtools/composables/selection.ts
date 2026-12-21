@@ -11,8 +11,8 @@ export const DETAILS_ID = 'icon-details'
 export const useSelection = createGlobalState(() => {
   const { spritemaps } = useSpritemaps()
 
-  /** The icon whose details are shown, and the values typed for its variables */
-  const selected = ref<{ sprite: string, id: string }>()
+  /** The icon whose details are shown, by its file: two icons of a spritemap can share an id */
+  const selected = ref<{ sprite: string, file: string }>()
   const overrides = ref<Record<string, string>>({})
   /** The color typed for an icon that paints with `currentColor`, empty while it inherits one */
   const color = ref('')
@@ -21,7 +21,7 @@ export const useSelection = createGlobalState(() => {
 
   const current = computed(() => {
     const spritemap = spritemaps.value.find(({ name }) => name === selected.value?.sprite)
-    const icon = spritemap?.icons.find(({ id }) => id === selected.value?.id)
+    const icon = spritemap?.icons.find(({ file }) => file === selected.value?.file)
     return spritemap && icon
       ? { spritemap, icon }
       : undefined
@@ -35,11 +35,11 @@ export const useSelection = createGlobalState(() => {
     : [])
 
   function isSelected(spritemap: DevtoolsSpritemap, icon: DevtoolsIcon): boolean {
-    return selected.value?.sprite === spritemap.name && selected.value.id === icon.id
+    return selected.value?.sprite === spritemap.name && selected.value.file === icon.file
   }
 
   function open(spritemap: DevtoolsSpritemap, icon: DevtoolsIcon, button?: HTMLElement): void {
-    selected.value = { sprite: spritemap.name, id: icon.id }
+    selected.value = { sprite: spritemap.name, file: icon.file }
     overrides.value = {}
     color.value = ''
     opener.value = button
