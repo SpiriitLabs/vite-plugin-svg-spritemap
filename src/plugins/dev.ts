@@ -184,7 +184,7 @@ export default function DevPlugin(shared: Shared): Plugin {
             ...shared.options,
             route: { ...shared.options.route, url: shared.routeUrlBase },
           } satisfies Options
-          return generateHMR(event, svgManager.spritemap, optionsWithBase)
+          return generateHMR(event, svgManager.spritemap, optionsWithBase, routeNames)
         }
       },
     },
@@ -292,7 +292,7 @@ export default function DevPlugin(shared: Shared): Plugin {
 
       // Invalidated but not returned, the event above patches the page: a
       // reload still has to get the spritemap `injectSvgOnDev` bakes into it
-      const client = this.environment.moduleGraph.getModuleById(clientModuleId)
+      const client = shared.options.injectSvgOnDev && this.environment.moduleGraph.getModuleById(clientModuleId)
       if (client)
         this.environment.moduleGraph.invalidateModule(client)
 

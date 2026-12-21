@@ -4,17 +4,20 @@ import { DEFAULT_ROUTE_NAME } from '@helpers/routeModule'
 /** The client module a page loads, the same for every instance */
 export const CLIENT_MODULE_ID = '/@vite-plugin-svg-spritemap/client'
 
-/** The client module of one instance, which `CLIENT_MODULE_ID` imports */
+/**
+ * The client module of one instance, which `CLIENT_MODULE_ID` imports. The `.js`
+ * keeps a route such as `/sprite.svg` from being served as an asset
+ */
 export function createClientModuleId(routeUrl: string): string {
-  return `${CLIENT_MODULE_ID}${routeUrl}`
+  return `${CLIENT_MODULE_ID}${routeUrl}.js`
 }
 
 /**
- * Id of the element `injectSvgOnDev` puts an instance's spritemap in. The
- * default instance keeps the id a single instance has always used
+ * Id of the element `injectSvgOnDev` puts an instance's spritemap in. A single
+ * instance, or the one named `spritemap` among several, keeps the id it always had
  */
-export function injectedWrapperId(routeName: string): string {
-  return routeName === DEFAULT_ROUTE_NAME
+export function injectedWrapperId(routeName: string, routeNames: string[]): string {
+  return routeNames.length === 1 || routeName === DEFAULT_ROUTE_NAME
     ? 'vite-plugin-svg-spritemap'
     : `vite-plugin-svg-spritemap-${routeName}`
 }
@@ -28,8 +31,8 @@ export function generateClientEntry(routeUrls: string[]): string {
 }
 
 /** Source of one instance's client module, which only handles the updates of its own route */
-export function generateHMR(event: string, spritemap: string | undefined, options: Options) {
-  const wrapperId = JSON.stringify(injectedWrapperId(options.route.name))
+export function generateHMR(event: string, spritemap: string | undefined, options: Options, routeNames: string[]) {
+  const wrapperId = JSON.stringify(injectedWrapperId(options.route.name, routeNames))
   const injectSvg = `
   const injectSvg = (data) => {
     const oldWrapper = document.getElementById(${wrapperId})

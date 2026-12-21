@@ -33,6 +33,14 @@ so early releases summarise the most user-facing changes rather than every commi
   wrote CSS. An explicit `lang` now wins, and the extension is only the default.
   A `styles` object without a `filename`, which turned styles off silently, now
   warns ([#157]).
+- With several instances using `injectSvgOnDev`, the page held one injected
+  spritemap, and an icon change in one instance replaced the spritemap another
+  one injected, or emptied it when that instance didn't inject. Each instance
+  now injects its own, in a `<div>` of its own, and only its own icon changes
+  update it. A single instance, or the one named `spritemap`, keeps the
+  `vite-plugin-svg-spritemap` id; any other one adds its `route.name`:
+  `vite-plugin-svg-spritemap-flags`. Reloading the page after an icon change
+  also injects the current spritemap, not the one from the first load ([#155]).
 
 ## [7.3.1] - 2026-12-15
 
@@ -695,6 +703,7 @@ so early releases summarise the most user-facing changes rather than every commi
 [#148]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/148
 [#149]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/149
 [#151]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/151
+[#155]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/155
 [#157]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/157
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
 [svg-spritemap-webpack-plugin]: https://github.com/cascornelissen/svg-spritemap-webpack-plugin/blob/master/docs/variables.md

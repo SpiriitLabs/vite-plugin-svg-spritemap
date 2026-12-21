@@ -3,6 +3,7 @@ import type { ViteDevServer } from 'vite'
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFailed } from 'vitest'
+import { injectedWrapperId } from '../src/core/hmr'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
 import { startDevServer } from './helpers/server'
@@ -206,7 +207,8 @@ describe('injectSvgOnDev with several instances', () => {
           `${hmrDir}/logos/*.svg`,
         ], {
           styles: false,
-          route: { name: 'logos', url: '/__logos' },
+          // a route that reads as an asset must not break the client module
+          route: { name: 'logos', url: '/logos.svg' },
         }),
       ],
     })
@@ -273,5 +275,17 @@ describe('injectSvgOnDev with several instances', () => {
     await update
 
     expect(await wrappers()).toEqual(before)
+  })
+})
+
+describe('injectedWrapperId', () => {
+  it('keeps the plain id for a single instance, whatever its route name', () => {
+    expect(injectedWrapperId('__icons', ['__icons'])).toBe('vite-plugin-svg-spritemap')
+  })
+
+  it('keeps the plain id for the instance named spritemap among several, and suffixes the others', () => {
+    const names = ['spritemap', 'flags']
+    expect(injectedWrapperId('spritemap', names)).toBe('vite-plugin-svg-spritemap')
+    expect(injectedWrapperId('flags', names)).toBe('vite-plugin-svg-spritemap-flags')
   })
 })
