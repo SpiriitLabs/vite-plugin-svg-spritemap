@@ -8,6 +8,7 @@ import { request } from 'node:http'
 import { setTimeout as wait } from 'node:timers/promises'
 import vue from '@vitejs/plugin-vue'
 import { chromium } from 'playwright'
+import { createLogger } from 'vite'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createDevtoolsSnapshot } from '../src/helpers/devtools'
 import { createOptions } from '../src/helpers/options'
@@ -137,6 +138,27 @@ describe('devtools plugin outside a server', () => {
     setupDevtools([plugin], ctx)
     expect(register).toHaveBeenCalledOnce()
     expect(register).toHaveBeenCalledWith(expect.objectContaining({ badge: '0' }))
+  })
+
+  it('warns and stays off when the dock cannot be registered', () => {
+    const [plugin] = pluginsOf(VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')), 'devtools')
+    const logger = createLogger('silent')
+    const warn = vi.spyOn(logger, 'warn')
+    handlerOf(plugin.configResolved).call({}, {
+      root: getPath('./fixtures/basic'),
+      base: '/',
+      plugins: [],
+      logger,
+    } as unknown as ResolvedConfig)
+
+    const { ctx, register } = fakeContext()
+    register.mockImplementation(() => {
+      throw new Error('docks.register is not a function')
+    })
+    // Vite DevTools turns a setup that throws into a failed start of its own
+    expect(() => setupDevtools([plugin], ctx)).not.toThrow()
+    expect(warn).toHaveBeenCalledOnce()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('could not be registered and stays off: Error: docks.register is not a function'))
   })
 })
 

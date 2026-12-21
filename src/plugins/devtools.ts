@@ -1,11 +1,12 @@
 import type {} from '@vitejs/devtools-kit'
 import type { ServerResponse } from 'node:http'
-import type { Plugin } from 'vite'
+import type { Logger, Plugin } from 'vite'
 import type { DevtoolsSpritemap } from '@/helpers/devtools'
 import type { Shared } from '@/types'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { createDevtoolsSnapshot } from '@/helpers/devtools'
+import { log } from '@/helpers/log'
 
 export const DEVTOOLS_DOCK_ID = 'vite-plugin-svg-spritemap'
 export const DEVTOOLS_ROUTE = '__vite-plugin-svg-spritemap'
@@ -60,6 +61,7 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
   let base = '/'
   let vue = false
   let instances: DevtoolsApi[] = []
+  let logger: Logger
   let enabled = false
   let dock: { update: (patch: { badge: string }) => void } | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -97,6 +99,7 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
       root = config.root
       base = config.base
       vue = config.plugins.some(plugin => plugin.name === 'vite:vue')
+      logger = config.logger
       // A config built by hand exposes no plugins: this instance is then alone
       const found = collectDevtoolsApis(config.plugins)
       instances = found.length > 0
@@ -108,17 +111,23 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
         if (!isLeader())
           return
 
-        enabled = true
-        dock = ctx.docks.register({
-          id: DEVTOOLS_DOCK_ID,
-          title: 'SVG Spritemap',
-          description: 'Browse, copy and theme the icons of every spritemap',
-          icon: DOCK_ICON,
-          category: 'ui',
-          type: 'iframe',
-          url: `${base}${DEVTOOLS_ROUTE}/`,
-          badge: badge(),
-        })
+        // Vite DevTools fails its own start on a setup that throws, and its kit is still 0.x
+        try {
+          dock = ctx.docks.register({
+            id: DEVTOOLS_DOCK_ID,
+            title: 'SVG Spritemap',
+            description: 'Browse, copy and theme the icons of every spritemap',
+            icon: DOCK_ICON,
+            category: 'ui',
+            type: 'iframe',
+            url: `${base}${DEVTOOLS_ROUTE}/`,
+            badge: badge(),
+          })
+          enabled = true
+        }
+        catch (error) {
+          log({ level: 'warn', message: `The Vite DevTools panel could not be registered and stays off: ${error}`, logger })
+        }
       },
     },
     configureServer(server) {
