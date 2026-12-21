@@ -641,7 +641,7 @@ export class SVGManager {
     const entries = [
       ...this._svgs.entries(),
     ]
-    entries.sort((a, b) => a[0].localeCompare(b[0]))
+    entries.sort((a, b) => a[0].localeCompare(b[0], 'en'))
 
     this._svgs.clear()
     for (const [key, value] of entries) {
