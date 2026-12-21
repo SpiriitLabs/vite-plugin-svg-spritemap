@@ -39,6 +39,7 @@ export function createOptions(options: UserOptions = {}): { options: Options, lo
   }
   else if (
     typeof options.styles === 'object'
+    && options.styles !== null
     && typeof options.styles.filename === 'string'
   ) {
     const stylesNames: OptionsStyles['names'] = {
@@ -60,7 +61,11 @@ export function createOptions(options: UserOptions = {}): { options: Options, lo
       base: options.styles.sizes?.base || 1,
     }
 
-    let lang = options.styles.filename.split('.').pop()?.toLowerCase() as StylesLang | undefined
+    // an explicit `lang` forces the language, as documented; the filename
+    // extension is only the default when none is given
+    let lang = (typeof options.styles.lang === 'string'
+      ? options.styles.lang.toLowerCase()
+      : options.styles.filename.split('.').pop()?.toLowerCase()) as StylesLang | undefined
     if (typeof lang === 'undefined' || !stylesLang.includes(lang)) {
       lang = 'css'
       logs.warn.push('Invalid styles lang, fallback to css')
@@ -96,6 +101,11 @@ export function createOptions(options: UserOptions = {}): { options: Options, lo
       sizes: stylesSizes,
       callback: options.styles.callback,
     }
+  }
+  else if (typeof options.styles === 'object' && options.styles !== null) {
+    // without a filename there is nowhere to write, but silently dropping
+    // the whole object hides a likely typo
+    logs.warn.push('Styles option is missing "filename", styles generation is disabled.')
   }
 
   let output: Options['output'] = {

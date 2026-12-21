@@ -73,6 +73,25 @@ describe('createOptions styles lang', () => {
     expect(typeof options.styles === 'object' && options.styles.lang).toBe('css')
     expect(logs.warn).toContainEqual(expect.stringContaining('Invalid styles lang'))
   })
+
+  it('lets an explicit lang win over the filename extension', () => {
+    const { options, logs } = createOptions({
+      styles: { filename: 'sprites.txt', lang: 'scss' },
+    })
+
+    expect(typeof options.styles === 'object' && options.styles.lang).toBe('scss')
+    expect(logs.warn).not.toContainEqual(expect.stringContaining('Invalid styles lang'))
+  })
+
+  it('warns when a styles object has no filename', () => {
+    const { options, logs } = createOptions({
+      // deliberately outside the union, to cover a plain js caller
+      styles: { lang: 'scss' } as unknown as string,
+    })
+
+    expect(options.styles).toBe(false)
+    expect(logs.warn).toContainEqual(expect.stringContaining('missing "filename"'))
+  })
 })
 
 describe('createOptions optimizers', () => {
