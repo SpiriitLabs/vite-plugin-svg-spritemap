@@ -367,7 +367,7 @@ VitePluginSvgSpritemap('./src/icons/**/*.svg', {
 })
 ```
 
-When two icons end up with the same id, the plugin warns.
+When two icons end up with the same id, the plugin warns and names every file that claims it. Only one of them is kept in the spritemap, the stylesheet and the types: the first by path, so `icons/a/arrow.svg` wins over `icons/b/arrow.svg` on every run. In dev, when that file is deleted, the next one by path takes its place.
 
 ### Special characters in an id
 

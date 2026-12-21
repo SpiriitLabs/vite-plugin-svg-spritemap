@@ -21,6 +21,10 @@ import { calculateY } from '@/helpers/calculateY'
 import { cleanAttributes } from '@/helpers/cleanAttributes'
 import { scopeIds } from '@/helpers/scopeIds'
 
+function comparePaths(a: string, b: string): number {
+  return a.localeCompare(b, 'en')
+}
+
 /**
  * Manages SVG files for creating a sprite map
  */
@@ -29,7 +33,10 @@ export class SVGManager {
   private _parser: DOMParser
   /** Files claiming each derived id, so one of them going away frees it only once none is left. */
   private _ids: Map<string, Set<string>>
+  /** Every file read, a second claimant of an id included, so it can take over once the first goes away. */
   private _svgs: Map<string, SvgMapObject>
+  /** Memoized `_keptSvgs()`. `null` means "recompute". */
+  private _kept: Map<string, SvgMapObject> | null = null
   private _iconsPattern: Glob
   private _config: ResolvedConfig
   /** Memoized `_generateSpritemap()` output. `null` means "regenerate". */
@@ -46,6 +53,8 @@ export class SVGManager {
   private _warned = new Map<string, string>()
   /** Last unusual id warned about per file, so a re-save stays silent. */
   private _idWarned = new Map<string, string>()
+  /** Last files warned about per shared id, so a re-save stays silent. */
+  private _duplicateWarned = new Map<string, string>()
   private _variablesLangWarned = false
   private _routeUrl: string
   /** The scan in flight, joined by any `updateAll()` called before it settles. */
@@ -68,11 +77,10 @@ export class SVGManager {
   /**
    * Update a single SVG file in the spritemap
    * @param filePath - The path of the SVG file to update
-   * @param mode - The mode of operation, either 'create' or 'update' (default: 'create')
    * @param loop - Whether this update is part of a bulk update (to optimize performance)
    * @returns True if the SVG file was updated, false otherwise
    */
-  async update(filePath: string, mode: 'create' | 'update' = 'create', loop = false): Promise<boolean> {
+  async update(filePath: string, loop = false): Promise<boolean> {
     const name = basename(filePath, '.svg')
     let svg: string
     try {
@@ -130,11 +138,6 @@ export class SVGManager {
     if (previous && previous.id !== id)
       this._releaseId(previous.id, filePath)
 
-    const owners = this._ids.get(id)
-    if (owners && !owners.has(filePath) && mode === 'create') {
-      log({ level: 'warn', message: `Sprite '${filePath}' has the same id (${id}) as another sprite.`, logger: this._config.logger })
-    }
-
     this._claimId(id, filePath)
     this._svgs.set(filePath, {
       ...svgData,
@@ -144,6 +147,7 @@ export class SVGManager {
 
     if (!loop) {
       this._sortSvgs()
+      this._logDuplicateIds()
       await this._writeGeneratedFiles()
     }
 
@@ -166,6 +170,7 @@ export class SVGManager {
     this._idWarned.delete(filePath)
     this._invalidateSpritemap()
     this._sortSvgs()
+    this._logDuplicateIds()
     await this._writeGeneratedFiles()
     return true
   }
@@ -194,6 +199,30 @@ export class SVGManager {
     owners.delete(filePath)
     if (!owners.size)
       this._ids.delete(id)
+  }
+
+  /**
+   * Warn once per set of files sharing an id, naming each of them
+   */
+  private _logDuplicateIds(): void {
+    const warned = new Map<string, string>()
+    for (const [id, owners] of this._ids) {
+      if (owners.size < 2)
+        continue
+
+      const files = [...owners].sort(comparePaths)
+      const key = files.join('\n')
+      warned.set(id, key)
+      if (this._duplicateWarned.get(id) === key)
+        continue
+
+      log({
+        level: 'warn',
+        message: `Sprites ${files.map(file => `'${file}'`).join(', ')} have the same id (${id}). Only the first by path, '${files[0]}', is kept: give the others their own id with \`idify\`.`,
+        logger: this._config.logger,
+      })
+    }
+    this._duplicateWarned = warned
   }
 
   /**
@@ -350,16 +379,15 @@ export class SVGManager {
    * Concurrent environment builds share this manager (#144), and a second scan
    * starting over would empty the set the first is still loading, so a call made
    * while one runs joins it rather than starting its own.
-   * @param mode - The mode of operation, either 'create' or 'update' (default: 'create')
    */
-  updateAll(mode: 'create' | 'update' = 'create'): Promise<void> {
-    this._updatingAll ??= this._updateAll(mode).finally(() => {
+  updateAll(): Promise<void> {
+    this._updatingAll ??= this._updateAll().finally(() => {
       this._updatingAll = null
     })
     return this._updatingAll
   }
 
-  private async _updateAll(mode: 'create' | 'update'): Promise<void> {
+  private async _updateAll(): Promise<void> {
     const iconsPath = await glob(this._iconsPattern, {
       cwd: this._config.root,
       absolute: true,
@@ -378,6 +406,7 @@ export class SVGManager {
     this._ids.clear()
     this._warned.clear()
     this._idWarned.clear()
+    this._duplicateWarned.clear()
     this._invalidateSpritemap()
 
     // Initialize SVGO before parallel processing to avoid race conditions
@@ -386,7 +415,7 @@ export class SVGManager {
     // Process files in parallel for better performance.
     // Use allSettled so a single failing icon cannot abort the whole batch.
     const results = await Promise.allSettled(
-      iconsPath.map(iconPath => this.update(iconPath, mode, true)),
+      iconsPath.map(iconPath => this.update(iconPath, true)),
     )
     results.forEach((result, index) => {
       if (result.status === 'rejected') {
@@ -394,6 +423,7 @@ export class SVGManager {
       }
     })
     this._sortSvgs()
+    this._logDuplicateIds()
     await this._writeGeneratedFiles()
   }
 
@@ -421,6 +451,7 @@ export class SVGManager {
   private _invalidateSpritemap(): void {
     this._spritemap = null
     this._hash = null
+    this._kept = null
   }
 
   /**
@@ -436,14 +467,14 @@ export class SVGManager {
       spritemap.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink')
 
     // return empty spritemap
-    if (!this._svgs.size)
+    if (!this.svgs.size)
       return Serializer.serializeToString(spritemap)
 
     const sizes: { width: number[], height: number[] } = {
       width: [],
       height: [],
     }
-    this._svgs.forEach((svg) => {
+    this.svgs.forEach((svg) => {
       const symbol = DOM.createElement('symbol')
       const document = this._parser.parseFromString(svg.source, 'image/svg+xml')
       const documentElement = document.documentElement
@@ -582,13 +613,13 @@ export class SVGManager {
       return
 
     const { lang } = this._options.styles
-    if (!this._variablesLangWarned && lang === 'css' && hasVariables(this._svgs)) {
+    if (!this._variablesLangWarned && lang === 'css' && hasVariables(this.svgs)) {
       this._variablesLangWarned = true
       log({ level: 'warn', message: `Icon variables cannot be substituted with \`styles.lang: 'css'\`, the default values are used. Use \`scss\`, \`styl\` or \`less\` for themable icons.`, logger: this._config.logger })
     }
 
     try {
-      const styleGen: Styles = new Styles(this._svgs, this._options, this._routeUrl)
+      const styleGen: Styles = new Styles(this.svgs, this._options, this._routeUrl)
       const content = await styleGen.generate()
       const path = resolve(this._config.root, this._options.styles.filename)
       await this._writeGenerated(path, content)
@@ -606,7 +637,7 @@ export class SVGManager {
       return
 
     try {
-      const typesGen: Types = new Types(this._svgs, this._options, this._config.root)
+      const typesGen: Types = new Types(this.svgs, this._options, this._config.root)
       const content = typesGen.generate()
       const path = resolve(this._config.root, this._options.types.filename)
       await this._writeGenerated(path, content)
@@ -617,10 +648,34 @@ export class SVGManager {
   }
 
   /**
-   * Get all SVG objects
+   * The icons of the spritemap: one per id, the first file by path when several share it
    */
   public get svgs(): Map<string, SvgMapObject> {
-    return this._svgs
+    this._kept ??= this._keptSvgs()
+    return this._kept
+  }
+
+  private _keptSvgs(): Map<string, SvgMapObject> {
+    const kept = new Map<string, SvgMapObject>()
+    this._svgs.forEach((svg, filePath) => {
+      const owners = this._ids.get(svg.id)!
+      if (owners.size === 1 || [...owners].sort(comparePaths)[0] === filePath)
+        kept.set(filePath, svg)
+    })
+    return kept
+  }
+
+  /**
+   * The icon the spritemap holds for a file: its own, or the one kept under the id it shares
+   * @param filePath - The path of a managed SVG file
+   */
+  public iconFor(filePath: string): SvgMapObject | undefined {
+    const svg = this._svgs.get(filePath)
+    if (!svg)
+      return
+    return [
+      ...this.svgs.values(),
+    ].find(icon => icon.id === svg.id)
   }
 
   /**

@@ -162,7 +162,10 @@ describe('vue plugin unit', () => {
   function createPlugin(input: { svgs?: Map<string, SvgMapObject>, command?: 'serve' | 'build', origin?: string } = {}) {
     const { options } = createOptions()
     const svgManager = input.svgs
-      ? { svgs: input.svgs, hash: 'testhash' } as unknown as SVGManager
+      ? {
+          iconFor: (path: string) => input.svgs?.get(path),
+          hash: 'testhash',
+        } as unknown as SVGManager
       : null
     const shared: Shared = {
       options,

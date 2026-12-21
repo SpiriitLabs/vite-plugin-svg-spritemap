@@ -78,6 +78,6 @@ describe('updateAll on an already-populated manager', () => {
     const spy = vi.spyOn(logger, 'warn')
 
     await manager.updateAll()
-    expect(spy).toHaveBeenCalledWith(expect.stringContaining('has the same id (a)'))
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining('have the same id (a)'))
   })
 })

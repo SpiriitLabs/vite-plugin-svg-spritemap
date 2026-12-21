@@ -84,7 +84,7 @@ export default function DevPlugin(shared: Shared): Plugin {
     if (type === 'delete' && svgManager.has(file))
       await svgManager.delete(file)
     else if ((type === 'create' && !svgManager.has(file)) || (type === 'update' && svgManager.has(file)))
-      await svgManager.update(file, type)
+      await svgManager.update(file)
     else
       return null
 

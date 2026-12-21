@@ -33,6 +33,12 @@ so early releases summarise the most user-facing changes rather than every commi
   wrote CSS. An explicit `lang` now wins, and the extension is only the default.
   A `styles` object without a `filename`, which turned styles off silently, now
   warns ([#157]).
+- Two icons with the same id, such as `icons/a/arrow.svg` and
+  `icons/b/arrow.svg`, both went into the spritemap, and the generated SCSS no
+  longer compiled (`Duplicate key.`). Only the first by path is now kept in the
+  spritemap, the stylesheet and the types, on every run, and the warning names
+  every file that claims the id. In dev, when that file is deleted, the next one
+  by path takes its place ([#159]).
 
 ## [7.3.1] - 2026-12-15
 
@@ -696,5 +702,6 @@ so early releases summarise the most user-facing changes rather than every commi
 [#149]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/149
 [#151]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/151
 [#157]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/157
+[#159]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/159
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
 [svg-spritemap-webpack-plugin]: https://github.com/cascornelissen/svg-spritemap-webpack-plugin/blob/master/docs/variables.md
