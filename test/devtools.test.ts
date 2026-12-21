@@ -1,5 +1,6 @@
 import type { Browser } from 'playwright'
 import type { ResolvedConfig } from 'vite'
+import type { SVGManager } from '../src/core/svgManager'
 import type { DevtoolsSpritemap } from '../src/helpers/devtools'
 import type { Shared, UserOptions } from '../src/types'
 import type { Panel } from './helpers/devtools'
@@ -105,6 +106,40 @@ describe('createDevtoolsSnapshot', () => {
     expect('mixin' in snapshot({
       styles: { filename: 'sprites.scss', include: false },
     })).toBe(false)
+  })
+})
+
+describe('createDevtoolsSnapshot, mixin', () => {
+  it('flags the icons the stylesheet of the mixin leaves out', () => {
+    const ids = ['ok', 'a.b', `it's "x"`]
+    const svgs = new Map(ids.map(id => [
+      `/icons/${id}.svg`,
+      {
+        id,
+        filePath: `/icons/${id}.svg`,
+        width: 1,
+        height: 1,
+        viewBox: [0, 0, 1, 1],
+        source: '<svg/>',
+      },
+    ]))
+    const flagged = (styles: UserOptions['styles']): string[] => createDevtoolsSnapshot({
+      svgManager: { svgs, hash: 'abc' } as unknown as SVGManager,
+      options: createOptions({ styles }).options,
+      routeUrl: '/__spritemap',
+      routeUrlBase: '/__spritemap',
+    }, '/', false).icons.filter(icon => icon.noMixin).map(icon => icon.id)
+
+    expect(flagged('sprites.less')).toEqual(['a.b', `it's "x"`])
+    expect(flagged('sprites.styl')).toEqual([`it's "x"`])
+    expect(flagged('sprites.scss')).toEqual([])
+    // Without a mixin, there is no call to keep an icon out of
+    expect(flagged('sprites.css')).toEqual([])
+    expect(flagged({
+      filename: 'sprites.less',
+      include: ['data'],
+    })).toEqual([])
+    expect(flagged(false)).toEqual([])
   })
 })
 
@@ -752,6 +787,58 @@ describe('devtools panel, icons sharing an id', () => {
     expect(await page.locator('.icon-card.is-selected').count()).toBe(1)
 
     await page.close()
+  })
+})
+
+describe('devtools panel, an icon the stylesheet leaves out', () => {
+  let panelUrl: string
+
+  beforeAll(async () => {
+    const panel = await startPanel({
+      root: getPath('./fixtures/basic'),
+      server: { port: 5207 },
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/names/*.svg'), {
+          styles: getPath('./fixtures/basic/styles/spritemap-devtools-names.less'),
+        }),
+      ],
+    })
+    setupDevtools(panel.plugins)
+    panelUrl = panel.url
+    return () => panel.server.close()
+  })
+
+  it('offers its mixin for the icons the stylesheet holds alone', async () => {
+    const page = await newClipboardPage(browser)
+    await page.goto(panelUrl)
+
+    const card = (name: string) => byName(page, 'icon-card', name)
+    const mixin = page.locator('.copy-format[data-format="mixin"]')
+    const note = page.locator('.icon-details__note')
+    await expect.poll(() => page.locator('.icon-card').count()).toBe(4)
+
+    await card('ok').locator('.icon-card__button').click()
+    await expect.poll(() => mixin.locator('.copy-format__value').textContent()).toBe('.sprite(\'ok\');')
+    expect(await note.count()).toBe(0)
+
+    // Less cannot hold a dot in a key
+    await card('a\\.b').locator('.icon-card__button').click()
+    await expect.poll(() => page.locator('.icon-details__title').textContent()).toBe('a.b')
+    expect(await mixin.count()).toBe(0)
+    expect(await note.textContent()).toContain('a Less stylesheet can\'t hold its id')
+
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('checkbox', { name: 'Mixin in Copy as' }).check()
+    await page.getByRole('group', { name: 'Copy as' }).getByText('Mixin').click()
+    await page.keyboard.press('Escape')
+
+    await card('ok').locator('.icon-card__copy').click()
+    await expect.poll(() => readClipboard(page)).toBe('.sprite(\'ok\');')
+    // A card without a mixin copies a <use> instead
+    await card('a\\.b').locator('.icon-card__copy').click()
+    await expect.poll(() => readClipboard(page)).toBe('<svg><use href="/__spritemap#sprite-a.b"/></svg>')
+
+    await page.context().close()
   })
 })
 

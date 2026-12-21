@@ -1,6 +1,7 @@
 import type { Shared, StylesLang } from '@/types'
 import { relative } from 'node:path'
 import { normalizePath } from 'vite'
+import { isStylesKey } from '@/helpers/escape'
 import { resolvesSpritemap, usesCurrentColor } from '@/helpers/variables'
 
 export interface DevtoolsIcon {
@@ -13,6 +14,8 @@ export interface DevtoolsIcon {
   variables?: Record<string, string>
   /** Set when the icon paints with `currentColor`, so the panel offers a color to try */
   currentColor?: true
+  /** Set when the stylesheet leaves the icon out, its language being unable to hold the id: the mixin has nothing to look up */
+  noMixin?: true
 }
 
 export interface DevtoolsSpritemap {
@@ -38,6 +41,13 @@ export interface DevtoolsSpritemap {
 /** What the DevTools panel shows for one instance */
 export function createDevtoolsSnapshot(shared: Shared, root: string, vue: boolean): DevtoolsSpritemap {
   const svgManager = shared.svgManager
+  const { output, styles } = shared.options
+  const mixin = styles
+    && styles.lang !== 'css'
+    && (styles.include === true || (styles.include !== false && styles.include.includes('mixin')))
+    ? { lang: styles.lang, name: styles.names.mixin }
+    : undefined
+
   const icons = svgManager
     ? Array.from(svgManager.svgs.values(), svg => ({
         id: svg.id,
@@ -48,15 +58,9 @@ export function createDevtoolsSnapshot(shared: Shared, root: string, vue: boolea
         viewBox: svg.viewBox,
         ...(svg.variables && { variables: svg.variables.defaults }),
         ...(usesCurrentColor(svg.source) && { currentColor: true as const }),
+        ...(mixin && !isStylesKey(mixin.lang, svg.id) && { noMixin: true as const }),
       }))
     : []
-
-  const { output, styles } = shared.options
-  const mixin = styles
-    && styles.lang !== 'css'
-    && (styles.include === true || (styles.include !== false && styles.include.includes('mixin')))
-    ? { lang: styles.lang, name: styles.names.mixin }
-    : undefined
 
   return {
     name: shared.options.route.name,

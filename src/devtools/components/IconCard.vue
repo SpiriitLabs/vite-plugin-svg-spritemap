@@ -25,7 +25,7 @@ const button = useTemplateRef('button')
 const variables = computed(() => sortedVariables(props.icon))
 const variablesTitle = computed(() => variables.value.map(([name, value]) => `--${name}: ${value}`).join('\n'))
 const selected = computed(() => isSelected(props.spritemap, props.icon))
-const format = computed(() => cardFormat(settings.value.copy, props.spritemap))
+const format = computed(() => cardFormat(settings.value.copy, props.spritemap, props.icon))
 const formatName = computed(() => FORMATS[format.value].toLowerCase())
 const isCopied = computed(() => copied.value === id)
 

@@ -54,6 +54,8 @@ The panel updates live when an svg is added, changed or deleted.
 | `?use` | `import IconSpiriit from '/src/icons/spiriit.svg?use'` | [`@vitejs/plugin-vue`](/guide/vue) |
 | `?view` | `import IconSpiriitView from '/src/icons/spiriit.svg?view'` | [`@vitejs/plugin-vue`](/guide/vue), `output.view` and `output.use` |
 
+Less and Stylus leave an icon out of the stylesheet when they [can't hold its id](/options/#special-characters-in-an-id). Such an icon has no Mixin format.
+
 **Settings** chooses the format the copy button of a card uses (**Copy as**), the card size, and which formats are offered by the copy button and listed in the details:
 
 <img class="light-only" src="/devtools/settings-light.webp" width="321" alt="The Settings popover: Copy as, Card size, and the list of copy formats with a Copy as and a Details checkbox each">

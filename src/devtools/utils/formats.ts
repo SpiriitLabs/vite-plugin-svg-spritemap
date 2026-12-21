@@ -136,12 +136,12 @@ export function needsView(format: CopyFormat): boolean {
   return format === 'img' || format === 'css'
 }
 
-/** Every format the details of an icon offer */
-export function detailFormats(spritemap: DevtoolsSpritemap): CopyFormat[] {
+/** Every format the details of an icon offer, or the ones its spritemap can when no icon is given */
+export function detailFormats(spritemap: DevtoolsSpritemap, icon?: DevtoolsIcon): CopyFormat[] {
   const formats: CopyFormat[] = ['name', 'symbol', 'use']
   if (spritemap.view)
     formats.push('img', 'css')
-  if (spritemap.mixin)
+  if (spritemap.mixin && !icon?.noMixin)
     formats.push('mixin')
   if (spritemap.vue)
     formats.push('component', 'import')
@@ -150,9 +150,9 @@ export function detailFormats(spritemap: DevtoolsSpritemap): CopyFormat[] {
   return formats
 }
 
-/** The format a card copies in: one its spritemap lacks falls back to `?use`, or to `<use>` */
-export function cardFormat(format: CopyFormat, spritemap: DevtoolsSpritemap): CopyFormat {
-  const offered = detailFormats(spritemap)
+/** The format a card copies in: one its icon lacks falls back to `?use`, or to `<use>` */
+export function cardFormat(format: CopyFormat, spritemap: DevtoolsSpritemap, icon: DevtoolsIcon): CopyFormat {
+  const offered = detailFormats(spritemap, icon)
   if (offered.includes(format))
     return format
   return format === 'importView' && offered.includes('import')

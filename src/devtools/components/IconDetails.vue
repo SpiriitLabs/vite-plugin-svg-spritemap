@@ -38,6 +38,12 @@ const SHORTCUTS = [
   },
 ]
 
+const MIXIN_LANGS = {
+  scss: 'SCSS',
+  less: 'Less',
+  styl: 'Stylus',
+}
+
 const { settings } = useSettings()
 const { selected, current, overrides, color, typedValues, opener, close, setOverride, setColor, resetOverrides } = useSelection()
 const { openIcon } = useEditor()
@@ -56,7 +62,7 @@ const formats = computed(() => {
   if (!current.value)
     return []
   const { spritemap, icon } = current.value
-  return shownInDetails(detailFormats(spritemap)).map(format => ({
+  return shownInDetails(detailFormats(spritemap, icon)).map(format => ({
     format,
     value: formatValue(format, spritemap, icon, typedValues.value, color.value),
   }))
@@ -154,6 +160,9 @@ watch(selected, async (icon) => {
       <h3 class="icon-details__heading">
         Copy
       </h3>
+      <p v-if="current.spritemap.mixin && current.icon.noMixin" class="icon-details__note">
+        No mixin for this icon: a {{ MIXIN_LANGS[current.spritemap.mixin.lang] }} stylesheet can't hold its id, so it is left out. Give it a plain id with <code>idify</code>.
+      </p>
       <ul class="icon-details__formats">
         <li v-for="row in formats" :key="row.format">
           <CopyFormat :format="row.format" :value="row.value" />
