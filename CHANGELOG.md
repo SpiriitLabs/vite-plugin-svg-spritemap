@@ -33,6 +33,10 @@ so early releases summarise the most user-facing changes rather than every commi
   wrote CSS. An explicit `lang` now wins, and the extension is only the default.
   A `styles` object without a `filename`, which turned styles off silently, now
   warns ([#157]).
+- `?use` and `?view` imports were left to Vite, which returned the svg as a
+  plain asset, when `@vitejs/plugin-vue` sat three arrays deep inside
+  `plugins` or behind a promise. Both shapes are valid Vite config, and the
+  plugin now finds `vite:vue` in the resolved config, as Vite does ([#161]).
 
 ## [7.3.1] - 2026-12-15
 
@@ -696,5 +700,6 @@ so early releases summarise the most user-facing changes rather than every commi
 [#149]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/149
 [#151]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/151
 [#157]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/157
+[#161]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/161
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
 [svg-spritemap-webpack-plugin]: https://github.com/cascornelissen/svg-spritemap-webpack-plugin/blob/master/docs/variables.md
