@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import VitePluginSvgSpritemap from '../src/index'
 import { buildVite } from './helpers/build'
 import { getPath } from './helpers/path'
+import { pluginOf } from './helpers/plugin'
 
 const configs: Record<string, ExternalOption | undefined> = {
   no_external: undefined,
@@ -18,8 +19,7 @@ const configs: Record<string, ExternalOption | undefined> = {
 // `buildVite` merges its config, and `mergeConfig` copies arrays, so the hook
 // is called directly here to keep the user's own array identity
 function callConfigHook(userConfig: UserConfig): UserConfig | null | void {
-  const plugin = VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'))
-    .find(item => item.name === 'vite-plugin-svg-spritemap:build')!
+  const plugin = pluginOf(VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')), 'build')
   const hook = plugin.config!
   const handler = typeof hook === 'function'
     ? hook

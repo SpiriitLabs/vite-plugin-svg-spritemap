@@ -1,9 +1,9 @@
 import type { Rollup, ViteDevServer } from 'vite'
-import { createServer } from 'vite'
 import { describe, expect, it } from 'vitest'
 import VitePluginSvgSpritemap from '../src/index'
 import { buildVite } from './helpers/build'
 import { getPath } from './helpers/path'
+import { startDevServer } from './helpers/server'
 
 function findSpritemap(result: Awaited<ReturnType<typeof buildVite>>) {
   return 'output' in result
@@ -70,10 +70,8 @@ describe('output.hrefAttribute (dev server)', { timeout: 60000 }, () => {
   it('serves the spritemap with the href + xlink:href fallback', async () => {
     let server: ViteDevServer | undefined
     try {
-      server = await createServer({
-        configFile: false,
+      const dev = await startDevServer({
         root: getPath('./fixtures/basic'),
-        optimizeDeps: { noDiscovery: true },
         server: {
           port: 5199,
           watch: {
@@ -88,8 +86,8 @@ describe('output.hrefAttribute (dev server)', { timeout: 60000 }, () => {
           }),
         ],
       })
-      await server.listen()
-      const baseUrl = server.resolvedUrls!.local[0].replace(/\/$/, '')
+      server = dev.server
+      const baseUrl = dev.url
 
       // Warm up so buildStart (svgManager.updateAll) has populated the spritemap
       // before we hit the middleware that serves it.

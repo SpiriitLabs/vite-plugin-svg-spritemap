@@ -3,13 +3,7 @@ import { createLogger } from 'vite'
 import { describe, expect, it, vi } from 'vitest'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
-
-// Hooks are declared as plain methods, but the type allows the object form
-function handlerOf(hook: unknown): (...args: never[]) => unknown {
-  return (typeof hook === 'function'
-    ? hook
-    : (hook as { handler: never }).handler) as never
-}
+import { handlerOf, pluginOf } from './helpers/plugin'
 
 describe('build watch files', () => {
   it('registers the icon directories with the watcher', async () => {
@@ -18,8 +12,8 @@ describe('build watch files', () => {
       // `output: false` so `buildStart` skips the asset emit
       { svgo: false, oxvg: false, output: false },
     )
-    const common = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:common')!
-    const build = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:build')!
+    const common = pluginOf(plugins, 'common')
+    const build = pluginOf(plugins, 'build')
 
     // Only `root`, `logger` and `command` are read on this path
     const config = {

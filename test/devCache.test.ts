@@ -3,10 +3,11 @@ import type { ViteDevServer } from 'vite'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { createServer, normalizePath } from 'vite'
+import { normalizePath } from 'vite'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
+import { startDevServer } from './helpers/server'
 
 const icons = {
   // the instance under test
@@ -62,19 +63,17 @@ beforeAll(async () => {
     originals.set(route as Route, await readFile(path, 'utf8'))
 
   browser = await chromium.launch()
-  server = await createServer({
-    configFile: false,
+  const dev = await startDevServer({
     root: getPath('./fixtures/cache'),
     logLevel: 'silent',
-    optimizeDeps: { noDiscovery: true },
     server: { port: 0 },
     plugins: [
       VitePluginSvgSpritemap(getPath('./fixtures/cache/icons/*.svg')),
       VitePluginSvgSpritemap(getPath('./fixtures/cache/flags/*.svg'), { route: '/__sprite' }),
     ],
   })
-  await server.listen()
-  baseUrl = server.resolvedUrls!.local[0].replace(/\/$/, '')
+  server = dev.server
+  baseUrl = dev.url
 
   // listen() resolves before chokidar watches every file, and a write made earlier is never seen
   await vi.waitFor(() => {

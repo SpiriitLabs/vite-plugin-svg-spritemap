@@ -1,50 +1,36 @@
-import type {} from '@vitejs/devtools-kit'
-import type { Browser, Locator, Page } from 'playwright'
-import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite'
+import type { Browser } from 'playwright'
+import type { ResolvedConfig } from 'vite'
 import type { DevtoolsSpritemap } from '../src/helpers/devtools'
 import type { Shared, UserOptions } from '../src/types'
+import type { Panel } from './helpers/devtools'
 import { promises as fs } from 'node:fs'
 import { request } from 'node:http'
+import { setTimeout as wait } from 'node:timers/promises'
 import vue from '@vitejs/plugin-vue'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createDevtoolsSnapshot } from '../src/helpers/devtools'
 import { createOptions } from '../src/helpers/options'
 import VitePluginSvgSpritemap from '../src/index'
+import { newClipboardPage, readClipboard } from './helpers/browser'
+import { byName, fakeContext, fetchSpritemaps, setupDevtools, startPanel } from './helpers/devtools'
 import { getPath } from './helpers/path'
+import { handlerOf, pluginsOf } from './helpers/plugin'
 
-type DevtoolsContext = Parameters<NonNullable<Plugin['devtools']>['setup']>[0]
+const FORMATS = [
+  'Name',
+  'Symbol id',
+  '<use>',
+  '<img>',
+  'CSS',
+]
 
-function fakeContext() {
-  const update = vi.fn()
-  const register = vi.fn(() => ({ update }))
-  return {
-    ctx: {
-      docks: { register },
-    } as unknown as DevtoolsContext,
-    register,
-    update,
-  }
-}
+let browser: Browser
 
-function devtoolsPlugins(plugins: readonly Plugin[]): Plugin[] {
-  return plugins.filter(plugin => plugin.name === 'vite-plugin-svg-spritemap:devtools')
-}
-
-function callHook(hook: unknown, context: unknown, ...args: unknown[]) {
-  return (hook as (...args: unknown[]) => unknown).apply(context, args)
-}
-
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
-
-function section(page: Page, name: string): Locator {
-  return page.locator('.sprite-section').filter({
-    has: page.locator('.sprite-section__name', {
-      hasText: new RegExp(`^${name}$`),
-    }),
-  })
-}
+beforeAll(async () => {
+  browser = await chromium.launch()
+  return () => browser.close()
+})
 
 describe('createDevtoolsSnapshot', () => {
   it('lists no icon before the manager exists', () => {
@@ -123,52 +109,46 @@ describe('createDevtoolsSnapshot', () => {
 
 describe('devtools plugin outside a server', () => {
   it('serves the panel alone when the config exposes no plugins', () => {
-    const [plugin] = devtoolsPlugins(VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')))
-    callHook(plugin.configResolved, {}, {
+    const [plugin] = pluginsOf(VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')), 'devtools')
+    handlerOf(plugin.configResolved).call({}, {
       root: getPath('./fixtures/basic'),
       base: '/',
       plugins: [],
     } as unknown as ResolvedConfig)
 
     const { ctx, register } = fakeContext()
-    plugin.devtools!.setup(ctx)
+    setupDevtools([plugin], ctx)
     expect(register).toHaveBeenCalledOnce()
   })
 
   it('ignores the `api.devtools` of another plugin', () => {
-    const [plugin] = devtoolsPlugins(VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')))
+    const [plugin] = pluginsOf(VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')), 'devtools')
     const other = {
       name: 'other',
       api: { devtools: {} },
     }
-    callHook(plugin.configResolved, {}, {
+    handlerOf(plugin.configResolved).call({}, {
       root: getPath('./fixtures/basic'),
       base: '/',
       plugins: [other, plugin, other],
     } as unknown as ResolvedConfig)
 
     const { ctx, register } = fakeContext()
-    plugin.devtools!.setup(ctx)
+    setupDevtools([plugin], ctx)
     expect(register).toHaveBeenCalledOnce()
     expect(register).toHaveBeenCalledWith(expect.objectContaining({ badge: '0' }))
   })
 })
 
 describe('devtools panel', () => {
-  let server: ViteDevServer
-  let browser: Browser
   let panelUrl: string
-  let plugins: Plugin[]
+  let plugins: Panel['plugins']
   const { ctx, register, update } = fakeContext()
 
   beforeAll(async () => {
-    browser = await chromium.launch()
-    server = await createServer({
-      configFile: false,
+    const panel = await startPanel({
       root: getPath('./fixtures/basic'),
       base: '/base/',
-      logLevel: 'silent',
-      optimizeDeps: { noDiscovery: true },
       server: { port: 5196 },
       plugins: [
         VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
@@ -182,14 +162,9 @@ describe('devtools panel', () => {
         }),
       ],
     })
-    await server.listen()
-    panelUrl = `${server.resolvedUrls!.local[0]}__vite-plugin-svg-spritemap/`
-    plugins = devtoolsPlugins(server.config.plugins)
-  })
-
-  afterAll(async () => {
-    await server.close()
-    await browser.close()
+    panelUrl = panel.url
+    plugins = panel.plugins
+    return () => panel.server.close()
   })
 
   it('is hidden until Vite DevTools sets it up', async () => {
@@ -199,7 +174,7 @@ describe('devtools panel', () => {
 
   it('registers a single dock entry for every instance', () => {
     expect(plugins).toHaveLength(3)
-    plugins.forEach(plugin => plugin.devtools!.setup(ctx))
+    setupDevtools(plugins, ctx)
 
     expect(register).toHaveBeenCalledOnce()
     expect(register).toHaveBeenCalledWith({
@@ -257,7 +232,7 @@ describe('devtools panel', () => {
   })
 
   it('reports the variables an icon declares', async () => {
-    const spritemaps: DevtoolsSpritemap[] = await (await fetch(`${panelUrl}api`)).json()
+    const spritemaps = await fetchSpritemaps(panelUrl)
     expect(spritemaps[2].icons[0].variables).toEqual({ color: '#fff', weight: '2' })
     expect(spritemaps[1].icons.every(icon => !('variables' in icon))).toBe(true)
     expect(spritemaps.every(spritemap => spritemap.themable)).toBe(true)
@@ -299,7 +274,7 @@ describe('devtools panel', () => {
   it('refreshes the badge once the first scan of the icons ends', async () => {
     update.mockClear()
     // The dock can be registered before the scan ends, when its count still reads 0
-    await Promise.all(plugins.map(plugin => callHook(plugin.buildStart, {})))
+    await Promise.all(plugins.map(plugin => handlerOf(plugin.buildStart).call({})))
     await wait(100)
     expect(update).toHaveBeenCalledOnce()
     expect(update).toHaveBeenCalledWith({ badge: '8' })
@@ -314,8 +289,8 @@ describe('devtools panel', () => {
 
     update.mockClear()
     // Every instance and every environment calls the hook for one change
-    plugins.forEach(plugin => callHook(plugin.hotUpdate, {}, { file: '/icons/a.svg' }))
-    callHook(plugins[1].hotUpdate, {}, { file: '/src/main.ts' })
+    plugins.forEach(plugin => handlerOf(plugin.hotUpdate).call({}, { file: '/icons/a.svg' }))
+    handlerOf(plugins[1].hotUpdate).call({}, { file: '/src/main.ts' })
 
     expect((await reader.read()).value).toBe('data: update\n\n')
     expect(update).toHaveBeenCalledOnce()
@@ -323,16 +298,13 @@ describe('devtools panel', () => {
 
     controller.abort()
     await wait(50)
-    callHook(plugins[0].hotUpdate, {}, { file: '/icons/a.svg' })
+    handlerOf(plugins[0].hotUpdate).call({}, { file: '/icons/a.svg' })
     await wait(100)
     expect(update).toHaveBeenCalledTimes(2)
   })
 
   it('renders a grid per spritemap and copies a name', async () => {
-    const context = await browser.newContext({
-      permissions: ['clipboard-read', 'clipboard-write'],
-    })
-    const page = await context.newPage()
+    const page = await newClipboardPage(browser)
     await page.goto(panelUrl)
 
     const sections = page.locator('.sprite-section')
@@ -350,7 +322,7 @@ describe('devtools panel', () => {
 
     const copyButton = page.locator('.icon-card__copy:visible')
     await copyButton.click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('CH')
+    await expect.poll(() => readClipboard(page)).toBe('CH')
     expect(await page.locator('.icon-card.is-copied').count()).toBe(1)
 
     expect(await page.locator('.panel-settings__popover').isVisible()).toBe(false)
@@ -359,20 +331,17 @@ describe('devtools panel', () => {
     await page.keyboard.press('Escape')
     expect(await page.locator('.panel-settings__popover').isVisible()).toBe(false)
     await copyButton.click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('<svg><use href="/__flags#flag-CH"/></svg>')
+    await expect.poll(() => readClipboard(page)).toBe('<svg><use href="/__flags#flag-CH"/></svg>')
     await expect.poll(() => page.locator('.ui-toast').textContent()).toBe('Copied <svg><use href="/__flags#flag-CH"/></svg>')
 
-    await context.close()
+    await page.context().close()
   })
 
   it('shows the details of any icon, with every copy format', async () => {
-    const context = await browser.newContext({
-      permissions: ['clipboard-read', 'clipboard-write'],
-    })
-    const page = await context.newPage()
+    const page = await newClipboardPage(browser)
     await page.goto(panelUrl)
 
-    const flags = section(page, 'flags')
+    const flags = byName(page, 'sprite-section', 'flags')
     const item = flags.locator('.icon-card').first()
     const card = item.locator('.icon-card__button')
     const details = page.locator('.icon-details__body')
@@ -396,18 +365,12 @@ describe('devtools panel', () => {
     expect(await card.getAttribute('aria-expanded')).toBe('true')
     expect(await page.locator('.icon-details__variables').isVisible()).toBe(false)
     // No stylesheet on this spritemap, so no mixin to call
-    expect(await details.locator('.copy-format__label').allTextContents()).toEqual([
-      'Name',
-      'Symbol id',
-      '<use>',
-      '<img>',
-      'CSS',
-    ])
+    expect(await details.locator('.copy-format__label').allTextContents()).toEqual(FORMATS)
 
     await details.locator('[data-format="img"]').click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^<img src="\/__flags#flag-CH-view" width="\d+" height="\d+" alt="">$/)
+    await expect.poll(() => readClipboard(page)).toMatch(/^<img src="\/__flags#flag-CH-view" width="\d+" height="\d+" alt="">$/)
     await details.locator('[data-format="css"]').click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('url(\'/__flags#flag-CH-view\')')
+    await expect.poll(() => readClipboard(page)).toBe('url(\'/__flags#flag-CH-view\')')
 
     // The copy button of a card copies in the Copy as format
     await page.getByRole('button', { name: 'Settings' }).click()
@@ -417,7 +380,7 @@ describe('devtools panel', () => {
     expect(await page.locator('.panel-settings__popover').isVisible()).toBe(false)
     expect(await details.isVisible()).toBe(true)
     await item.locator('.icon-card__copy').click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('url(\'/__flags#flag-CH-view\')')
+    await expect.poll(() => readClipboard(page)).toBe('url(\'/__flags#flag-CH-view\')')
     expect(await item.locator('.icon-card__copy').getAttribute('aria-label')).toBe('Copy css of CH')
 
     // A second click on the open card closes its details
@@ -435,26 +398,20 @@ describe('devtools panel', () => {
     expect(await details.isVisible()).toBe(false)
     expect(await item.getAttribute('class')).not.toContain('is-selected')
 
-    await context.close()
+    await page.context().close()
   })
 
   it('reorders and hides the copy formats', async () => {
     const page = await browser.newPage()
     await page.goto(panelUrl)
 
-    const card = section(page, 'flags').locator('.icon-card__button').first()
+    const card = byName(page, 'sprite-section', 'flags').locator('.icon-card__button').first()
     await expect.poll(() => card.count()).toBe(1)
     await card.click()
     const labels = () => page.locator('.icon-details__body .copy-format__label').allTextContents()
     const copyAs = page.getByRole('group', { name: 'Copy as' })
     const copyAsLabels = () => copyAs.locator('label').allTextContents()
-    expect(await labels()).toEqual([
-      'Name',
-      'Symbol id',
-      '<use>',
-      '<img>',
-      'CSS',
-    ])
+    expect(await labels()).toEqual(FORMATS)
 
     await page.getByRole('button', { name: 'Settings' }).click()
     const list = page.getByRole('table', { name: 'Copy formats' })
@@ -462,31 +419,20 @@ describe('devtools panel', () => {
     await list.getByRole('button', { name: 'Move CSS up' }).click()
     // The focus stays on the button whose row moved
     expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('Move CSS up')
-    expect(await labels()).toEqual([
+    const moved = [
       'Name',
       'Symbol id',
       '<use>',
       'CSS',
       '<img>',
-    ])
-    expect(await copyAsLabels()).toEqual([
-      'Name',
-      'Symbol id',
-      '<use>',
-      'CSS',
-      '<img>',
-    ])
+    ]
+    expect(await labels()).toEqual(moved)
+    expect(await copyAsLabels()).toEqual(moved)
 
     // The details and Copy as each keep their own formats
     await list.getByRole('checkbox', { name: 'Symbol id in the details' }).uncheck()
     expect(await labels()).toEqual(['Name', '<use>', 'CSS', '<img>'])
-    expect(await copyAsLabels()).toEqual([
-      'Name',
-      'Symbol id',
-      '<use>',
-      'CSS',
-      '<img>',
-    ])
+    expect(await copyAsLabels()).toEqual(moved)
     await list.getByRole('checkbox', { name: '<use> in Copy as' }).uncheck()
     expect(await copyAsLabels()).toEqual(['Name', 'Symbol id', 'CSS', '<img>'])
     expect(await labels()).toEqual(['Name', '<use>', 'CSS', '<img>'])
@@ -508,51 +454,35 @@ describe('devtools panel', () => {
     await page.getByRole('button', { name: 'Settings' }).click()
     expect(await copyAsLabels()).toEqual(['<img>'])
     await page.getByRole('button', { name: 'Reset formats' }).click()
-    expect(await copyAsLabels()).toEqual([
-      'Name',
-      'Symbol id',
-      '<use>',
-      '<img>',
-      'CSS',
-    ])
+    expect(await copyAsLabels()).toEqual(FORMATS)
     expect(await page.getByRole('button', { name: 'Reset formats' }).count()).toBe(0)
 
     await page.close()
   })
 
   it('copies a card in any format Copy as is given', async () => {
-    const context = await browser.newContext({
-      permissions: ['clipboard-read', 'clipboard-write'],
-    })
-    const page = await context.newPage()
+    const page = await newClipboardPage(browser)
     await page.goto(panelUrl)
 
     const copyAs = page.getByRole('group', { name: 'Copy as' })
-    const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
-    const themable = section(page, 'themable').locator('.icon-card').first()
-    const flag = section(page, 'flags').locator('.icon-card').first()
+    const themable = byName(page, 'sprite-section', 'themable').locator('.icon-card').first()
+    const flag = byName(page, 'sprite-section', 'flags').locator('.icon-card').first()
     await expect.poll(() => themable.count()).toBe(1)
 
     await page.getByRole('button', { name: 'Settings' }).click()
     // The formats a project may lack start out of Copy as
-    expect(await copyAs.locator('label').allTextContents()).toEqual([
-      'Name',
-      'Symbol id',
-      '<use>',
-      '<img>',
-      'CSS',
-    ])
+    expect(await copyAs.locator('label').allTextContents()).toEqual(FORMATS)
     await page.getByRole('checkbox', { name: 'Mixin in Copy as' }).check()
     await copyAs.getByText('Mixin').click()
     await page.keyboard.press('Escape')
 
     await themable.locator('.icon-card__copy').click()
-    await expect.poll(clipboard).toBe('@include sprite(\'themable\');')
+    await expect.poll(() => readClipboard(page)).toBe('@include sprite(\'themable\');')
     // A spritemap without a stylesheet copies a <use> instead
     await flag.locator('.icon-card__copy').click()
-    await expect.poll(clipboard).toBe('<svg><use href="/__flags#flag-CH"/></svg>')
+    await expect.poll(() => readClipboard(page)).toBe('<svg><use href="/__flags#flag-CH"/></svg>')
 
-    await context.close()
+    await page.context().close()
   })
 
   it('opens the file of an icon in the editor', async () => {
@@ -564,7 +494,7 @@ describe('devtools panel', () => {
     })
     await page.goto(panelUrl)
 
-    const card = section(page, 'flags').locator('.icon-card__button').first()
+    const card = byName(page, 'sprite-section', 'flags').locator('.icon-card__button').first()
     await card.click()
     await page.getByRole('button', { name: 'Open in editor' }).click()
     await expect.poll(() => opened.length).toBe(1)
@@ -597,13 +527,10 @@ describe('devtools panel', () => {
   })
 
   it('shows the variables of an icon and previews a value', async () => {
-    const context = await browser.newContext({
-      permissions: ['clipboard-read', 'clipboard-write'],
-    })
-    const page = await context.newPage()
+    const page = await newClipboardPage(browser)
     await page.goto(panelUrl)
 
-    const card = section(page, 'themable').locator('.icon-card__button')
+    const card = byName(page, 'sprite-section', 'themable').locator('.icon-card__button')
     await expect.poll(() => card.locator('.icon-card__vars').textContent()).toBe('2 vars')
     expect(await page.locator('.icon-card__vars').count()).toBe(1)
 
@@ -638,7 +565,7 @@ describe('devtools panel', () => {
     expect(await reset.isDisabled()).toBe(false)
 
     await copyCss.click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('--color: #f00;')
+    await expect.poll(() => readClipboard(page)).toBe('--color: #f00;')
 
     await page.getByLabel('--weight', { exact: true }).fill('1 2')
     expect(await mixin.textContent()).toBe('@include sprite(\'themable\', $variables: (\'color\': #f00, \'weight\': \'1 2\'));')
@@ -647,8 +574,7 @@ describe('devtools panel', () => {
     expect(await preview.evaluate(svg => (svg as SVGElement).style.getPropertyValue('--color'))).toBe('')
     expect(await reset.isDisabled()).toBe(true)
     await copyCss.click()
-    // The Windows clipboard turns \n into \r\n
-    await expect.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')).toBe('--color: #fff;\n--weight: 2;')
+    await expect.poll(() => readClipboard(page)).toBe('--color: #fff;\n--weight: 2;')
 
     await color.fill('#00f')
     await defaults.click()
@@ -659,7 +585,7 @@ describe('devtools panel', () => {
     expect(await details.isVisible()).toBe(false)
     expect(await card.getAttribute('aria-expanded')).toBe('false')
 
-    await context.close()
+    await page.context().close()
   })
 
   it('searches collapsed sections, resizes the cards and moves with the arrow keys', async () => {
@@ -733,9 +659,9 @@ describe('devtools panel', () => {
     const summary = page.locator('.panel-toolbar__summary')
     await expect.poll(() => summary.textContent()).toBe('8 icons · 3 spritemaps')
 
-    callHook(plugins[0].hotUpdate, {}, { file: '/icons/a.svg' })
+    handlerOf(plugins[0].hotUpdate).call({}, { file: '/icons/a.svg' })
     await expect.poll(() => requests).toBe(2)
-    callHook(plugins[0].hotUpdate, {}, { file: '/icons/a.svg' })
+    handlerOf(plugins[0].hotUpdate).call({}, { file: '/icons/a.svg' })
     await expect.poll(() => requests).toBe(3)
     await wait(400)
     expect(await summary.textContent()).toBe('8 icons · 3 spritemaps')
@@ -745,34 +671,23 @@ describe('devtools panel', () => {
 })
 
 describe('devtools panel, currentColor', () => {
-  let server: ViteDevServer
-  let browser: Browser
   let panelUrl: string
 
   beforeAll(async () => {
-    browser = await chromium.launch()
-    server = await createServer({
-      configFile: false,
+    const panel = await startPanel({
       root: getPath('./fixtures/basic'),
-      logLevel: 'silent',
-      optimizeDeps: { noDiscovery: true },
       server: { port: 5197 },
       plugins: [
         VitePluginSvgSpritemap(getPath('./fixtures/basic/current-color/*.svg')),
       ],
     })
-    await server.listen()
-    panelUrl = `${server.resolvedUrls!.local[0]}__vite-plugin-svg-spritemap/`
-    devtoolsPlugins(server.config.plugins).forEach(plugin => plugin.devtools!.setup(fakeContext().ctx))
-  })
-
-  afterAll(async () => {
-    await server.close()
-    await browser.close()
+    setupDevtools(panel.plugins)
+    panelUrl = panel.url
+    return () => panel.server.close()
   })
 
   it('reports the icons that paint with currentColor', async () => {
-    const [spritemap]: DevtoolsSpritemap[] = await (await fetch(`${panelUrl}api`)).json()
+    const [spritemap] = await fetchSpritemaps(panelUrl)
     expect(spritemap.icons.map(({ id, currentColor }) => [id, currentColor])).toEqual([
       ['fixed', undefined],
       ['plain', true],
@@ -782,17 +697,10 @@ describe('devtools panel, currentColor', () => {
   })
 
   it('offers a color for an icon that paints with currentColor', async () => {
-    const context = await browser.newContext({
-      permissions: ['clipboard-read', 'clipboard-write'],
-    })
-    const page = await context.newPage()
+    const page = await newClipboardPage(browser)
     await page.goto(panelUrl)
 
-    const card = (name: string): Locator => page.locator('.icon-card').filter({
-      has: page.locator('.icon-card__name', {
-        hasText: new RegExp(`^${name}$`),
-      }),
-    })
+    const card = (name: string) => byName(page, 'icon-card', name)
     await expect.poll(() => page.locator('.icon-card__color').count()).toBe(2)
     expect(await card('fixed').locator('.icon-card__color').count()).toBe(0)
 
@@ -825,7 +733,7 @@ describe('devtools panel, currentColor', () => {
     expect(await picker.getAttribute('class')).not.toContain('is-unknown')
     expect(await picker.inputValue()).toBe('#ff0000')
     await copyCss.click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('color: #f00;')
+    await expect.poll(() => readClipboard(page)).toBe('color: #f00;')
 
     await reset.click()
     expect(await color.inputValue()).toBe('')
@@ -854,31 +762,24 @@ describe('devtools panel, currentColor', () => {
     await stroke.fill('#0f0')
     expect(await strokePicker.inputValue()).toBe('#00ff00')
     await copyCss.click()
-    // The Windows clipboard turns \n into \r\n
-    await expect.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')).toBe('color: #00f;\n--stroke: #0f0;')
+    await expect.poll(() => readClipboard(page)).toBe('color: #00f;\n--stroke: #0f0;')
 
     // A number field that is given currentColor shows it in the color typed
     const weight = page.getByLabel('--weight', { exact: true })
     await weight.fill('currentColor')
     expect(await details.locator('.variable-field__swatch').evaluate(swatch => getComputedStyle(swatch).backgroundColor)).toBe('rgb(0, 0, 255)')
 
-    await context.close()
+    await page.context().close()
   })
 })
 
 describe('devtools panel, Vue', () => {
-  let server: ViteDevServer
-  let browser: Browser
-  let panelUrl: string
+  let panel: Panel
 
   beforeAll(async () => {
-    browser = await chromium.launch()
-    server = await createServer({
-      configFile: false,
+    panel = await startPanel({
       root: getPath('./fixtures/vue'),
       cacheDir: getPath('./fixtures/vue/node_modules/.vite-5198'),
-      logLevel: 'silent',
-      optimizeDeps: { noDiscovery: true },
       server: { port: 5198 },
       plugins: [
         vue(),
@@ -889,43 +790,26 @@ describe('devtools panel, Vue', () => {
         ]),
       ],
     })
-    await server.listen()
-    panelUrl = `${server.resolvedUrls!.local[0]}__vite-plugin-svg-spritemap/`
-    devtoolsPlugins(server.config.plugins).forEach(plugin => plugin.devtools!.setup(fakeContext().ctx))
-  })
-
-  afterAll(async () => {
-    await server.close()
-    await browser.close()
+    setupDevtools(panel.plugins)
+    return () => panel.server.close()
   })
 
   it('tells the panel that icons load as Vue components', async () => {
-    const [spritemap]: DevtoolsSpritemap[] = await (await fetch(`${panelUrl}api`)).json()
+    const [spritemap] = await fetchSpritemaps(panel.url)
     expect(spritemap.vue).toBe(true)
   })
 
   it('copies the imports and the component of an icon', async () => {
-    const context = await browser.newContext({
-      permissions: ['clipboard-read', 'clipboard-write'],
-    })
-    const page = await context.newPage()
-    await page.goto(panelUrl)
+    const page = await newClipboardPage(browser)
+    await page.goto(panel.url)
 
     const details = page.locator('.icon-details__body')
     const row = (format: string) => details.locator(`[data-format="${format}"] code`)
-    const card = (id: string) => page.locator('.icon-card').filter({
-      has: page.locator('.icon-card__name', {
-        hasText: new RegExp(`^${id}$`),
-      }),
-    }).locator('.icon-card__button')
+    const card = (id: string) => byName(page, 'icon-card', id).locator('.icon-card__button')
 
     await card('spiriit').click()
     expect(await details.locator('.copy-format__label').allTextContents()).toEqual([
-      'Name',
-      'Symbol id',
-      '<use>',
-      '<img>',
-      'CSS',
+      ...FORMATS,
       'Component',
       '?use',
       '?view',
@@ -945,18 +829,18 @@ describe('devtools panel, Vue', () => {
     await page.getByLabel('--weight', { exact: true }).fill('1 2')
     expect(await row('component').textContent()).toBe('<IconThemable :style="{ \'--color\': \'#f00\', \'--weight\': \'1 2\' }" />')
     await details.locator('[data-format="component"]').click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('<IconThemable :style="{ \'--color\': \'#f00\', \'--weight\': \'1 2\' }" />')
+    await expect.poll(() => readClipboard(page)).toBe('<IconThemable :style="{ \'--color\': \'#f00\', \'--weight\': \'1 2\' }" />')
 
     // What is copied loads, from any file of the project
     for (const line of [importUse!, importView!]) {
       const path = line.match(/'(.+)'/)![1]
-      const resolved = await server.environments.client.pluginContainer.resolveId(path, getPath('./fixtures/vue/main.ts'))
+      const resolved = await panel.server.environments.client.pluginContainer.resolveId(path, getPath('./fixtures/vue/main.ts'))
       expect(resolved?.id).toBe(`${getPath('./fixtures/basic/variables/themable.svg')}?${path.split('?')[1]}`)
-      expect(await server.environments.client.transformRequest(resolved!.id)).toEqual(expect.objectContaining({
+      expect(await panel.server.environments.client.transformRequest(resolved!.id)).toEqual(expect.objectContaining({
         code: expect.stringContaining('export function render'),
       }))
     }
 
-    await context.close()
+    await page.context().close()
   })
 })

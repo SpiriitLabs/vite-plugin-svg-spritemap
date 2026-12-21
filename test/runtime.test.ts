@@ -1,19 +1,17 @@
 import type { Page } from 'playwright'
 import type { ViteDevServer } from 'vite'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
 import { beforeAll, describe, expect, it } from 'vitest'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
+import { startDevServer } from './helpers/server'
 
 let server: ViteDevServer
 let baseUrl: string
 
 beforeAll(async () => {
-  server = await createServer({
-    configFile: false,
+  const dev = await startDevServer({
     root: getPath('./fixtures/basic'),
-    optimizeDeps: { noDiscovery: true },
     server: {
       // 0 avoids colliding with the other suites' fixed ports
       port: 0,
@@ -27,8 +25,8 @@ beforeAll(async () => {
       VitePluginSvgSpritemap(getPath('./fixtures/basic/variables/*.svg')),
     ],
   })
-  await server.listen()
-  baseUrl = server.resolvedUrls!.local[0].replace(/\/$/, '')
+  server = dev.server
+  baseUrl = dev.url
 
   return async () => {
     await server.close()

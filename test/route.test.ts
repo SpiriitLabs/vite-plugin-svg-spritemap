@@ -2,11 +2,12 @@ import type { Browser } from 'playwright'
 import type { UserOptions } from '../src/types'
 import { promises as fs } from 'node:fs'
 import { chromium } from 'playwright'
-import { build, createServer } from 'vite'
+import { build } from 'vite'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import VitePluginSvgSpritemap from '../src'
 import { logMessage } from '../src/helpers/log'
 import { getPath } from './helpers/path'
+import { startDevServer } from './helpers/server'
 
 let browser: Browser
 
@@ -77,13 +78,8 @@ describe('route options', () => {
         const shouldMockConsoleWarn = routeValue && !routeValue.startsWith('/')
 
         const page = await browser.newPage()
-        const server = await createServer({
-          configFile: false,
+        const { server, url } = await startDevServer({
           root: getPath('./fixtures/basic'),
-          // Tests don't import npm deps that need pre-bundling; disabling
-          // discovery avoids the async esbuild dep-scan racing with
-          // server.close() (vite:dep-scan "server is being restarted" noise).
-          optimizeDeps: { noDiscovery: true },
           server: {
             port,
           },
@@ -93,9 +89,7 @@ describe('route options', () => {
             }),
           ],
         })
-        await server.listen()
-        const baseUrl = server.resolvedUrls!.local[0].replace(/\/$/, '')
-        await page.goto(`${baseUrl}${route.expected}`)
+        await page.goto(`${url}${route.expected}`)
 
         const result = await page.content()
         expect(result).toContain('<svg')
@@ -118,20 +112,17 @@ describe('route with custom base', () => {
   it('serves spritemap at base + route URL', async () => {
     const port = 5190
     const page = await browser.newPage()
-    const server = await createServer({
-      configFile: false,
+    const { server, url } = await startDevServer({
       root: getPath('./fixtures/basic'),
-      optimizeDeps: { noDiscovery: true },
       server: { port },
       base: '/app/',
       plugins: [
         VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
       ],
     })
-    await server.listen()
-    // `resolvedUrls` already carries the base; doubling it lands on the html
+    // `url` already carries the base; doubling it lands on the html
     // fallback, whose markup also holds an `<svg>`
-    await page.goto(`${server.resolvedUrls!.local[0]}__spritemap`)
+    await page.goto(`${url}/__spritemap`)
 
     const result = await page.content()
     expect(result).toContain('<symbol')
@@ -172,21 +163,18 @@ describe('route with custom base', () => {
     const buildRoute = await readRoute()
 
     const port = 5191
-    const server = await createServer({
-      configFile: false,
+    const { server, url } = await startDevServer({
       logLevel: 'silent',
       root: getPath('./fixtures/basic'),
       base,
-      optimizeDeps: { noDiscovery: true },
       server: { port },
       plugins: [
         VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), stylesOption),
       ],
     })
-    await server.listen()
     const devRoute = await readRoute()
     // dev still serves the spritemap behind the base
-    const served = await fetch(`${server.resolvedUrls!.local[0]}__spritemap`)
+    const served = await fetch(`${url}/__spritemap`)
     const servedBody = await served.text()
     await server.close()
     await fs.rm(filename, { force: true })
@@ -354,18 +342,15 @@ describe('route with custom base', () => {
   it('rewrites raw route references in JS modules to the base-aware URL in dev', async () => {
     const base = '/build-website/'
     const port = 5193
-    const server = await createServer({
-      configFile: false,
+    const { server } = await startDevServer({
       logLevel: 'silent',
       root: getPath('./fixtures/basic'),
       base,
-      optimizeDeps: { noDiscovery: true },
       server: { port },
       plugins: [
         VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
       ],
     })
-    await server.listen()
     const result = await server.transformRequest('/use-spritemap.js')
     await server.close()
 
@@ -379,18 +364,15 @@ describe('route with custom base', () => {
   it('rewrites a relative route reference in JS modules to the base-aware URL in dev', async () => {
     const base = '/build-website/'
     const port = 5194
-    const server = await createServer({
-      configFile: false,
+    const { server } = await startDevServer({
       logLevel: 'silent',
       root: getPath('./fixtures/basic'),
       base,
-      optimizeDeps: { noDiscovery: true },
       server: { port },
       plugins: [
         VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
       ],
     })
-    await server.listen()
     const result = await server.transformRequest('/use-spritemap-relative.js')
     await server.close()
 
@@ -405,19 +387,16 @@ describe('route with custom base', () => {
     const base = '/build-website/'
     const port = 5192
     const page = await browser.newPage()
-    const server = await createServer({
-      configFile: false,
+    const { server, url } = await startDevServer({
       logLevel: 'silent',
       root: getPath('./fixtures/basic'),
       base,
-      optimizeDeps: { noDiscovery: true },
       server: { port },
       plugins: [
         VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
       ],
     })
-    await server.listen()
-    await page.goto(server.resolvedUrls!.local[0])
+    await page.goto(`${url}/`)
 
     const href = await page.getAttribute('svg use', 'xlink:href')
     expect(href).toMatch(/^\/build-website\/__spritemap__[^#]+#sprite-vite$/)

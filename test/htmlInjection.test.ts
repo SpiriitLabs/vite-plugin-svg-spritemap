@@ -3,23 +3,17 @@ import { createLogger } from 'vite'
 import { describe, expect, it } from 'vitest'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
+import { handlerOf, pluginOf } from './helpers/plugin'
 
 const CLIENT = 'vite-plugin-svg-spritemap/client'
-
-// Hooks are declared as plain methods, but the type allows the object form
-function handlerOf(hook: unknown): (...args: never[]) => never {
-  return (typeof hook === 'function'
-    ? hook
-    : (hook as { handler: never }).handler) as never
-}
 
 async function transformIndexHtml(html: string): Promise<string> {
   const plugins = VitePluginSvgSpritemap(
     getPath('./fixtures/basic/flags/*.svg'),
     { svgo: false, oxvg: false },
   )
-  const common = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:common')!
-  const dev = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:dev')!
+  const common = pluginOf(plugins, 'common')
+  const dev = pluginOf(plugins, 'dev')
 
   // Only `root`, `logger`, `command` and `base` are read on this path
   const config = {
@@ -34,7 +28,7 @@ async function transformIndexHtml(html: string): Promise<string> {
     addWatchFile: () => {},
   } as never)
 
-  return handlerOf(dev.transformIndexHtml).call({} as never, html as never)
+  return handlerOf(dev.transformIndexHtml).call({} as never, html as never) as string
 }
 
 describe('dev client injection', () => {
