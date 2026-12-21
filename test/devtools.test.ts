@@ -297,8 +297,7 @@ describe('devtools panel', () => {
     update.mockClear()
     // The dock can be registered before the scan ends, when its count still reads 0
     await Promise.all(plugins.map(plugin => handlerOf(plugin.buildStart).call({})))
-    await wait(100)
-    expect(update).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(update).toHaveBeenCalledOnce())
     expect(update).toHaveBeenCalledWith({ badge: '8' })
   })
 
@@ -321,8 +320,7 @@ describe('devtools panel', () => {
     controller.abort()
     await wait(50)
     handlerOf(plugins[0].hotUpdate).call({}, { file: '/icons/a.svg' })
-    await wait(100)
-    expect(update).toHaveBeenCalledTimes(2)
+    await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(2))
   })
 
   it('renders a grid per spritemap and copies a name', async () => {
