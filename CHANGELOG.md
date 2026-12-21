@@ -26,6 +26,14 @@ so early releases summarise the most user-facing changes rather than every commi
   [Vite DevTools guide](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/devtools)
   ([#151]).
 
+### Fixed
+
+- `styles.lang` was documented but ignored: the language always came from the
+  extension of `styles.filename`, so `{ filename: 'sprites.txt', lang: 'scss' }`
+  wrote CSS. An explicit `lang` now wins, and the extension is only the default.
+  A `styles` object without a `filename`, which turned styles off silently, now
+  warns ([#157]).
+
 ## [7.3.1] - 2026-12-15
 
 ### Changed
@@ -687,5 +695,6 @@ so early releases summarise the most user-facing changes rather than every commi
 [#148]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/148
 [#149]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/149
 [#151]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/151
+[#157]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/157
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
 [svg-spritemap-webpack-plugin]: https://github.com/cascornelissen/svg-spritemap-webpack-plugin/blob/master/docs/variables.md

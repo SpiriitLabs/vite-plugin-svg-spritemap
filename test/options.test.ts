@@ -1,4 +1,4 @@
-import type { StylesIncludeInput } from '../src/types'
+import type { StylesIncludeInput, StylesLang, UserOptions } from '../src/types'
 import { describe, expect, it } from 'vitest'
 import { createOptions } from '../src/helpers/options'
 
@@ -83,10 +83,19 @@ describe('createOptions styles lang', () => {
     expect(logs.warn).not.toContainEqual(expect.stringContaining('Invalid styles lang'))
   })
 
+  it('names an invalid explicit lang in the warning', () => {
+    const { options, logs } = createOptions({
+      styles: { filename: 'sprites.scss', lang: 'sass' as StylesLang },
+    })
+
+    expect(typeof options.styles === 'object' && options.styles.lang).toBe('css')
+    expect(logs.warn).toContain('Invalid styles lang "sass", fallback to css')
+  })
+
   it('warns when a styles object has no filename', () => {
     const { options, logs } = createOptions({
       // deliberately outside the union, to cover a plain js caller
-      styles: { lang: 'scss' } as unknown as string,
+      styles: { lang: 'scss' } as UserOptions['styles'],
     })
 
     expect(options.styles).toBe(false)
