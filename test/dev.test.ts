@@ -165,10 +165,14 @@ describe('dev server', () => {
     const spritemap = async () => (await fetch(`${baseUrl}/__spritemap`)).text()
 
     await writeFile(hmrFixedPath, '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h10v10z"/></svg>')
-    await vi.waitFor(() => {
-      expect(warn.mock.calls.some(([message]) => message.includes('hmr-fixed') && message.includes('was skipped'))).toBe(true)
-    }, { timeout: 5000 })
-    warn.mockRestore()
+    try {
+      await vi.waitFor(() => {
+        expect(warn.mock.calls.some(([message]) => message.includes('hmr-fixed') && message.includes('was skipped'))).toBe(true)
+      }, { timeout: 5000 })
+    }
+    finally {
+      warn.mockRestore()
+    }
     expect(await spritemap()).not.toContain('sprite-hmr-fixed')
 
     await writeFile(hmrFixedPath, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>')
