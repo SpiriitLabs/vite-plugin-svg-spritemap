@@ -673,6 +673,8 @@ export class SVGManager {
     const svg = this._svgs.get(filePath)
     if (!svg)
       return
+    if (this.svgs.has(filePath))
+      return svg
     return [
       ...this.svgs.values(),
     ].find(icon => icon.id === svg.id)
