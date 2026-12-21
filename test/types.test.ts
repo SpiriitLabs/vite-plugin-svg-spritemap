@@ -307,4 +307,77 @@ describe('types class', () => {
     const result = new Types(svgs, options, root).generate()
     expect(result).toContain('export type Icons = \'a\' | \'a\' | \'b\';')
   })
+
+  it.each([
+    [
+      'relative',
+      ['svg/*.svg', '!svg/skip.svg'],
+    ],
+    [
+      'absolute',
+      [`${root}/svg/*.svg`, `!${root}/svg/skip.svg`],
+    ],
+  ])('leaves out the icons of a %s negated group pattern', (_label, glob) => {
+    const { options } = createOptions({
+      types: {
+        filename: 'spritemap.d.ts',
+        groups: { Ui: glob },
+      },
+    })
+    const svgs = new Map<string, SvgMapObject>([
+      svgEntry('arrow', `${root}/svg/arrow.svg`),
+      svgEntry('skip', `${root}/svg/skip.svg`),
+      svgEntry('FR', `${root}/flags/FR.svg`),
+    ])
+
+    const result = new Types(svgs, options, root).generate()
+    expect(result).toContain('export type Ui = \'arrow\';')
+  })
+
+  it('reads a group of negated patterns alone as matching nothing', () => {
+    const { options } = createOptions({
+      types: {
+        filename: 'spritemap.d.ts',
+        groups: { Ui: '!svg/skip.svg' },
+      },
+    })
+    const svgs = new Map<string, SvgMapObject>([
+      svgEntry('arrow', `${root}/svg/arrow.svg`),
+    ])
+
+    expect(new Types(svgs, options, root).generate()).toContain('export type Ui = never;')
+  })
+
+  it('reads a leading !( as an extglob, not a negation', () => {
+    const { options } = createOptions({
+      types: {
+        filename: 'spritemap.d.ts',
+        groups: { Ui: '!(flags)/*.svg' },
+      },
+    })
+    const svgs = new Map<string, SvgMapObject>([
+      svgEntry('arrow', `${root}/svg/arrow.svg`),
+      svgEntry('FR', `${root}/flags/FR.svg`),
+    ])
+
+    expect(new Types(svgs, options, root).generate()).toContain('export type Ui = \'arrow\';')
+  })
+
+  // tinyglobby drops a `!!` pattern rather than reading it as a double negation
+  it('drops a pattern starting with !! as the first scan does', () => {
+    const { options } = createOptions({
+      types: {
+        filename: 'spritemap.d.ts',
+        groups: {
+          Ui: ['svg/*.svg', '!!svg/skip.svg'],
+        },
+      },
+    })
+    const svgs = new Map<string, SvgMapObject>([
+      svgEntry('arrow', `${root}/svg/arrow.svg`),
+      svgEntry('skip', `${root}/svg/skip.svg`),
+    ])
+
+    expect(new Types(svgs, options, root).generate()).toContain('export type Ui = \'arrow\' | \'skip\';')
+  })
 })

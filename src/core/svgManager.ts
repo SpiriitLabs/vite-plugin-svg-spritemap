@@ -19,6 +19,7 @@ import { Styles } from '@/core/styles'
 import { Types } from '@/core/types'
 import { calculateY } from '@/helpers/calculateY'
 import { cleanAttributes } from '@/helpers/cleanAttributes'
+import { createGlobMatcher } from '@/helpers/glob'
 import { scopeIds } from '@/helpers/scopeIds'
 
 /**
@@ -31,6 +32,7 @@ export class SVGManager {
   private _ids: Map<string, Set<string>>
   private _svgs: Map<string, SvgMapObject>
   private _iconsPattern: Glob
+  private _iconMatcher: ((filePath: string) => boolean) | null = null
   private _config: ResolvedConfig
   /** Memoized `_generateSpritemap()` output. `null` means "regenerate". */
   private _spritemap: string | null = null
@@ -660,10 +662,12 @@ export class SVGManager {
   }
 
   /**
-   * Get the icons glob pattern
-   * @return The icons glob pattern
+   * Whether a file is one the icons pattern holds, read as the first scan reads it
+   * @param filePath - The absolute path of the file to check
+   * @returns True if the pattern matches the file
    */
-  public get iconsPattern(): Glob {
-    return this._iconsPattern
+  public matchesIcon(filePath: string): boolean {
+    this._iconMatcher ??= createGlobMatcher(this._iconsPattern, this._config.root)
+    return this._iconMatcher(filePath)
   }
 }

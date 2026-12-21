@@ -1,8 +1,6 @@
 import type { Plugin } from 'vite'
 import type { HMRUpdate } from '@/events'
 import type { Options, Shared } from '@/types'
-import { relative } from 'node:path'
-import picomatch from 'picomatch'
 import { isCSSRequest } from 'vite'
 import { generateHMR } from '@/core/hmr'
 import { iconIds } from '@/helpers/icons'
@@ -252,11 +250,7 @@ export default function DevPlugin(shared: Shared): Plugin {
 
       if (!filterSVG.test(file))
         return
-      const relativePath = relative(this.environment.config.root, file)
-      const absolutePath = file
-
-      const matchOptions = { windows: true }
-      if (!picomatch.isMatch(relativePath, shared.svgManager.iconsPattern, matchOptions) && !picomatch.isMatch(absolutePath, shared.svgManager.iconsPattern, matchOptions))
+      if (!shared.svgManager.matchesIcon(file))
         return
 
       let update = iconUpdates.get(file)

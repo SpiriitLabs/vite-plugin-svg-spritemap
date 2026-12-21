@@ -156,7 +156,8 @@ export interface TypesConfig {
   filename: string
   /**
    * Map of `TypeName` → glob(s). Each glob is matched against icon file paths
-   * and the matching icon ids become a union type named after the key.
+   * and the matching icon ids become a union type named after the key. A glob
+   * starting with `!` leaves out the icons it matches.
    */
   groups?: Record<string, Glob>
 }
