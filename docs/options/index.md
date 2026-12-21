@@ -338,6 +338,8 @@ bun add -D @oxvg/napi
 
 Injects the spritemap into the `<body>` of the page in dev. It is useful to work around CORS issues with a [backend](/guide/backend-integration).
 
+The spritemap goes in a hidden `<div>` with the id `vite-plugin-svg-spritemap`. With [multiple instances](/guide/multiple-instances#injectsvgondev), each instance that sets the option injects its own, with an id named after its [`route.name`](#route).
+
 ::: warning The `<style>` element of an icon becomes a stylesheet of your page
 With this option, the spritemap is part of your page. A `<style>` element in one of your icons then styles the whole page: it restyles anything its selectors match, such as the `.cls-1` or `.st0` an editor exports.
 

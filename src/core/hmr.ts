@@ -1,15 +1,44 @@
 import type { Options } from '@/types'
+import { DEFAULT_ROUTE_NAME } from '@helpers/routeModule'
 
+/** The client module a page loads, the same for every instance */
+export const CLIENT_MODULE_ID = '/@vite-plugin-svg-spritemap/client'
+
+/** The client module of one instance, which `CLIENT_MODULE_ID` imports */
+export function createClientModuleId(routeUrl: string): string {
+  return `${CLIENT_MODULE_ID}${routeUrl}`
+}
+
+/**
+ * Id of the element `injectSvgOnDev` puts an instance's spritemap in. The
+ * default instance keeps the id a single instance has always used
+ */
+export function injectedWrapperId(routeName: string): string {
+  return routeName === DEFAULT_ROUTE_NAME
+    ? 'vite-plugin-svg-spritemap'
+    : `vite-plugin-svg-spritemap-${routeName}`
+}
+
+/** Source of `CLIENT_MODULE_ID`: the client module of every instance in the config */
+export function generateClientEntry(routeUrls: string[]): string {
+  return [
+    ...routeUrls.map(url => `import ${JSON.stringify(createClientModuleId(url))}`),
+    `console.debug('[vite-plugin-svg-spritemap]', 'connected.')`,
+  ].join('\n')
+}
+
+/** Source of one instance's client module, which only handles the updates of its own route */
 export function generateHMR(event: string, spritemap: string | undefined, options: Options) {
+  const wrapperId = JSON.stringify(injectedWrapperId(options.route.name))
   const injectSvg = `
   const injectSvg = (data) => {
-    const oldWrapper = document.getElementById('vite-plugin-svg-spritemap')
+    const oldWrapper = document.getElementById(${wrapperId})
     if (oldWrapper)
       oldWrapper.remove()
 
     const wrapper = document.createElement('div')
     wrapper.innerHTML = data.spritemap
-    wrapper.id = 'vite-plugin-svg-spritemap'
+    wrapper.id = ${wrapperId}
     wrapper.style.display = 'none'
     document.body.append(wrapper)
   }`
@@ -40,13 +69,15 @@ export function generateHMR(event: string, spritemap: string | undefined, option
     }
   }`
 
-  return `console.debug('[vite-plugin-svg-spritemap]', 'connected.')
-    ${options.injectSvgOnDev ? injectSvg : ''}
+  return `${options.injectSvgOnDev ? injectSvg : ''}
     ${options.injectSvgOnDev
       ? `injectSvg(${JSON.stringify({ spritemap })})`
       : ''}
     if (import.meta.hot) {
       import.meta.hot.on('${event}', data => {
+        // the name, not the url: the dev transform would rewrite a route in this source
+        if (data.route.name !== ${JSON.stringify(options.route.name)})
+          return
         console.debug('[vite-plugin-svg-spritemap]', 'update for route ' + data.route.name)
         ${updateElements}
         ${options.injectSvgOnDev ? 'injectSvg(data)' : ''}

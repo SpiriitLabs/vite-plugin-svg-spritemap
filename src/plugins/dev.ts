@@ -4,9 +4,9 @@ import type { Options, Shared } from '@/types'
 import { relative } from 'node:path'
 import picomatch from 'picomatch'
 import { isCSSRequest } from 'vite'
-import { generateHMR } from '@/core/hmr'
+import { CLIENT_MODULE_ID, createClientModuleId, generateClientEntry, generateHMR } from '@/core/hmr'
 import { iconIds } from '@/helpers/icons'
-import { collectRouteNames, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
+import { collectRouteNames, collectRouteUrls, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
 import { createIdFilterRegExp, createRouteFilterRegExp, createRouteModuleRegExp, createRouteRegExp } from '@/helpers/routeRegExp'
 import { parseSvgQuery } from '@/helpers/svgQuery'
 
@@ -19,11 +19,12 @@ const filterBodyClose = /<\/body\s*>/i
 
 export default function DevPlugin(shared: Shared): Plugin {
   let routeNames: string[] = []
+  let routeUrls: string[] = []
   // `server.origin`, which Vite strips of a trailing slash, is put on an asset
   // url the way Vite puts it on its own: in a stylesheet and on a url handed to
   // a script as a value, never on a string written in one (#140)
   let origin = ''
-  const virtualModuleId = '/@vite-plugin-svg-spritemap/client'
+  const clientModuleId = createClientModuleId(shared.options.route.url)
   const event = 'vite-plugin-svg-spritemap:update'
   // Vue's `transformAssetUrls` turns a route reference into an import (#54)
   const routeModuleFilter = createRouteModuleRegExp(shared.options.route.url)
@@ -112,6 +113,7 @@ export default function DevPlugin(shared: Shared): Plugin {
     },
     configResolved(config) {
       routeNames = collectRouteNames(config.plugins, shared.options.route.name)
+      routeUrls = collectRouteUrls(config.plugins, shared.options.route.url)
       origin = config.server.origin ?? ''
     },
     resolveId: {
@@ -119,13 +121,14 @@ export default function DevPlugin(shared: Shared): Plugin {
       // built: gate loosely here, match exactly in the handler
       filter: {
         id: [
-          createIdFilterRegExp(virtualModuleId),
+          createIdFilterRegExp(CLIENT_MODULE_ID),
+          createIdFilterRegExp(clientModuleId),
           virtualSpritemapFilter,
           routeFilter,
         ],
       },
       handler(id) {
-        if (id === virtualModuleId)
+        if (id === CLIENT_MODULE_ID || id === clientModuleId)
           return id
 
         const virtual = parseVirtualSpritemapId(id)
@@ -148,7 +151,8 @@ export default function DevPlugin(shared: Shared): Plugin {
     load: {
       filter: {
         id: [
-          virtualModuleId,
+          CLIENT_MODULE_ID,
+          clientModuleId,
           moduleIds.object,
           moduleIds.url,
           moduleIds.raw,
@@ -170,8 +174,12 @@ export default function DevPlugin(shared: Shared): Plugin {
           ))
         }
 
+        // Every instance answers it alike, so whichever is asked first does
+        if (id === CLIENT_MODULE_ID)
+          return generateClientEntry(routeUrls)
+
         /* v8 ignore else -- @preserve */
-        if (id === virtualModuleId) {
+        if (id === clientModuleId) {
           const optionsWithBase = {
             ...shared.options,
             route: { ...shared.options.route, url: shared.routeUrlBase },
@@ -233,8 +241,8 @@ export default function DevPlugin(shared: Shared): Plugin {
           `${shared.routeUrl}__${shared.svgManager.hash}`,
         )
 
-        if (!html.includes(`src="${virtualModuleId}"`)) {
-          const script = `<script type="module" src="${virtualModuleId}"></script>`
+        if (!html.includes(`src="${CLIENT_MODULE_ID}"`)) {
+          const script = `<script type="module" src="${CLIENT_MODULE_ID}"></script>`
           // End tags are case-insensitive and may hold whitespace before `>`.
           // An entry that is a fragment has no body tag to sit in front of.
           html = filterBodyClose.test(html)
@@ -281,6 +289,12 @@ export default function DevPlugin(shared: Shared): Plugin {
           spritemap: shared.options?.injectSvgOnDev ? shared.svgManager.spritemap : '',
         } satisfies HMRUpdate,
       })
+
+      // Invalidated but not returned, the event above patches the page: a
+      // reload still has to get the spritemap `injectSvgOnDev` bakes into it
+      const client = this.environment.moduleGraph.getModuleById(clientModuleId)
+      if (client)
+        this.environment.moduleGraph.invalidateModule(client)
 
       // The client above only rewrites urls already in the DOM, so it cannot fix
       // stale markup: the raw module always goes. The object module only goes

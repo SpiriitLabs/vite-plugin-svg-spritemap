@@ -12,9 +12,11 @@ export default function CommonPlugin(shared: Shared, iconsPattern: Glob, logsOpt
     name: 'vite-plugin-svg-spritemap:common',
     enforce: 'pre',
     // How a sibling instance discovers this one, so a `virtual:spritemap/<name>`
-    // import naming none of them can list the ones that exist (#135)
+    // import naming none of them can list the ones that exist (#135), and the
+    // shared client module can import the client module of each one
     api: {
       routeName: shared.options.route.name,
+      routeUrl: shared.options.route.url,
     },
     configResolved(_config) {
       config = _config
