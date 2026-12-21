@@ -119,7 +119,7 @@ See [Styles options](/options/styles).
 
 ## types
 
-- **Type:** `false | string | { filename: string, groups?: Record<string, Glob> }`
+- **Type:** `false | string | { filename: string, groups?: Record<string, string | string[]> }`
 - **Default:** `false`
 
 Generates a TypeScript file with the names of your icons. You can then type the props of your components with it, and TypeScript catches an icon name that doesn't exist.

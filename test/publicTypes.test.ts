@@ -97,7 +97,8 @@ describe('public types', () => {
     expect(true).toBe(true)
   })
 
-  it('rejects a wrong pattern in a project without @types/picomatch', () => {
+  // a whole program over src and the vite types, slow on a loaded machine
+  it('rejects a wrong pattern in a project without @types/picomatch', { timeout: 60_000 }, () => {
     const configPath = fileURLToPath(new URL('../tsconfig.json', import.meta.url))
     const consumer = normalizePath(fileURLToPath(new URL('./consumer.ts', import.meta.url)))
     const source = `import VitePluginSvgSpritemap from '../src/index'
@@ -120,6 +121,9 @@ VitePluginSvgSpritemap('icons/*.svg', { types: { filename: 'icons.d.ts', groups:
     host.getSourceFile = (path, ...rest) => path === consumer
       ? ts.createSourceFile(path, source, ts.ScriptTarget.ES2020)
       : getSourceFile(path, ...rest)
+
+    const picomatch = ts.resolveModuleName('picomatch', consumer, config.options, host).resolvedModule
+    expect(picomatch?.resolvedFileName).not.toMatch(/\.d\.ts$/)
 
     const program = ts.createProgram([consumer], config.options, host)
     const codes = ts.getPreEmitDiagnostics(program, program.getSourceFile(consumer)).map(d => d.code)
