@@ -1,19 +1,15 @@
 import type { ResolvedConfig, Rollup } from 'vite'
 import type { UserOptions } from '../src/types'
 import { promises as fsp } from 'node:fs'
-import { build, createLogger, createServer } from 'vite'
+import { build, createLogger } from 'vite'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createRouteModuleId, parseVirtualSpritemapId } from '../src/helpers/routeModule'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
+import { handlerOf, pluginOf } from './helpers/plugin'
+import { startDevServer } from './helpers/server'
 
 // Hooks are declared as plain methods, but the type allows the object form
-function handlerOf(hook: unknown): (...args: never[]) => unknown {
-  return (typeof hook === 'function'
-    ? hook
-    : (hook as { handler: never }).handler) as never
-}
-
 const ROUTE = '/__spritemap'
 const MODULE_ID = createRouteModuleId(ROUTE)
 const OBJECT_ID = createRouteModuleId(ROUTE, 'object')
@@ -103,7 +99,7 @@ describe('duplicate route names', () => {
       styles: false,
       types: false,
     })
-    const common = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:common')!
+    const common = pluginOf(plugins, 'common')
 
     handlerOf(common.configResolved).call(undefined as never, {
       root: getPath('./fixtures/basic'),
@@ -133,7 +129,7 @@ describe('duplicate route names', () => {
       styles: false,
       types: false,
     })
-    const common = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:common')!
+    const common = pluginOf(plugins, 'common')
 
     handlerOf(common.configResolved).call(undefined as never, {
       root: getPath('./fixtures/basic'),
@@ -170,8 +166,8 @@ describe('virtual:spritemap', () => {
           ...(idify && { idify }),
         },
       )
-      const common = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:common')!
-      const dev = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:dev')!
+      const common = pluginOf(plugins, 'common')
+      const dev = pluginOf(plugins, 'dev')
 
       // Only `root`, `logger`, `command`, `base` and `server.origin` are read on this path
       const config = {
@@ -311,7 +307,7 @@ describe('virtual:spritemap', () => {
     // dependency importing the id would be reported missing without this
     it('excludes the ids from dependency pre-bundling', async () => {
       const plugins = VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), { route: '/icons' })
-      const dev = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:dev')!
+      const dev = pluginOf(plugins, 'dev')
       const config = handlerOf(dev.config).call(undefined as never) as {
         optimizeDeps: { exclude: string[] }
       }
@@ -465,11 +461,9 @@ describe('virtual:spritemap', () => {
     })
 
     it('serves the import through a real dev server', async () => {
-      const server = await createServer({
-        configFile: false,
+      const { server, url } = await startDevServer({
         logLevel: 'silent',
         root: getPath('./fixtures/basic'),
-        optimizeDeps: { noDiscovery: true },
         server: { port: 5305 },
         plugins: [
           VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
@@ -478,11 +472,10 @@ describe('virtual:spritemap', () => {
           }),
         ],
       })
-      await server.listen()
       const resolved = await server.environments.client.pluginContainer.resolveId(VIRTUAL)
       const loaded = await server.ssrLoadModule(VIRTUAL)
       const importer = await server.environments.ssr.transformRequest('/import-virtual.js')
-      const served = await fetch(`${server.resolvedUrls!.local[0]}__spritemap`)
+      const served = await fetch(`${url}/__spritemap`)
       const servedBody = await served.text()
       await server.close()
 

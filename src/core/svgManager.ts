@@ -6,7 +6,7 @@ import type { ResolvedConfig } from 'vite'
 import type { Options, SvgMapObject, SvgVariables } from '@/types'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
-import { isLessKey, needsEscaping, quoteStylus } from '@helpers/escape'
+import { isStylesKey, needsEscaping } from '@helpers/escape'
 import { hashContent } from '@helpers/hash'
 import { toUserUnits } from '@helpers/length'
 import { log } from '@helpers/log'
@@ -256,8 +256,7 @@ export class SVGManager {
       ? this._options.styles.lang
       : undefined
     const escaped = needsEscaping(id)
-    const omitted = (lang === 'less' && !isLessKey(id))
-      || (lang === 'styl' && typeof quoteStylus(id) === 'undefined')
+    const omitted = typeof lang !== 'undefined' && !isStylesKey(lang, id)
 
     if (!escaped && !omitted) {
       this._idWarned.delete(filePath)

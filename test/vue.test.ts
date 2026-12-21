@@ -3,13 +3,14 @@ import type { SVGManager } from '../src/core/svgManager'
 import type { Shared, SvgMapObject, UserOptions } from '../src/types'
 import vue from '@vitejs/plugin-vue'
 import { chromium } from 'playwright'
-import { createLogger, createServer } from 'vite'
+import { createLogger } from 'vite'
 import { describe, expect, it, vi } from 'vitest'
 import { logMessage } from '../src/helpers/log'
 import { createOptions } from '../src/helpers/options'
 import VitePluginSvgSpritemap from '../src/index'
 import VuePlugin from '../src/plugins/vue'
 import { getPath } from './helpers/path'
+import { startDevServer } from './helpers/server'
 
 // The dev cache-busting hash tracks the fixtures' content, so keep the literal
 // value out of assertions while still requiring that a hash is present.
@@ -19,8 +20,7 @@ function normalizeHash(html: string) {
 
 async function createVueServer(port: number, options: UserOptions | undefined = undefined, nestVuePlugin = false) {
   const browser = await chromium.launch()
-  const server = await createServer({
-    configFile: false,
+  const { server, url } = await startDevServer({
     root: getPath('./fixtures/vue'),
     cacheDir: getPath(`./fixtures/vue/node_modules/.vite-${port}`),
     server: {
@@ -42,14 +42,9 @@ async function createVueServer(port: number, options: UserOptions | undefined = 
       VitePluginSvgSpritemap(getPath('./fixtures/vue/svg/*.svg'), options),
     ],
   })
-  await server.listen()
   const page = await browser.newPage()
-  // The requested port may already be taken (another dev server, Docker, …),
-  // in which case Vite falls back to a free port — so navigate to the actual
-  // URL. Strip the trailing slash so `${baseUrl}/path` doesn't double up.
-  const baseUrl = server.resolvedUrls!.local[0].replace(/\/$/, '')
 
-  return { server, page, browser, baseUrl }
+  return { server, page, browser, baseUrl: url }
 }
 
 describe('vue components', { timeout: 60000 }, () => {

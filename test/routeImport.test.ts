@@ -1,18 +1,14 @@
 import type { ResolvedConfig, Rollup } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { build, createLogger, createServer } from 'vite'
+import { build, createLogger } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { createRouteModuleId } from '../src/helpers/routeModule'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
+import { handlerOf, pluginOf } from './helpers/plugin'
+import { startDevServer } from './helpers/server'
 
 // Hooks are declared as plain methods, but the type allows the object form
-function handlerOf(hook: unknown): (...args: never[]) => unknown {
-  return (typeof hook === 'function'
-    ? hook
-    : (hook as { handler: never }).handler) as never
-}
-
 const ROUTE = '/__spritemap'
 const MODULE_ID = createRouteModuleId(ROUTE)
 
@@ -32,8 +28,8 @@ describe('route as an import specifier', () => {
           ...(route && { route }),
         },
       )
-      const common = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:common')!
-      const dev = plugins.find(item => item.name === 'vite-plugin-svg-spritemap:dev')!
+      const common = pluginOf(plugins, 'common')
+      const dev = pluginOf(plugins, 'dev')
 
       // Only `root`, `logger`, `command` and `base` are read on this path
       const config = {
@@ -85,11 +81,9 @@ describe('route as an import specifier', () => {
     })
 
     it('serves the import through a real dev server', async () => {
-      const server = await createServer({
-        configFile: false,
+      const { server } = await startDevServer({
         logLevel: 'silent',
         root: getPath('./fixtures/basic'),
-        optimizeDeps: { noDiscovery: true },
         server: { port: 5302 },
         plugins: [
           VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
@@ -98,7 +92,6 @@ describe('route as an import specifier', () => {
           }),
         ],
       })
-      await server.listen()
       const importer = await server.transformRequest('/import-spritemap.js')
       const url = await server.transformRequest(MODULE_ID)
       await server.close()
@@ -169,12 +162,10 @@ describe('route as an import specifier', () => {
       // The reported failure without Nuxt: the ssr environment is reached the way
       // vite-node reaches it, base still on the specifier
       it('loads the base-prefixed specifier through the ssr environment', async () => {
-        const server = await createServer({
-          configFile: false,
+        const { server, url } = await startDevServer({
           logLevel: 'silent',
           root: getPath('./fixtures/basic'),
           base: BASE,
-          optimizeDeps: { noDiscovery: true },
           server: { port: 5304 },
           plugins: [
             VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
@@ -183,7 +174,6 @@ describe('route as an import specifier', () => {
             }),
           ],
         })
-        await server.listen()
         // a hash the server never wrote, what a stale importer holds
         const specifier = `${BASED_ROUTE}__a1b2c3`
         const resolved = await server.environments.ssr.pluginContainer.resolveId(specifier)
@@ -192,7 +182,7 @@ describe('route as an import specifier', () => {
         // ssr code never carries a base-prefixed id, so `load` needs no tolerance
         const importer = await server.environments.ssr.transformRequest('/import-spritemap.js')
         // the middleware is installed ahead of Vite's transform one, so it wins
-        const served = await fetch(`${server.resolvedUrls!.local[0]}__spritemap`)
+        const served = await fetch(`${url}/__spritemap`)
         const servedBody = await served.text()
         await server.close()
 
@@ -210,12 +200,10 @@ describe('route as an import specifier', () => {
 
   // The path #54 reports: a template with no `?use` import, compiled by Vue
   it('resolves the import Vue compiles out of a raw template reference', async () => {
-    const server = await createServer({
-      configFile: false,
+    const { server } = await startDevServer({
       logLevel: 'silent',
       root: getPath('./fixtures/vue'),
       cacheDir: getPath('./fixtures/vue/node_modules/.vite-5303'),
-      optimizeDeps: { noDiscovery: true },
       server: { port: 5303 },
       plugins: [
         vue(),
@@ -225,7 +213,6 @@ describe('route as an import specifier', () => {
         }),
       ],
     })
-    await server.listen()
     const sfc = await server.transformRequest('/RawRoute.vue')
     await server.close()
 

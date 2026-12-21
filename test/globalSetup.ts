@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises'
+import { build } from 'vite'
 import { getPath } from './helpers/path'
 
 // `fixtures/basic/main.ts` imports the generated stylesheet, which is gitignored
@@ -8,4 +9,8 @@ import { getPath } from './helpers/path'
 export async function setup() {
   await mkdir(getPath('./fixtures/basic/styles'), { recursive: true })
   await writeFile(getPath('./fixtures/basic/styles/spritemap.css'), '', { flag: 'a' })
+  // The devtools plugin serves the built panel, which the tests must not depend on `pnpm build` for
+  await build({
+    configFile: getPath('../src/devtools/vite.config.ts'),
+  })
 }

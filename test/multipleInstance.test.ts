@@ -1,10 +1,10 @@
 import type { Browser } from 'playwright'
 import type { ViteDevServer } from 'vite'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
 import { beforeAll, describe, expect, it } from 'vitest'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
+import { startDevServer } from './helpers/server'
 
 let server: ViteDevServer
 let browser: Browser
@@ -16,14 +16,8 @@ let baseUrl: string
 beforeAll(async () => {
   browser = await chromium.launch()
 
-  server = await createServer({
-    // any valid user config options, plus `mode` and `configFile`
-    configFile: false,
+  const dev = await startDevServer({
     root: getPath('./fixtures/basic'),
-    // Tests don't import npm deps that need pre-bundling; disabling discovery
-    // avoids the async esbuild dep-scan racing with server.close() (vite:dep-scan
-    // "server is being restarted or closed" noise).
-    optimizeDeps: { noDiscovery: true },
     server: {
       port: 5174,
       watch: {
@@ -42,9 +36,8 @@ beforeAll(async () => {
       }),
     ],
   })
-  await server.listen()
-  // Strip the trailing slash so `${baseUrl}/path` doesn't double up.
-  baseUrl = server.resolvedUrls!.local[0].replace(/\/$/, '')
+  server = dev.server
+  baseUrl = dev.url
 
   return async () => {
     await server.close()
@@ -82,11 +75,9 @@ describe('routes sharing a prefix', () => {
   let overlapUrl: string
 
   beforeAll(async () => {
-    overlapServer = await createServer({
-      configFile: false,
+    const overlap = await startDevServer({
       root: getPath('./fixtures/basic'),
       logLevel: 'silent',
-      optimizeDeps: { noDiscovery: true },
       server: { port: 5195 },
       plugins: [
         // Registered first, and a prefix of the next
@@ -96,8 +87,8 @@ describe('routes sharing a prefix', () => {
         }),
       ],
     })
-    await overlapServer.listen()
-    overlapUrl = overlapServer.resolvedUrls!.local[0].replace(/\/$/, '')
+    overlapServer = overlap.server
+    overlapUrl = overlap.url
 
     return async () => {
       await overlapServer.close()

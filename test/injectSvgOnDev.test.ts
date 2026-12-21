@@ -2,11 +2,11 @@ import type { Browser, Page } from 'playwright'
 import type { CustomPayload, ViteDevServer } from 'vite'
 import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFailed, vi } from 'vitest'
 import { createOptions } from '../src/helpers/options'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
+import { startDevServer } from './helpers/server'
 
 let server: ViteDevServer
 let browser: Browser
@@ -29,14 +29,8 @@ beforeAll(async () => {
   }
   catch {}
 
-  server = await createServer({
-    // any valid user config options, plus `mode` and `configFile`
-    configFile: false,
+  const dev = await startDevServer({
     root: getPath('./fixtures/basic'),
-    // Tests don't import npm deps that need pre-bundling; disabling discovery
-    // avoids the async esbuild dep-scan racing with server.close() (vite:dep-scan
-    // "server is being restarted or closed" noise).
-    optimizeDeps: { noDiscovery: true },
     server: {
       port: 3000,
       watch: {
@@ -56,9 +50,8 @@ beforeAll(async () => {
       }),
     ],
   })
-  await server.listen()
-  // Strip the trailing slash so `${baseUrl}/path` doesn't double up.
-  baseUrl = server.resolvedUrls!.local[0].replace(/\/$/, '')
+  server = dev.server
+  baseUrl = dev.url
 
   return async () => {
     await server.close()

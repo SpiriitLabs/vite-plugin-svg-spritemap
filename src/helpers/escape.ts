@@ -1,3 +1,5 @@
+import type { StylesLang } from '@/types'
+
 /**
  * A quoted string literal for Sass, Less, CSS and TypeScript, all of which read a
  * backslash before the quote or before another backslash as that character.
@@ -50,6 +52,15 @@ export function escapeCssIdentifier(value: string): string {
 /** Whether Less can hold `value` as a map key and reach it through `@@name`. */
 export function isLessKey(value: string): boolean {
   return /^[\w-]+$/.test(value)
+}
+
+/** Whether a stylesheet in `lang` can hold `id` as a map key: an icon it cannot is left out of it. */
+export function isStylesKey(lang: StylesLang, id: string): boolean {
+  if (lang === 'less')
+    return isLessKey(id)
+  if (lang === 'styl')
+    return typeof quoteStylus(id) !== 'undefined'
+  return true
 }
 
 /** The value of a double-quoted HTML attribute. */

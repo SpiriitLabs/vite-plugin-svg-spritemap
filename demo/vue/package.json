@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@spiriit/vite-plugin-svg-spritemap": "workspace:*",
+    "@vitejs/devtools": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
     "sass": "catalog:",
     "typescript": "catalog:",

@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Entries prior to this file were reconstructed from git tags and commit history,
 so early releases summarise the most user-facing changes rather than every commit.
 
+## [7.4.0] - Unreleased
+
+### Added
+
+- A panel in [Vite DevTools](https://devtools.vite.dev/guide/). With DevTools
+  enabled (Vite 8.3 or later), the dock gets an **SVG Spritemap** entry that
+  lists every icon of every spritemap, updated live as svg files change. You
+  can search the icons, preview them on a light, dark or checkerboard
+  background, open the source file in your editor, and copy an icon as its
+  name, its symbol id, a `<use>`, an `<img>`, a CSS `url()`, the call of the
+  generated mixin, or its Vue component and `?use` / `?view` imports. The
+  details of an icon list its [variables](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/variables)
+  with their defaults: type a value to try it in the preview, and a color for
+  an icon that paints with `currentColor`. The plugin needs no option for it,
+  and nothing changes without DevTools or with Vite 7. See the
+  [Vite DevTools guide](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/devtools)
+  ([#151]).
+
 ## [7.3.1] - 2026-12-15
 
 ### Changed
@@ -575,6 +593,7 @@ so early releases summarise the most user-facing changes rather than every commi
   matched by a glob, with optional SVGO optimization, stylesheet generation, and
   HMR in dev.
 
+[7.4.0]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.3.1...HEAD
 [7.3.1]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.3.0...v7.3.1
 [7.3.0]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.2.0...v7.3.0
 [7.2.0]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.1.1...v7.2.0
@@ -667,5 +686,6 @@ so early releases summarise the most user-facing changes rather than every commi
 [#146]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/146
 [#148]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/148
 [#149]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/149
+[#151]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/151
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
 [svg-spritemap-webpack-plugin]: https://github.com/cascornelissen/svg-spritemap-webpack-plugin/blob/master/docs/variables.md
