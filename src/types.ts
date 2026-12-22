@@ -32,6 +32,12 @@ export interface Shared {
    * asset path).
    */
   routeUrlBase: string
+  /**
+   * Every instance of the plugin in the config, this one included, in plugin
+   * order. What a page or a server has only one of (the client script, the
+   * DevTools panel) is built from it, whichever instance answers.
+   */
+  instances: Shared[]
 }
 
 export type VariablesSpritemapMode = 'preserve' | 'resolve'

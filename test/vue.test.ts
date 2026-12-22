@@ -228,6 +228,7 @@ describe('vue plugin unit', () => {
       svgManager,
       routeUrl: '/__spritemap',
       routeUrlBase: '/__spritemap',
+      instances: [],
     }
     const plugin = VuePlugin(shared) as any
     plugin.configResolved({

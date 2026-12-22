@@ -1,7 +1,7 @@
-import type { ResolvedConfig, Rollup } from 'vite'
+import type { PluginOption, ResolvedConfig, Rollup } from 'vite'
 import type { UserOptions } from '../src/types'
 import { promises as fsp } from 'node:fs'
-import { build, createLogger } from 'vite'
+import { build, createLogger, resolveConfig } from 'vite'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createRouteModuleId, parseVirtualSpritemapId } from '../src/helpers/routeModule'
 import VitePluginSvgSpritemap from '../src/index'
@@ -88,65 +88,53 @@ describe('parseVirtualSpritemapId', () => {
 // `route.name` defaults to the url minus its slash, so `/spritemap` collides
 // with the default instance's name without the two routes colliding
 describe('duplicate route names', () => {
-  it('warns, naming the option that separates them', () => {
+  async function duplicateWarnings(plugins: PluginOption[]): Promise<string[]> {
     const warnings: string[] = []
-    const logger = {
-      ...createLogger('silent'),
-      warn: (message: string) => warnings.push(message),
-    }
-    const plugins = VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-      route: '/spritemap',
-      styles: false,
-      types: false,
-    })
-    const common = pluginOf(plugins, 'common')
-
-    handlerOf(common.configResolved).call(undefined as never, {
+    await resolveConfig({
+      configFile: false,
       root: getPath('./fixtures/basic'),
-      logger,
-      command: 'serve',
-      base: '/',
-      plugins: [
-        {
-          api: { routeName: 'spritemap' },
-        },
-        {
-          api: { routeName: 'spritemap' },
-        },
-      ],
-    } as unknown as ResolvedConfig as never)
+      customLogger: {
+        ...createLogger('silent'),
+        warn: message => warnings.push(message),
+      },
+      plugins,
+    }, 'serve')
 
-    expect(warnings.join('\n')).toMatch(/share the route name "spritemap".*route\.name/s)
+    return warnings.filter(warning => warning.includes('share the route name'))
+  }
+
+  const instance = (route?: string) => VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+    ...(route && { route }),
+    styles: false,
+    types: false,
   })
 
-  it('stays quiet when every instance has its own name', () => {
-    const warnings: string[] = []
-    const logger = {
-      ...createLogger('silent'),
-      warn: (message: string) => warnings.push(message),
+  it('warns once for the whole config, naming the option that separates them', async () => {
+    const warnings = await duplicateWarnings([
+      instance(),
+      instance('/spritemap'),
+    ])
+
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toMatch(/share the route name "spritemap".*route\.name/s)
+  })
+
+  it('stays quiet when every instance has its own name', async () => {
+    expect(await duplicateWarnings([
+      instance(),
+      instance('/__flags'),
+    ])).toEqual([])
+  })
+
+  it('leaves out an older copy of the plugin, which publishes no instance', async () => {
+    const older = {
+      name: 'vite-plugin-svg-spritemap:common',
+      api: { routeName: 'spritemap' },
     }
-    const plugins = VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-      styles: false,
-      types: false,
-    })
-    const common = pluginOf(plugins, 'common')
-
-    handlerOf(common.configResolved).call(undefined as never, {
-      root: getPath('./fixtures/basic'),
-      logger,
-      command: 'serve',
-      base: '/',
-      plugins: [
-        {
-          api: { routeName: 'spritemap' },
-        },
-        {
-          api: { routeName: '__flags' },
-        },
-      ],
-    } as unknown as ResolvedConfig as never)
-
-    expect(warnings.join('\n')).not.toMatch(/share the route name/)
+    expect(await duplicateWarnings([
+      older,
+      instance(),
+    ])).toEqual([])
   })
 })
 
