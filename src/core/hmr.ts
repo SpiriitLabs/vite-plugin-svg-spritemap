@@ -1,30 +1,21 @@
 import type { Shared } from '@/types'
-import { DEFAULT_ROUTE_NAME } from '@helpers/routeModule'
 
 /** The client module a page loads, a single one whatever the number of instances */
 export const CLIENT_MODULE_ID = '/@vite-plugin-svg-spritemap/client'
 
-/**
- * Id of the element `injectSvgOnDev` puts an instance's spritemap in. A single
- * instance, or the one named `spritemap` among several, keeps the id it always had
- */
-export function injectedWrapperId(routeName: string, routeNames: string[]): string {
-  return routeNames.length === 1 || routeName === DEFAULT_ROUTE_NAME
-    ? 'vite-plugin-svg-spritemap'
-    : `vite-plugin-svg-spritemap-${routeName}`
-}
-
 /** Source of `CLIENT_MODULE_ID`, which serves every instance in the config */
 export function generateHMR(event: string, instances: Shared[]): string {
-  const routeNames = instances.map(({ options }) => options.route.name)
   const injected = instances.flatMap(({ options, svgManager }) => options.injectSvgOnDev && svgManager
     ? [
         { name: options.route.name, spritemap: svgManager.spritemap },
       ]
     : [])
-  const wrapperIds = Object.fromEntries(injected.map(({ name }) => [
+  // The first one keeps the id a single instance has
+  const wrapperIds = Object.fromEntries(injected.map(({ name }, index) => [
     name,
-    injectedWrapperId(name, routeNames),
+    index === 0
+      ? 'vite-plugin-svg-spritemap'
+      : `vite-plugin-svg-spritemap-${name}`,
   ]))
 
   const injectSvg = `

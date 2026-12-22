@@ -3,7 +3,6 @@ import type { ViteDevServer } from 'vite'
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFailed, vi } from 'vitest'
-import { injectedWrapperId } from '../src/core/hmr'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
 import { startDevServer } from './helpers/server'
@@ -239,9 +238,20 @@ describe('injectSvgOnDev with several instances', () => {
       server: { port: 5310 },
       plugins: [
         VitePluginSvgSpritemap([
+          getPath('./fixtures/basic/ids/*.svg'),
+          `${hmrDir}/logos/*.svg`,
+        ], {
+          styles: false,
+          route: { name: 'logos', url: '/logos.svg' },
+        }),
+        VitePluginSvgSpritemap([
           getPath('./fixtures/basic/svg/*.svg'),
           `${hmrDir}/icons/*.svg`,
-        ], { styles: false, injectSvgOnDev: true }),
+        ], {
+          styles: false,
+          injectSvgOnDev: true,
+          route: { name: 'icons', url: '/__icons' },
+        }),
         VitePluginSvgSpritemap([
           getPath('./fixtures/basic/flags/*.svg'),
           `${hmrDir}/flags/*.svg`,
@@ -250,13 +260,6 @@ describe('injectSvgOnDev with several instances', () => {
           injectSvgOnDev: true,
           // the dev server rewrites a route url in scripts, never this name in the client
           route: { name: '/__flags', url: '/__flags' },
-        }),
-        VitePluginSvgSpritemap([
-          getPath('./fixtures/basic/ids/*.svg'),
-          `${hmrDir}/logos/*.svg`,
-        ], {
-          styles: false,
-          route: { name: 'logos', url: '/logos.svg' },
         }),
       ],
     })
@@ -323,17 +326,5 @@ describe('injectSvgOnDev with several instances', () => {
     await update
 
     expect(await wrappers()).toEqual(before)
-  })
-})
-
-describe('injectedWrapperId', () => {
-  it('keeps the plain id for a single instance, whatever its route name', () => {
-    expect(injectedWrapperId('__icons', ['__icons'])).toBe('vite-plugin-svg-spritemap')
-  })
-
-  it('keeps the plain id for the instance named spritemap among several, and suffixes the others', () => {
-    const names = ['spritemap', 'flags']
-    expect(injectedWrapperId('spritemap', names)).toBe('vite-plugin-svg-spritemap')
-    expect(injectedWrapperId('flags', names)).toBe('vite-plugin-svg-spritemap-flags')
   })
 })
