@@ -81,12 +81,19 @@ export default function DevPlugin(shared: Shared): Plugin {
     // id: the set has to be compared, not inferred from the event type
     const iconsBefore = iconIds(svgManager.svgs)
 
-    if (type === 'delete' && svgManager.has(file))
+    const tracked = svgManager.has(file)
+    if (type === 'delete' && tracked) {
       await svgManager.delete(file)
-    else if ((type === 'create' && !svgManager.has(file)) || (type === 'update' && svgManager.has(file)))
-      await svgManager.update(file, type)
-    else
+    }
+    else if (type === 'update' || (type === 'create' && !tracked)) {
+      // an icon skipped as invalid was never tracked, so saving its fix is a create
+      const added = await svgManager.update(file, tracked ? 'update' : 'create')
+      if (!tracked && !added)
+        return null
+    }
+    else {
       return null
+    }
 
     const iconsAfter = iconIds(svgManager.svgs)
     return {
