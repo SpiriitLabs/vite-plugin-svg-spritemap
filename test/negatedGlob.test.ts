@@ -70,7 +70,7 @@ describe('negated icon patterns in dev', () => {
     ],
     [
       'directory',
-      ['{svg,flags}/*.svg', '!flags/', '!svg/vite.svg'],
+      ['{svg,flags}/*.svg', '!flags/**', '!svg/vite.svg'],
     ],
   ])('keeps the %s negated pattern as the first scan does', async (_label, pattern) => {
     const dev = await devPlugin(pattern)

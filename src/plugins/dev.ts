@@ -3,6 +3,7 @@ import type { HMRUpdate } from '@/events'
 import type { Options, Shared } from '@/types'
 import { isCSSRequest } from 'vite'
 import { generateHMR } from '@/core/hmr'
+import { createGlobFilter } from '@/helpers/glob'
 import { iconIds } from '@/helpers/icons'
 import { collectRouteNames, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
 import { createIdFilterRegExp, createRouteFilterRegExp, createRouteModuleRegExp, createRouteRegExp } from '@/helpers/routeRegExp'
@@ -250,7 +251,7 @@ export default function DevPlugin(shared: Shared): Plugin {
 
       if (!filterSVG.test(file))
         return
-      if (!shared.svgManager.matchesIcon(file))
+      if (!createGlobFilter(shared.svgManager.iconsPattern, this.environment.config.root)(file))
         return
 
       let update = iconUpdates.get(file)

@@ -1,44 +1,22 @@
-import type { Glob, PicomatchOptions } from 'picomatch'
-import { isAbsolute, posix } from 'node:path'
-import picomatch from 'picomatch'
-import { escapePath } from 'tinyglobby'
-import { normalizePath } from 'vite'
+import type { Glob } from 'picomatch'
+import { createFilter } from 'vite'
+
+const NEGATED = /^!(?!\()/
 
 /**
- * Match a file the way tinyglobby scans for it: a leading `!` (not `!(`, an
- * extglob) moves the pattern to `ignore`, a pattern naming a directory takes
- * in its files, and every pattern, an absolute one included, is read relative
- * to the root.
+ * Test absolute file paths against globs, where a leading `!` excludes.
  * @param glob - The pattern(s), as given to the plugin
- * @param root - The Vite root
- * @param options - Extra picomatch options
- * @returns A test taking an absolute file path
+ * @param root - The Vite root the relative patterns start from
  */
-export function createGlobMatcher(glob: Glob, root: string, options: PicomatchOptions = {}): (file: string) => boolean {
-  const posixRoot = normalizePath(root)
-  const escapedRoot = escapePath(posixRoot)
-  const toRelative = (pattern: string): string => {
-    const trimmed = pattern.replace(/\/$/, '')
-    const expanded = trimmed.endsWith('*')
-      ? trimmed
-      : `${trimmed}/**`
-    return isAbsolute(expanded)
-      ? posix.relative(escapedRoot, expanded)
-      : posix.normalize(expanded)
-  }
+export function createGlobFilter(glob: Glob, root: string): (file: string) => boolean {
+  // createFilter does not resolve a leading `**`, which would then match the folders above the root
+  const patterns = [glob].flat().map(pattern => pattern.replace(/^(!?)\*\*/, '$1./**'))
+  const include = patterns.filter(pattern => !NEGATED.test(pattern))
+  const exclude = patterns.filter(pattern => NEGATED.test(pattern)).map(pattern => pattern.slice(1))
 
-  const match: string[] = []
-  const ignore: string[] = []
-  const patterns = Array.isArray(glob)
-    ? glob
-    : [glob]
-  for (const pattern of patterns) {
-    if (pattern[0] !== '!' || pattern[1] === '(')
-      match.push(toRelative(pattern))
-    else if (pattern[1] !== '!' || pattern[2] === '(')
-      ignore.push(toRelative(pattern.slice(1)))
-  }
+  // createFilter reads an empty include as "everything"
+  if (include.length === 0)
+    return () => false
 
-  const isMatch = picomatch(match, { ...options, ignore })
-  return file => isMatch(posix.relative(posixRoot, normalizePath(file)))
+  return createFilter(include, exclude, { resolve: root })
 }

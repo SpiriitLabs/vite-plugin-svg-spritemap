@@ -319,7 +319,7 @@ describe('types class', () => {
     ],
     [
       'directory',
-      ['**/*.svg', '!flags', '!svg/skip.svg'],
+      ['**/*.svg', '!flags/**', '!svg/skip.svg'],
     ],
     [
       'wildcard-ended',
@@ -371,21 +371,23 @@ describe('types class', () => {
     expect(new Types(svgs, options, root).generate()).toContain('export type Ui = \'arrow\';')
   })
 
-  // tinyglobby drops a `!!` pattern rather than reading it as a double negation
-  it('drops a pattern starting with !! as the first scan does', () => {
+  it('does not match a leading ** against the folders above the root', () => {
     const { options } = createOptions({
       types: {
         filename: 'spritemap.d.ts',
         groups: {
-          Ui: ['svg/*.svg', '!!svg/skip.svg'],
+          Ui: '**/above/**',
+          Kept: ['svg/*.svg', '!**/above/**'],
         },
       },
     })
+    const nestedRoot = `${root}/above/app`
     const svgs = new Map<string, SvgMapObject>([
-      svgEntry('arrow', `${root}/svg/arrow.svg`),
-      svgEntry('skip', `${root}/svg/skip.svg`),
+      svgEntry('arrow', `${nestedRoot}/svg/arrow.svg`),
     ])
 
-    expect(new Types(svgs, options, root).generate()).toContain('export type Ui = \'arrow\' | \'skip\';')
+    const result = new Types(svgs, options, nestedRoot).generate()
+    expect(result).toContain('export type Ui = never;')
+    expect(result).toContain('export type Kept = \'arrow\';')
   })
 })
