@@ -1,6 +1,5 @@
-import type { Glob } from 'picomatch'
 import type { ResolvedConfig } from 'vite'
-import type { UserOptions } from '../src/types'
+import type { Glob, UserOptions } from '../src/types'
 import { promises as fs } from 'node:fs'
 import { DOMParser } from '@xmldom/xmldom'
 import { createLogger } from 'vite'

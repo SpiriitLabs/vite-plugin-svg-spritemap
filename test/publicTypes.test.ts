@@ -123,7 +123,7 @@ VitePluginSvgSpritemap('icons/*.svg', { types: { filename: 'icons.d.ts', groups:
       : getSourceFile(path, ...rest)
 
     const picomatch = ts.resolveModuleName('picomatch', consumer, config.options, host).resolvedModule
-    expect(picomatch?.resolvedFileName).not.toMatch(/\.d\.ts$/)
+    expect(picomatch?.resolvedFileName ?? '').not.toMatch(/\.d\.ts$/)
 
     const program = ts.createProgram([consumer], config.options, host)
     const codes = ts.getPreEmitDiagnostics(program, program.getSourceFile(consumer)).map(d => d.code)
