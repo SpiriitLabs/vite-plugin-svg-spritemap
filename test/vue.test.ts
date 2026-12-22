@@ -1,9 +1,9 @@
-import type { ResolvedConfig } from 'vite'
+import type { PluginOption, ResolvedConfig, Rollup } from 'vite'
 import type { SVGManager } from '../src/core/svgManager'
 import type { Shared, SvgMapObject, UserOptions } from '../src/types'
 import vue from '@vitejs/plugin-vue'
 import { chromium } from 'playwright'
-import { createLogger } from 'vite'
+import { build, createLogger } from 'vite'
 import { describe, expect, it, vi } from 'vitest'
 import { logMessage } from '../src/helpers/log'
 import { createOptions } from '../src/helpers/options'
@@ -144,6 +144,62 @@ describe('vue components', { timeout: 60000 }, () => {
   })
 })
 
+describe('vue detection', { timeout: 30000 }, () => {
+  // Vite flattens plugin arrays to any depth and awaits promises
+  it.each<[string, () => PluginOption]>([
+    [
+      'at the top level',
+      () => vue(),
+    ],
+    [
+      'three arrays deep in plugins',
+      () => [
+        [
+          [
+            vue(),
+          ],
+        ],
+      ],
+    ],
+    [
+      'behind a promise',
+      () => Promise.resolve(vue()),
+    ],
+    [
+      'an array behind a promise',
+      () => Promise.resolve([
+        vue(),
+      ]),
+    ],
+  ])('loads ?use and ?view with vite:vue %s', async (_name, vuePlugin) => {
+    const result = await build({
+      configFile: false,
+      logLevel: 'silent',
+      root: getPath('./fixtures/vue'),
+      build: {
+        write: false,
+        minify: false,
+      },
+      plugins: [
+        vuePlugin(),
+        VitePluginSvgSpritemap(getPath('./fixtures/vue/svg/*.svg'), {
+          styles: false,
+          types: false,
+        }),
+      ],
+    }) as Rollup.RollupOutput
+
+    const code = result.output
+      .filter(file => file.type === 'chunk')
+      .map(chunk => chunk.code)
+      .join('\n')
+    const spritemap = result.output.find(file => /spritemap\.[a-f0-9]+\.svg$/.test(file.fileName))!
+
+    expect(code).toContain(`"/${spritemap.fileName}#sprite-spiriit"`)
+    expect(code).toContain(`"/${spritemap.fileName}#sprite-spiriit-view"`)
+  })
+})
+
 describe('vue plugin unit', () => {
   const iconPath = getPath('./fixtures/vue/svg/spiriit.svg')
 
@@ -159,7 +215,7 @@ describe('vue plugin unit', () => {
     }
   }
 
-  function createPlugin(input: { svgs?: Map<string, SvgMapObject>, command?: 'serve' | 'build', origin?: string } = {}) {
+  function createPlugin(input: { svgs?: Map<string, SvgMapObject>, command?: 'serve' | 'build', origin?: string, vue?: boolean } = {}) {
     const { options } = createOptions()
     const svgManager = input.svgs
       ? { svgs: input.svgs, hash: 'testhash' } as unknown as SVGManager
@@ -175,13 +231,26 @@ describe('vue plugin unit', () => {
       command: input.command ?? 'serve',
       logger: createLogger('silent'),
       server: { origin: input.origin },
-    } as ResolvedConfig)
+      plugins: input.vue === false
+        ? []
+        : [
+            { name: 'vite:vue' },
+          ],
+    } as unknown as ResolvedConfig)
     return plugin
   }
 
-  it('does not apply when the config declares no plugins', () => {
-    const plugin = createPlugin()
-    expect(plugin.apply({}, { command: 'serve', mode: 'development' })).toBe(false)
+  it('loads nothing when the resolved config has no vite:vue', async () => {
+    const plugin = createPlugin({
+      svgs: new Map([
+        [
+          iconPath,
+          svgObject(),
+        ],
+      ]),
+      vue: false,
+    })
+    await expect(plugin.load.handler(`${iconPath}?use`)).resolves.toBeUndefined()
   })
 
   it('ignores queries until the manager is ready', async () => {
