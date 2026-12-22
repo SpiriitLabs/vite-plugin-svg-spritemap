@@ -1,5 +1,4 @@
 import type { Shared } from '@/types'
-import { instanceNames } from '@helpers/instances'
 import { DEFAULT_ROUTE_NAME } from '@helpers/routeModule'
 
 /** The client module a page loads, a single one whatever the number of instances */
@@ -17,7 +16,7 @@ export function injectedWrapperId(routeName: string, routeNames: string[]): stri
 
 /** Source of `CLIENT_MODULE_ID`, which serves every instance in the config */
 export function generateHMR(event: string, instances: Shared[]): string {
-  const routeNames = instanceNames(instances)
+  const routeNames = instances.map(({ options }) => options.route.name)
   const injected = instances.flatMap(({ options, svgManager }) => options.injectSvgOnDev && svgManager
     ? [
         { name: options.route.name, spritemap: svgManager.spritemap },
@@ -31,15 +30,17 @@ export function generateHMR(event: string, instances: Shared[]): string {
   const injectSvg = `
   const wrapperIds = ${JSON.stringify(wrapperIds)}
   const injectSvg = ({ name, spritemap }) => {
-    const oldWrapper = document.getElementById(wrapperIds[name])
-    if (oldWrapper)
-      oldWrapper.remove()
-
     const wrapper = document.createElement('div')
     wrapper.innerHTML = spritemap
     wrapper.id = wrapperIds[name]
     wrapper.style.display = 'none'
-    document.body.append(wrapper)
+
+    // in place: with an icon id in two spritemaps, the first in the page is shown
+    const oldWrapper = document.getElementById(wrapper.id)
+    if (oldWrapper)
+      oldWrapper.replaceWith(wrapper)
+    else
+      document.body.append(wrapper)
   }
   for (const sprite of ${JSON.stringify(injected)})
     injectSvg(sprite)`
@@ -79,8 +80,8 @@ export function generateHMR(event: string, instances: Shared[]): string {
         console.debug('[vite-plugin-svg-spritemap]', 'update for route ' + data.route.name)
         ${updateElements}
         ${injected.length > 0
-          ? `// empty for an instance that does not inject
-        if (data.spritemap)
+          ? `// none for an instance that does not inject, nor for an older copy of the plugin
+        if (wrapperIds[data.route.name])
           injectSvg({ name: data.route.name, spritemap: data.spritemap })`
           : ''}
       })

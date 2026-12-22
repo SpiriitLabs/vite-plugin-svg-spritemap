@@ -44,6 +44,7 @@ describe('createDevtoolsSnapshot', () => {
       routeUrl: '/__icons',
       routeUrlBase: '/base/__icons',
       instances: [],
+      routeNames: [],
     }
 
     expect(createDevtoolsSnapshot(shared, '/', false)).toEqual({
@@ -70,6 +71,7 @@ describe('createDevtoolsSnapshot', () => {
       routeUrl: '/__spritemap',
       routeUrlBase: '/__spritemap',
       instances: [],
+      routeNames: [],
     }, '/', vue)
 
     expect(snapshot({}, true).vue).toBe(true)
@@ -131,6 +133,7 @@ describe('createDevtoolsSnapshot, mixin', () => {
       routeUrl: '/__spritemap',
       routeUrlBase: '/__spritemap',
       instances: [],
+      routeNames: [],
     }, '/', false).icons.filter(icon => icon.noMixin).map(icon => icon.id)
 
     expect(flagged('sprites.less')).toEqual(['a.b', `it's "x"`])

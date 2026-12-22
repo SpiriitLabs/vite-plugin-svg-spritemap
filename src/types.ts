@@ -38,6 +38,8 @@ export interface Shared {
    * DevTools panel) is built from it, whichever instance answers.
    */
   instances: Shared[]
+  /** Route name of every instance in the config, older copies of the plugin included */
+  routeNames: string[]
 }
 
 export type VariablesSpritemapMode = 'preserve' | 'resolve'

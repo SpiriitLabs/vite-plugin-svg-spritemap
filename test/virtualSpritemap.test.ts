@@ -1,4 +1,4 @@
-import type { PluginOption, ResolvedConfig, Rollup } from 'vite'
+import type { Plugin, PluginOption, ResolvedConfig, Rollup } from 'vite'
 import type { UserOptions } from '../src/types'
 import { promises as fsp } from 'node:fs'
 import { build, createLogger, resolveConfig } from 'vite'
@@ -21,6 +21,14 @@ const errorContext = {
   error: (message: string) => {
     throw new Error(message)
   },
+}
+
+function olderCopy(api?: { routeName: string }): Plugin {
+  return {
+    name: 'vite-plugin-svg-spritemap:common',
+    enforce: 'pre',
+    ...(api && { api }),
+  }
 }
 
 afterAll(async () => {
@@ -126,15 +134,48 @@ describe('duplicate route names', () => {
     ])).toEqual([])
   })
 
-  it('leaves out an older copy of the plugin, which publishes no instance', async () => {
-    const older = {
-      name: 'vite-plugin-svg-spritemap:common',
-      api: { routeName: 'spritemap' },
-    }
+  it('counts the name of an older copy of the plugin', async () => {
     expect(await duplicateWarnings([
+      olderCopy({ routeName: 'spritemap' }),
+      instance(),
+    ])).toHaveLength(1)
+  })
+})
+
+// A dependency can bring its own copy of the plugin: 7.3 publishes its route name
+// and reads the one of the others, and nothing was published before that
+describe('an older copy of the plugin in the config', () => {
+  const instance = () => VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+    styles: false,
+    types: false,
+  })
+  const pluginsWith = async (older: Plugin, command: 'serve' | 'build') => (await resolveConfig({
+    configFile: false,
+    root: getPath('./fixtures/basic'),
+    logLevel: 'silent',
+    plugins: [
       older,
       instance(),
-    ])).toEqual([])
+    ],
+  }, command)).plugins
+
+  it.each(['serve', 'build'] as const)('leaves it the spritemap it names in %s', async (command) => {
+    const plugins = await pluginsWith(olderCopy({ routeName: 'dep' }), command)
+    const plugin = pluginOf(plugins, command === 'serve'
+      ? 'dev'
+      : 'build')
+    const resolveId = (id: string) => handlerOf(plugin.resolveId).call(errorContext as never, id as never)
+
+    expect(resolveId(`${VIRTUAL}/dep`)).toBeUndefined()
+    expect(() => resolveId(`${VIRTUAL}/nope`)).toThrow(/Available: "virtual:spritemap\/dep", "virtual:spritemap\/spritemap"/)
+  })
+
+  it('publishes the route name it looks for', () => {
+    expect(pluginOf(instance(), 'common').api).toMatchObject({ routeName: 'spritemap' })
+  })
+
+  it('resolves the config when it publishes nothing', async () => {
+    await expect(pluginsWith(olderCopy(), 'serve')).resolves.toBeDefined()
   })
 })
 
@@ -164,17 +205,11 @@ describe('virtual:spritemap', () => {
         command: 'serve',
         base,
         server: { origin },
-        // What `collectInstances` reads: each instance publishes itself
+        // What `collectRouteNames` reads: each instance publishes its route name
         ...(siblings && {
           plugins: siblings.map(name => ({
             name: 'vite-plugin-svg-spritemap:common',
-            api: {
-              instance: {
-                options: {
-                  route: { name },
-                },
-              },
-            },
+            api: { routeName: name, instance: {} },
           })),
         }),
       } as unknown as ResolvedConfig

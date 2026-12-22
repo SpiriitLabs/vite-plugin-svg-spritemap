@@ -42,6 +42,7 @@ export default function VitePluginSvgSpritemap(
     routeUrl: '',
     routeUrlBase: '',
     instances: [],
+    routeNames: [_options.route.name],
   }
   // Alone until the config is resolved
   shared.instances = [shared]

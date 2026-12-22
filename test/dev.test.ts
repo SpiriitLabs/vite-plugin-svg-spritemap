@@ -196,25 +196,36 @@ describe('injectSvgOnDev with several instances', () => {
 
   const hmrDir = getPath('./fixtures/basic/hmr-instances')
   const iconsWrapper = 'vite-plugin-svg-spritemap'
-  const flagsWrapper = 'vite-plugin-svg-spritemap-flags'
-  const logosWrapper = 'vite-plugin-svg-spritemap-logos'
+  const flagsWrapper = 'vite-plugin-svg-spritemap-/__flags'
 
   async function writeIcon(instance: string, name: string) {
     await writeFile(`${hmrDir}/${instance}/${name}.svg`, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>')
   }
 
-  /** The sorted symbol ids inside each wrapper, null for a wrapper missing from the page */
+  /** Every injected wrapper with its sorted symbol ids, in page order */
   function wrappers() {
-    return page.evaluate(ids => Object.fromEntries(ids.map((id) => {
-      const wrapper = document.getElementById(id)
-      if (!wrapper)
-        return [id, null]
+    return page.evaluate(() => Array.from(
+      document.querySelectorAll('body > div:has(> svg > symbol)'),
+      wrapper => ({
+        id: wrapper.id,
+        symbols: Array.from(wrapper.querySelectorAll('symbol'), symbol => symbol.id).sort(),
+      }),
+    ))
+  }
 
-      return [
-        id,
-        Array.from(wrapper.querySelectorAll('symbol'), symbol => symbol.id).sort(),
-      ]
-    })), [iconsWrapper, flagsWrapper, logosWrapper])
+  async function openPage() {
+    await page.goto(instancesUrl)
+    await expect.poll(wrappers).toEqual([
+      {
+        id: iconsWrapper,
+        symbols: expect.arrayContaining(['sprite-vite']),
+      },
+      {
+        id: flagsWrapper,
+        symbols: expect.arrayContaining(['sprite-FR']),
+      },
+    ])
+    return wrappers()
   }
 
   beforeAll(async () => {
@@ -237,7 +248,8 @@ describe('injectSvgOnDev with several instances', () => {
         ], {
           styles: false,
           injectSvgOnDev: true,
-          route: { name: 'flags', url: '/__flags' },
+          // the dev server rewrites a route url in scripts, never this name in the client
+          route: { name: '/__flags', url: '/__flags' },
         }),
         VitePluginSvgSpritemap([
           getPath('./fixtures/basic/ids/*.svg'),
@@ -265,49 +277,49 @@ describe('injectSvgOnDev with several instances', () => {
     await page.close()
   })
 
-  it('injects one wrapper per instance and keeps each one through the others\' updates', async () => {
-    await page.goto(instancesUrl)
-
-    await expect.poll(wrappers).toMatchObject({
-      [iconsWrapper]: expect.arrayContaining(['sprite-vite']),
-      [flagsWrapper]: expect.arrayContaining(['sprite-FR']),
-      [logosWrapper]: null,
-    })
-    const initial = await wrappers()
-    expect(initial[iconsWrapper]).not.toContain('sprite-FR')
-    expect(initial[flagsWrapper]).not.toContain('sprite-vite')
-
-    await writeIcon('flags', 'hmr-flag')
-    await expect.poll(wrappers, { timeout: 10000 }).toEqual({
-      [iconsWrapper]: initial[iconsWrapper],
-      [flagsWrapper]: [...initial[flagsWrapper]!, 'sprite-hmr-flag'].sort(),
-      [logosWrapper]: null,
-    })
+  it('injects one wrapper per instance and keeps each one, in place, through the others\' updates', async () => {
+    const [icons, flags] = await openPage()
+    expect(icons.symbols).not.toContain('sprite-FR')
+    expect(flags.symbols).not.toContain('sprite-vite')
 
     await writeIcon('icons', 'hmr-icon')
-    await expect.poll(wrappers, { timeout: 10000 }).toEqual({
-      [iconsWrapper]: [...initial[iconsWrapper]!, 'sprite-hmr-icon'].sort(),
-      [flagsWrapper]: [...initial[flagsWrapper]!, 'sprite-hmr-flag'].sort(),
-      [logosWrapper]: null,
-    })
+    icons.symbols = [...icons.symbols, 'sprite-hmr-icon'].sort()
+    await expect.poll(wrappers, { timeout: 10000 }).toEqual([icons, flags])
 
-    const updated = await wrappers()
+    await writeIcon('flags', 'hmr-flag')
+    flags.symbols = [...flags.symbols, 'sprite-hmr-flag'].sort()
+    await expect.poll(wrappers, { timeout: 10000 }).toEqual([icons, flags])
+
     await page.reload()
-    await expect.poll(wrappers).toEqual(updated)
+    await expect.poll(wrappers).toEqual([icons, flags])
   })
 
   it('leaves every wrapper alone on an update of an instance that does not inject', async () => {
-    await page.goto(instancesUrl)
-    await expect.poll(wrappers).toMatchObject({
-      [iconsWrapper]: expect.arrayContaining(['sprite-vite']),
-    })
-    const before = await wrappers()
+    const before = await openPage()
 
     const update = page.waitForEvent('console', {
       predicate: message => message.text().includes('update for route logos'),
       timeout: 10000,
     })
     await writeIcon('logos', 'hmr-logo')
+    await update
+
+    expect(await wrappers()).toEqual(before)
+  })
+
+  it('leaves every wrapper alone on an update of an older copy of the plugin', async () => {
+    const before = await openPage()
+
+    const update = page.waitForEvent('console', message => message.text().includes('update for route older'))
+    instancesServer.environments.client.hot.send({
+      type: 'custom',
+      event: 'vite-plugin-svg-spritemap:update',
+      data: {
+        id: 'hash',
+        route: { name: 'older', url: '/__older' },
+        spritemap: '<svg><symbol id="older"></symbol></svg>',
+      },
+    })
     await update
 
     expect(await wrappers()).toEqual(before)

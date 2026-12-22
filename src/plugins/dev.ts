@@ -5,7 +5,6 @@ import { isCSSRequest } from 'vite'
 import { CLIENT_MODULE_ID, generateHMR } from '@/core/hmr'
 import { createGlobFilter } from '@/helpers/glob'
 import { iconIds } from '@/helpers/icons'
-import { instanceNames } from '@/helpers/instances'
 import { createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
 import { createIdFilterRegExp, createRouteFilterRegExp, createRouteModuleRegExp, createRouteRegExp } from '@/helpers/routeRegExp'
 import { parseSvgQuery } from '@/helpers/svgQuery'
@@ -139,9 +138,8 @@ export default function DevPlugin(shared: Shared): Plugin {
 
           // Another instance owns it; every instance reaches the same verdict,
           // so whichever is asked first reports it once
-          const names = instanceNames(shared.instances)
-          if (!names.includes(virtual.name))
-            this.error(unknownVirtualSpritemapError(id, names))
+          if (!shared.routeNames.includes(virtual.name))
+            this.error(unknownVirtualSpritemapError(id, shared.routeNames))
 
           return
         }
@@ -312,6 +310,10 @@ export default function DevPlugin(shared: Shared): Plugin {
       handler(code, id) {
         /* v8 ignore if -- @preserve */
         if (!shared.svgManager)
+          return
+
+        // The route names in it are not urls, even one written like a route
+        if (id === CLIENT_MODULE_ID)
           return
 
         // The Vue plugin already bakes `config.base` and the cache-busting hash

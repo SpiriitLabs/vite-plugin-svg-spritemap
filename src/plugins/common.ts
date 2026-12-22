@@ -1,7 +1,8 @@
 import type { Plugin, ResolvedConfig } from 'vite'
+import type { InstanceApi } from '@/helpers/instances'
 import type { Glob, Shared, UserOptionsLogs } from '@/types'
 import { SVGManager } from '@core/svgManager'
-import { collectInstances, COMMON_PLUGIN_NAME, instanceNames } from '@helpers/instances'
+import { collectInstances, collectRouteNames, COMMON_PLUGIN_NAME } from '@helpers/instances'
 import { log } from '@helpers/log'
 import { duplicateRouteNames, duplicateRouteNameWarning } from '@helpers/routeModule'
 
@@ -11,20 +12,22 @@ export default function CommonPlugin(shared: Shared, iconsPattern: Glob, logsOpt
   return {
     name: COMMON_PLUGIN_NAME,
     enforce: 'pre',
-    // How the other instances find this one, see `collectInstances`
     api: {
+      routeName: shared.options.route.name,
       instance: shared,
-    },
+    } satisfies InstanceApi,
     configResolved(_config) {
       config = _config
       logsOptions.warn.forEach(warn => log({ level: 'warn', message: warn, logger: config.logger }))
 
       // A config built by hand exposes no plugins: this instance stays alone
       const instances = collectInstances(_config.plugins)
-      if (instances.length > 0)
+      if (instances.length > 0) {
         shared.instances = instances
+        shared.routeNames = collectRouteNames(_config.plugins)
+      }
 
-      const duplicates = duplicateRouteNames(instanceNames(shared.instances))
+      const duplicates = duplicateRouteNames(shared.routeNames)
       if (duplicates.length > 0 && shared.instances[0] === shared) {
         log({
           level: 'warn',

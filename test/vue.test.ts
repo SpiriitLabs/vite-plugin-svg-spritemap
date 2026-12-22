@@ -229,6 +229,7 @@ describe('vue plugin unit', () => {
       routeUrl: '/__spritemap',
       routeUrlBase: '/__spritemap',
       instances: [],
+      routeNames: [],
     }
     const plugin = VuePlugin(shared) as any
     plugin.configResolved({

@@ -2,7 +2,6 @@ import type { Environment, Plugin, Rollup } from 'vite'
 import type { Shared } from '@/types'
 import { posix as path } from 'node:path'
 import { getFileName } from '@helpers/filename'
-import { instanceNames } from '@helpers/instances'
 import { createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, VIRTUAL_SPRITEMAP } from '@helpers/routeModule'
 import { createIdFilterRegExp, createRouteFilterRegExp, createRouteImportRegExp, createRouteRegExp } from '@helpers/routeRegExp'
 
@@ -126,9 +125,8 @@ export default function BuildPlugin(shared: Shared): Plugin {
         if (virtual.name !== shared.options.route.name) {
           // Another instance owns it; every instance reaches the same verdict,
           // so whichever is asked first reports it once
-          const names = instanceNames(shared.instances)
-          if (!names.includes(virtual.name))
-            this.error(unknownVirtualSpritemapError(source, names))
+          if (!shared.routeNames.includes(virtual.name))
+            this.error(unknownVirtualSpritemapError(source, shared.routeNames))
 
           return
         }
