@@ -178,6 +178,10 @@ export default function DevPlugin(shared: Shared): Plugin {
 
         /* v8 ignore else -- @preserve */
         if (id === virtualModuleId) {
+          // Imported by a component rendered on the server too, which has no page to update
+          if (this.environment.config.consumer === 'server')
+            return 'export {}'
+
           const optionsWithBase = {
             ...shared.options,
             route: { ...shared.options.route, url: shared.routeUrlBase },

@@ -48,6 +48,10 @@ so early releases summarise the most user-facing changes rather than every commi
   plain asset, when `@vitejs/plugin-vue` sat three arrays deep inside
   `plugins` or behind a promise. Both shapes are valid Vite config, and the
   plugin now finds `vite:vue` in the resolved config, as Vite does ([#161]).
+- Editing an icon stopped the dev server with `document is not defined` when a
+  component rendered on the server imported the HMR client, as a SvelteKit app
+  has to. With `injectSvgOnDev`, the import itself failed. The server now gets an
+  empty module ([#172]).
 
 ## [7.3.1] - 2026-12-15
 
@@ -714,5 +718,6 @@ so early releases summarise the most user-facing changes rather than every commi
 [#157]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/157
 [#159]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/159
 [#161]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/161
+[#172]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/172
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
 [svg-spritemap-webpack-plugin]: https://github.com/cascornelissen/svg-spritemap-webpack-plugin/blob/master/docs/variables.md
