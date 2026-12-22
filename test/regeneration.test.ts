@@ -65,14 +65,14 @@ describe('regeneration on HMR updates', () => {
 
     // same icon content: nothing to rewrite
     spy.mockClear()
-    await manager.update(`${iconsDir}/one.svg`, 'update')
+    await manager.update(`${iconsDir}/one.svg`)
     expect(writesTo(stylesPath)).toBe(0)
     expect(writesTo(typesPath)).toBe(0)
 
     // changed icon content: styles change, but the ids (and so the types) do not
     await fsp.writeFile(`${iconsDir}/one.svg`, icon('blue'), 'utf8')
     spy.mockClear()
-    await manager.update(`${iconsDir}/one.svg`, 'update')
+    await manager.update(`${iconsDir}/one.svg`)
     expect(writesTo(stylesPath)).toBe(1)
     expect(writesTo(typesPath)).toBe(0)
 
@@ -84,7 +84,7 @@ describe('regeneration on HMR updates', () => {
     await manager.updateAll()
 
     vi.mocked(svgToMiniDataURI).mockClear()
-    await manager.update(`${iconsDir}/two.svg`, 'update')
+    await manager.update(`${iconsDir}/two.svg`)
     expect(svgToMiniDataURI).toHaveBeenCalledTimes(1)
   })
 
@@ -96,7 +96,7 @@ describe('regeneration on HMR updates', () => {
     await fsp.rm(typesPath)
 
     // content-identical update: the cache on its own would skip both writes
-    await manager.update(`${iconsDir}/one.svg`, 'update')
+    await manager.update(`${iconsDir}/one.svg`)
 
     await expect(fsp.access(stylesPath)).resolves.toBeUndefined()
     await expect(fsp.access(typesPath)).resolves.toBeUndefined()
@@ -107,7 +107,7 @@ describe('regeneration on HMR updates', () => {
     await manager.updateAll()
 
     const spy = vi.spyOn(fsp, 'readFile')
-    await manager.update(`${iconsDir}/three.svg`, 'update')
+    await manager.update(`${iconsDir}/three.svg`)
     const templateReads = spy.mock.calls.filter(([target]) =>
       String(target).endsWith('template.scss'))
     expect(templateReads).toHaveLength(0)
@@ -170,9 +170,9 @@ describe('regeneration on concurrent changes', () => {
 
     await fsp.writeFile(iconPath('icon-0'), icon('blue'), 'utf8')
     await fsp.writeFile(iconPath('icon-1'), icon('green'), 'utf8')
-    const first = manager.update(iconPath('icon-0'), 'update')
+    const first = manager.update(iconPath('icon-0'))
     await vi.waitFor(() => expect(calls).toBe(1))
-    const second = manager.update(iconPath('icon-1'), 'update')
+    const second = manager.update(iconPath('icon-1'))
     await Promise.race([
       second,
       new Promise(resolve => setTimeout(resolve, 100)),
@@ -188,7 +188,7 @@ describe('regeneration on concurrent changes', () => {
 
     // a no-op change regenerates from the settled set: nothing should move
     vi.restoreAllMocks()
-    await manager.update(iconPath('icon-2'), 'update')
+    await manager.update(iconPath('icon-2'))
     expect(await fsp.readFile(burstStyles, 'utf8')).toBe(styles)
     expect(await fsp.readFile(burstTypes, 'utf8')).toBe(types)
   })
@@ -200,7 +200,7 @@ describe('regeneration on concurrent changes', () => {
 
     for (const name of names)
       await fsp.writeFile(iconPath(name), icon('blue'), 'utf8')
-    await Promise.all(names.map(name => manager.update(iconPath(name), 'update')))
+    await Promise.all(names.map(name => manager.update(iconPath(name))))
 
     expect(generate.mock.calls.length).toBeLessThanOrEqual(3)
     const styles = await fsp.readFile(burstStyles, 'utf8')
@@ -214,7 +214,7 @@ describe('regeneration on concurrent changes', () => {
 
     await fsp.writeFile(iconPath('icon-0'), icon('blue'), 'utf8')
     await Promise.all([
-      manager.update(iconPath('icon-0'), 'update'),
+      manager.update(iconPath('icon-0')),
       manager.delete(iconPath('icon-1')),
     ])
 

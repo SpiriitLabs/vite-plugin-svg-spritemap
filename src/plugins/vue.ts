@@ -36,7 +36,7 @@ export default function VuePlugin(shared: Shared): Plugin {
 
         const { path, query } = parsed
         const { base: filename } = parse(path)
-        const svg = svgManager.svgs.get(path)
+        const svg = svgManager.iconFor(path)
 
         if (!svg)
           return

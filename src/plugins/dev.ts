@@ -85,8 +85,8 @@ export default function DevPlugin(shared: Shared): Plugin {
       await svgManager.delete(file)
     }
     else if (type === 'update' || (type === 'create' && !tracked)) {
-      // an icon skipped as invalid was never tracked, so saving its fix is a create
-      const added = await svgManager.update(file, tracked ? 'update' : 'create')
+      // an icon skipped as invalid was never tracked, so saving its fix adds it
+      const added = await svgManager.update(file)
       if (!tracked && !added)
         return null
     }

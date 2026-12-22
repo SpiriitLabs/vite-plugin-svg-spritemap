@@ -769,22 +769,16 @@ describe('devtools panel, icons sharing an id', () => {
     return () => panel.server.close()
   })
 
-  it('opens the details of the card clicked, not of its namesake', async () => {
+  it('lists only the icon the spritemap keeps, the first by path', async () => {
     const page = await browser.newPage()
     await page.goto(panelUrl)
 
     const cards = page.locator('.icon-card')
-    await expect.poll(() => cards.count()).toBe(2)
-    expect(await cards.locator('.icon-card__name').allTextContents()).toEqual(['same', 'same'])
-
-    await cards.nth(1).locator('.icon-card__button').click()
-    await expect.poll(() => page.locator('.icon-details__file').textContent()).toBe('ids/red.svg')
-    expect(await cards.nth(0).getAttribute('class')).not.toContain('is-selected')
-    expect(await cards.nth(1).getAttribute('class')).toContain('is-selected')
+    await expect.poll(() => cards.count()).toBe(1)
+    expect(await cards.locator('.icon-card__name').allTextContents()).toEqual(['same'])
 
     await cards.nth(0).locator('.icon-card__button').click()
     await expect.poll(() => page.locator('.icon-details__file').textContent()).toBe('ids/blue.svg')
-    expect(await page.locator('.icon-card.is-selected').count()).toBe(1)
 
     await page.close()
   })
