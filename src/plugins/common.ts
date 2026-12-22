@@ -2,7 +2,7 @@ import type { Plugin, ResolvedConfig } from 'vite'
 import type { InstanceApi } from '@/helpers/instances'
 import type { Glob, Shared, UserOptionsLogs } from '@/types'
 import { SVGManager } from '@core/svgManager'
-import { collectInstances, collectRouteNames, COMMON_PLUGIN_NAME } from '@helpers/instances'
+import { collectInstances, collectRouteNames } from '@helpers/instances'
 import { log } from '@helpers/log'
 import { duplicateRouteNames, duplicateRouteNameWarning } from '@helpers/routeModule'
 
@@ -10,7 +10,7 @@ export default function CommonPlugin(shared: Shared, iconsPattern: Glob, logsOpt
   let config: ResolvedConfig
 
   return {
-    name: COMMON_PLUGIN_NAME,
+    name: 'vite-plugin-svg-spritemap:common',
     enforce: 'pre',
     api: {
       routeName: shared.options.route.name,

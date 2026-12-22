@@ -1,8 +1,6 @@
 import type { Plugin } from 'vite'
 import type { Shared } from '@/types'
 
-export const COMMON_PLUGIN_NAME = 'vite-plugin-svg-spritemap:common'
-
 /** What an instance publishes on its common plugin, for the others to find it */
 export interface InstanceApi {
   /** What 7.3 publishes, and reads on the other instances: has to stay */
@@ -17,7 +15,7 @@ export interface InstanceApi {
  */
 function publishedApis(plugins: readonly Plugin[]): Partial<InstanceApi>[] {
   return plugins
-    .filter(plugin => plugin.name === COMMON_PLUGIN_NAME)
+    .filter(plugin => plugin.name === 'vite-plugin-svg-spritemap:common')
     .map(plugin => plugin.api ?? {})
 }
 
