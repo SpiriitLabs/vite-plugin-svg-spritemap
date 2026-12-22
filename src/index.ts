@@ -1,6 +1,5 @@
-import type { Glob } from 'picomatch'
 import type { Plugin } from 'vite'
-import type { Shared, UserOptions } from '@/types'
+import type { Glob, Shared, UserOptions } from '@/types'
 import { createOptions } from '@helpers/options'
 import BuildPlugin from '@plugins/build'
 import CommonPlugin from '@plugins/common'
