@@ -5,26 +5,30 @@ import { escapeHtmlAttribute } from '@helpers/escape'
 import { log } from '@helpers/log'
 import { filterSvgQuery, parseSvgQuery } from '@helpers/svgQuery'
 
+export function hasVuePlugin(plugins: readonly Plugin[]): boolean {
+  return plugins.some(plugin => plugin.name === 'vite:vue')
+}
+
 export default function VuePlugin(shared: Shared): Plugin {
   let config: ResolvedConfig
+  let enabled = false
 
   return {
     name: 'vite-plugin-svg-spritemap:vue',
     enforce: 'pre',
-    apply(config) {
-      // Plugin arrays can nest (presets, conditional lists)
-      return (config.plugins ?? [])
-        .flat(2)
-        .some(plugin => plugin && typeof plugin === 'object' && 'name' in plugin && plugin.name === 'vite:vue')
-    },
+    // The resolved list is flat and awaited, unlike the user's `plugins`
     configResolved(_config) {
       config = _config
+      enabled = hasVuePlugin(config.plugins)
     },
     load: {
       filter: {
         id: filterSvgQuery,
       },
       async handler(id) {
+        if (!enabled)
+          return
+
         const { options, svgManager } = shared
         const parsed = parseSvgQuery(id)
         if (!parsed || !svgManager || !options.output)

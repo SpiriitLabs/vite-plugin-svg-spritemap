@@ -80,7 +80,6 @@
   "dependencies": {
     "@xmldom/xmldom": "catalog:",
     "mini-svg-data-uri": "catalog:",
-    "picomatch": "catalog:",
     "tinyglobby": "catalog:"
   },
   "devDependencies": {
@@ -89,7 +88,6 @@
     "@oxvg/napi": "catalog:",
     "@types/less": "catalog:",
     "@types/node": "catalog:",
-    "@types/picomatch": "catalog:",
     "@types/stylus": "catalog:",
     "@vitejs/devtools-kit": "catalog:",
     "@vitejs/plugin-vue": "catalog:",

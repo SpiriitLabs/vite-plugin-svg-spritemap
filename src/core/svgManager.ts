@@ -1,9 +1,8 @@
 import type { SvgVariablesResult } from '@helpers/variables'
 import type { Jobs as OxvgConfig } from '@oxvg/napi'
-import type { Glob } from 'picomatch'
 import type { Config as SvgoConfig } from 'svgo'
 import type { ResolvedConfig } from 'vite'
-import type { Options, SvgMapObject, SvgVariables } from '@/types'
+import type { Glob, Options, SvgMapObject, SvgVariables } from '@/types'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
 import { isStylesKey, needsEscaping } from '@helpers/escape'
@@ -698,7 +697,7 @@ export class SVGManager {
     const entries = [
       ...this._svgs.entries(),
     ]
-    entries.sort((a, b) => a[0].localeCompare(b[0]))
+    entries.sort((a, b) => comparePaths(a[0], b[0]))
 
     this._svgs.clear()
     for (const [key, value] of entries) {

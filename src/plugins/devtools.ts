@@ -5,6 +5,7 @@ import type { DevtoolsSpritemap } from '@/helpers/devtools'
 import type { Shared } from '@/types'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
+import { hasVuePlugin } from '@plugins/vue'
 import { createDevtoolsSnapshot } from '@/helpers/devtools'
 import { log } from '@/helpers/log'
 
@@ -98,7 +99,7 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
     configResolved(config) {
       root = config.root
       base = config.base
-      vue = config.plugins.some(plugin => plugin.name === 'vite:vue')
+      vue = hasVuePlugin(config.plugins)
       logger = config.logger
       // A config built by hand exposes no plugins: this instance is then alone
       const found = collectDevtoolsApis(config.plugins)

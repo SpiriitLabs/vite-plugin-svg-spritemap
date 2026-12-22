@@ -1,6 +1,5 @@
-import type { Glob } from 'picomatch'
 import type { ResolvedConfig } from 'vite'
-import type { UserOptions } from '../src/types'
+import type { Glob, UserOptions } from '../src/types'
 import { promises as fs } from 'node:fs'
 import { DOMParser } from '@xmldom/xmldom'
 import { createLogger } from 'vite'
@@ -145,6 +144,33 @@ describe('sVGManager', () => {
     await manager.updateAll()
     expect(spy).toHaveBeenCalledWith(expect.stringContaining('Failed to create style file'))
     expect(spy).toHaveBeenCalledWith(expect.stringContaining('Failed to create type file'))
+  })
+
+  it('orders the spritemap the same whatever the default locale', async () => {
+    const pattern = getPath('./fixtures/basic/locale/*.svg')
+    const { localeCompare } = String.prototype
+    const spritemapWithDefaultLocale = async (locale: string) => {
+      const spy = vi.spyOn(String.prototype, 'localeCompare')
+        .mockImplementation(function (this: string, that, locales, options) {
+          return localeCompare.call(this, that, locales ?? locale, options)
+        })
+      try {
+        const { manager } = createManager({}, pattern)
+        await manager.updateAll()
+        return manager.spritemap
+      }
+      finally {
+        spy.mockRestore()
+      }
+    }
+
+    // Czech collates `ch` after `h`
+    const czech = await spritemapWithDefaultLocale('cs')
+    expect([
+      ...czech.matchAll(/<symbol id="(sprite-[^"]+)"/g),
+    ].map(match => match[1]))
+      .toEqual(['sprite-chevron', 'sprite-cog', 'sprite-home'])
+    expect(czech).toBe(await spritemapWithDefaultLocale('en-US'))
   })
 })
 

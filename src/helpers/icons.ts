@@ -3,7 +3,7 @@ import { normalizePath } from 'vite'
 
 export interface IconEntry {
   id: string
-  /** Icon file path, normalized to forward slashes so picomatch can match it. */
+  /** Icon file path, normalized to forward slashes so a glob can match it. */
   posixPath: string
 }
 
