@@ -206,7 +206,8 @@ describe('devtools panel', () => {
     const panel = await startPanel({
       root: getPath('./fixtures/basic'),
       base: '/base/',
-      server: { port: 5196 },
+      // other test files write svgs in this root, which would refresh the panel
+      server: { port: 5196, watch: null },
       plugins: [
         VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg')),
         VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg'), {
@@ -572,7 +573,6 @@ describe('devtools panel', () => {
     await wait(100)
     expect(opened).toHaveLength(3)
 
-    await page.unroute('**/__open-in-editor**')
     await page.route('**/__open-in-editor**', route => route.abort())
     await page.keyboard.press('e')
     await expect.poll(() => page.locator('.ui-toast').textContent()).toBe('Could not reach the dev server')
