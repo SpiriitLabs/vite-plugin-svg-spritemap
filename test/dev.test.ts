@@ -175,10 +175,11 @@ describe('dev server', () => {
     }
     expect(await spritemap()).not.toContain('sprite-hmr-fixed')
 
-    await writeFile(hmrFixedPath, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>')
     await vi.waitFor(async () => {
+      // written on every try: the watcher drops a change too close to the previous one
+      await writeFile(hmrFixedPath, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>')
       expect(await spritemap()).toContain('id="sprite-hmr-fixed"')
-    }, { timeout: 5000, interval: 100 })
+    }, { timeout: 5000, interval: 200 })
 
     await cleanup()
     await vi.waitFor(async () => {
