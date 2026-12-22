@@ -1,10 +1,9 @@
 import type { Plugin } from 'vite'
 import type { HMRUpdate } from '@/events'
 import type { Options, Shared } from '@/types'
-import { relative } from 'node:path'
-import picomatch from 'picomatch'
 import { isCSSRequest } from 'vite'
 import { generateHMR } from '@/core/hmr'
+import { createGlobFilter } from '@/helpers/glob'
 import { iconIds } from '@/helpers/icons'
 import { collectRouteNames, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
 import { createIdFilterRegExp, createRouteFilterRegExp, createRouteModuleRegExp, createRouteRegExp } from '@/helpers/routeRegExp'
@@ -259,11 +258,7 @@ export default function DevPlugin(shared: Shared): Plugin {
 
       if (!filterSVG.test(file))
         return
-      const relativePath = relative(this.environment.config.root, file)
-      const absolutePath = file
-
-      const matchOptions = { windows: true }
-      if (!picomatch.isMatch(relativePath, shared.svgManager.iconsPattern, matchOptions) && !picomatch.isMatch(absolutePath, shared.svgManager.iconsPattern, matchOptions))
+      if (!createGlobFilter(shared.svgManager.iconsPattern, this.environment.config.root)(file))
         return
 
       let update = iconUpdates.get(file)

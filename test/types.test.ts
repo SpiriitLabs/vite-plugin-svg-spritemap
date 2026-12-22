@@ -307,4 +307,87 @@ describe('types class', () => {
     const result = new Types(svgs, options, root).generate()
     expect(result).toContain('export type Icons = \'a\' | \'a\' | \'b\';')
   })
+
+  it.each([
+    [
+      'relative',
+      ['svg/*.svg', '!svg/skip.svg'],
+    ],
+    [
+      'absolute',
+      [`${root}/svg/*.svg`, `!${root}/svg/skip.svg`],
+    ],
+    [
+      'directory',
+      ['**/*.svg', '!flags/**', '!svg/skip.svg'],
+    ],
+    [
+      'wildcard-ended',
+      ['svg/*', '!svg/skip*'],
+    ],
+  ])('leaves out the icons of a %s negated group pattern', (_label, glob) => {
+    const { options } = createOptions({
+      types: {
+        filename: 'spritemap.d.ts',
+        groups: { Ui: glob },
+      },
+    })
+    const svgs = new Map<string, SvgMapObject>([
+      svgEntry('arrow', `${root}/svg/arrow.svg`),
+      svgEntry('skip', `${root}/svg/skip.svg`),
+      svgEntry('FR', `${root}/flags/FR.svg`),
+    ])
+
+    const result = new Types(svgs, options, root).generate()
+    expect(result).toContain('export type Ui = \'arrow\';')
+  })
+
+  it('reads a group of negated patterns alone as matching nothing', () => {
+    const { options } = createOptions({
+      types: {
+        filename: 'spritemap.d.ts',
+        groups: { Ui: '!svg/skip.svg' },
+      },
+    })
+    const svgs = new Map<string, SvgMapObject>([
+      svgEntry('arrow', `${root}/svg/arrow.svg`),
+    ])
+
+    expect(new Types(svgs, options, root).generate()).toContain('export type Ui = never;')
+  })
+
+  it('reads a leading !( as an extglob, not a negation', () => {
+    const { options } = createOptions({
+      types: {
+        filename: 'spritemap.d.ts',
+        groups: { Ui: '!(flags)/*.svg' },
+      },
+    })
+    const svgs = new Map<string, SvgMapObject>([
+      svgEntry('arrow', `${root}/svg/arrow.svg`),
+      svgEntry('FR', `${root}/flags/FR.svg`),
+    ])
+
+    expect(new Types(svgs, options, root).generate()).toContain('export type Ui = \'arrow\';')
+  })
+
+  it('does not match a leading ** against the folders above the root', () => {
+    const { options } = createOptions({
+      types: {
+        filename: 'spritemap.d.ts',
+        groups: {
+          Ui: '**/above/**',
+          Kept: ['svg/*.svg', '!**/above/**'],
+        },
+      },
+    })
+    const nestedRoot = `${root}/above/app`
+    const svgs = new Map<string, SvgMapObject>([
+      svgEntry('arrow', `${nestedRoot}/svg/arrow.svg`),
+    ])
+
+    const result = new Types(svgs, options, nestedRoot).generate()
+    expect(result).toContain('export type Ui = never;')
+    expect(result).toContain('export type Kept = \'arrow\';')
+  })
 })
