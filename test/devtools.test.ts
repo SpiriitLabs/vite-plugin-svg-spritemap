@@ -9,7 +9,7 @@ import { request } from 'node:http'
 import { setTimeout as wait } from 'node:timers/promises'
 import vue from '@vitejs/plugin-vue'
 import { chromium } from 'playwright'
-import { createLogger } from 'vite'
+import { createLogger, resolveConfig } from 'vite'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createDevtoolsSnapshot } from '../src/helpers/devtools'
 import { createOptions } from '../src/helpers/options'
@@ -160,20 +160,23 @@ describe('devtools plugin outside a server', () => {
     expect(register).toHaveBeenCalledOnce()
   })
 
-  it('ignores the `api.devtools` of another plugin', () => {
-    const [plugin] = pluginsOf(VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')), 'devtools')
-    const other = {
-      name: 'other',
-      api: { devtools: {} },
+  it('serves the panel when an older copy of the plugin comes first', async () => {
+    const older = {
+      name: 'vite-plugin-svg-spritemap:common',
+      api: { routeName: 'icons' },
     }
-    handlerOf(plugin.configResolved).call({}, {
+    const { plugins } = await resolveConfig({
+      configFile: false,
       root: getPath('./fixtures/basic'),
-      base: '/',
-      plugins: [other, plugin, other],
-    } as unknown as ResolvedConfig)
+      logLevel: 'silent',
+      plugins: [
+        older,
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')),
+      ],
+    }, 'serve')
 
     const { ctx, register } = fakeContext()
-    setupDevtools([plugin], ctx)
+    setupDevtools(pluginsOf(plugins, 'devtools'), ctx)
     expect(register).toHaveBeenCalledOnce()
     expect(register).toHaveBeenCalledWith(expect.objectContaining({ badge: '0' }))
   })
@@ -751,6 +754,52 @@ describe('devtools panel', () => {
     expect(requests).toBe(2)
 
     await page.close()
+  })
+})
+
+describe('devtools panel, a change in the last instance', () => {
+  const root = getPath('./fixtures/devtools-instances')
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>'
+
+  it('is told once that instance has applied it, however long it takes', async () => {
+    await fs.rm(root, { recursive: true, force: true })
+    await fs.mkdir(`${root}/icons`, { recursive: true })
+    await fs.mkdir(`${root}/flags`, { recursive: true })
+    await fs.writeFile(`${root}/icons/a.svg`, svg)
+
+    const options = { svgo: false, oxvg: false, styles: false } as const
+    const { server, plugins } = await startPanel({
+      root,
+      server: { port: 5208 },
+      plugins: [
+        VitePluginSvgSpritemap('icons/*.svg', options),
+        {
+          name: 'slow',
+          async hotUpdate() {
+            await wait(200)
+          },
+        },
+        VitePluginSvgSpritemap('flags/*.svg', { ...options, route: '/__flags' }),
+      ],
+    })
+    try {
+      const { ctx, update } = fakeContext()
+      setupDevtools(plugins, ctx)
+      await vi.waitFor(() => expect(update).toHaveBeenLastCalledWith({ badge: '1' }))
+      update.mockClear()
+
+      await fs.writeFile(`${root}/flags/fr.svg`, svg)
+      await vi.waitFor(() => expect(update).toHaveBeenCalled(), { timeout: 5000 })
+      expect(update.mock.calls).toEqual([
+        [
+          { badge: '2' },
+        ],
+      ])
+    }
+    finally {
+      await server.close()
+      await fs.rm(root, { recursive: true, force: true })
+    }
   })
 })
 
