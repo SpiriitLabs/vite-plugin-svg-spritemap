@@ -33,6 +33,15 @@ so early releases summarise the most user-facing changes rather than every commi
   wrote CSS. An explicit `lang` now wins, and the extension is only the default.
   A `styles` object without a `filename`, which turned styles off silently, now
   warns ([#157]).
+- The order of the icons in the spritemap and the generated stylesheet followed
+  the locale Node ran with: with a Czech locale, `chevron.svg` came after
+  `home.svg`, so the same icons gave a different file and hash on another
+  machine. Icons are now always sorted with the English collation, the order
+  most projects already had ([#156]).
+- `?use` and `?view` imports were left to Vite, which returned the svg as a
+  plain asset, when `@vitejs/plugin-vue` sat three arrays deep inside
+  `plugins` or behind a promise. Both shapes are valid Vite config, and the
+  plugin now finds `vite:vue` in the resolved config, as Vite does ([#161]).
 
 ## [7.3.1] - 2026-12-15
 
@@ -695,6 +704,8 @@ so early releases summarise the most user-facing changes rather than every commi
 [#148]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/148
 [#149]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/149
 [#151]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/151
+[#156]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/156
 [#157]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/157
+[#161]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/161
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
 [svg-spritemap-webpack-plugin]: https://github.com/cascornelissen/svg-spritemap-webpack-plugin/blob/master/docs/variables.md

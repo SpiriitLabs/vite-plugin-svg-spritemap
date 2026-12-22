@@ -8,6 +8,9 @@ on:
   issues:
     types:
       - opened
+  issue_comment:
+    types:
+      - created
 
 jobs:
   agentscan:
@@ -18,6 +21,8 @@ jobs:
       contents: read
     steps:
       - name: AgentScan
-        uses: MatteoGabriele/agentscan-action@v2.2.0
+        uses: MatteoGabriele/agentscan-action@v2.8.1
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          trusted-author-associations: owner,member,collaborator
+          honeypot: true

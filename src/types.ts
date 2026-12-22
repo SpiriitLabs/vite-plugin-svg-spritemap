@@ -1,9 +1,10 @@
 import type { SVGManager } from '@core/svgManager'
 import type { Jobs as OXVGConfig } from '@oxvg/napi'
-import type { Glob } from 'picomatch'
 import type { Config as SvgoConfig } from 'svgo'
 
 type WithOptional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>
+
+export type Glob = string | string[]
 
 export type StylesLang = 'less' | 'scss' | 'styl' | 'css'
 export type StylesInclude = 'data' | 'mixin' | 'bg' | 'mask' | 'bg-frag'

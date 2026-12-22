@@ -1,6 +1,5 @@
-import type { Glob } from 'picomatch'
 import type { IconEntry } from '@/helpers/icons'
-import type { Options, SvgMapObject } from '@/types'
+import type { Glob, Options, SvgMapObject } from '@/types'
 import { quote } from '@/helpers/escape'
 import { createGlobFilter } from '@/helpers/glob'
 import { sortedIcons } from '@/helpers/icons'

@@ -1,5 +1,5 @@
-import type { Glob } from 'picomatch'
 import type { ResolvedConfig } from 'vite'
+import type { Glob } from '../src/types'
 import { createLogger } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { createRouteModuleId } from '../src/helpers/routeModule'

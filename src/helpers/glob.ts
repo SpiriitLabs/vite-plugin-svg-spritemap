@@ -1,4 +1,4 @@
-import type { Glob } from 'picomatch'
+import type { Glob } from '@/types'
 import { createFilter } from 'vite'
 
 const NEGATED = /^!(?!\()/
