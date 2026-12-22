@@ -2,7 +2,8 @@ import type { Environment, Plugin, Rollup } from 'vite'
 import type { Shared } from '@/types'
 import { posix as path } from 'node:path'
 import { getFileName } from '@helpers/filename'
-import { collectRouteNames, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, VIRTUAL_SPRITEMAP } from '@helpers/routeModule'
+import { instanceNames } from '@helpers/instances'
+import { createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, VIRTUAL_SPRITEMAP } from '@helpers/routeModule'
 import { createIdFilterRegExp, createRouteFilterRegExp, createRouteImportRegExp, createRouteRegExp } from '@helpers/routeRegExp'
 
 export default function BuildPlugin(shared: Shared): Plugin {
@@ -10,7 +11,6 @@ export default function BuildPlugin(shared: Shared): Plugin {
   // and ssr concurrently from one inline config, #144), so what a build emits, and the
   // config it reads, stay with its own environment
   const fileRefs = new WeakMap<Environment, string>()
-  let routeNames: string[] = []
   // Also read by Vite for a css `url()` reference, which is not an import and so
   // never reaches `resolveId` (#30)
   const pluginExternal = createRouteImportRegExp(shared.options.route.url)
@@ -71,9 +71,6 @@ export default function BuildPlugin(shared: Shared): Plugin {
         },
       }
     },
-    configResolved(config) {
-      routeNames = collectRouteNames(config.plugins, shared.options.route.name)
-    },
     async buildStart() {
       /* v8 ignore if -- @preserve */
       if (!shared.svgManager)
@@ -129,8 +126,9 @@ export default function BuildPlugin(shared: Shared): Plugin {
         if (virtual.name !== shared.options.route.name) {
           // Another instance owns it; every instance reaches the same verdict,
           // so whichever is asked first reports it once
-          if (!routeNames.includes(virtual.name))
-            this.error(unknownVirtualSpritemapError(source, routeNames))
+          const names = instanceNames(shared.instances)
+          if (!names.includes(virtual.name))
+            this.error(unknownVirtualSpritemapError(source, names))
 
           return
         }

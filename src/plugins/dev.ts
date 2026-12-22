@@ -5,7 +5,8 @@ import { isCSSRequest } from 'vite'
 import { CLIENT_MODULE_ID, generateHMR } from '@/core/hmr'
 import { createGlobFilter } from '@/helpers/glob'
 import { iconIds } from '@/helpers/icons'
-import { collectRouteNames, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
+import { instanceNames } from '@/helpers/instances'
+import { createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
 import { createIdFilterRegExp, createRouteFilterRegExp, createRouteModuleRegExp, createRouteRegExp } from '@/helpers/routeRegExp'
 import { parseSvgQuery } from '@/helpers/svgQuery'
 
@@ -17,7 +18,6 @@ const filterRouteHash = /^__[\w-]+$/
 const filterBodyClose = /<\/body\s*>/i
 
 export default function DevPlugin(shared: Shared): Plugin {
-  let routeNames: string[] = []
   // `server.origin`, which Vite strips of a trailing slash, is put on an asset
   // url the way Vite puts it on its own: in a stylesheet and on a url handed to
   // a script as a value, never on a string written in one (#140)
@@ -116,7 +116,6 @@ export default function DevPlugin(shared: Shared): Plugin {
       }
     },
     configResolved(config) {
-      routeNames = collectRouteNames(config.plugins, shared.options.route.name)
       origin = config.server.origin ?? ''
     },
     resolveId: {
@@ -140,8 +139,9 @@ export default function DevPlugin(shared: Shared): Plugin {
 
           // Another instance owns it; every instance reaches the same verdict,
           // so whichever is asked first reports it once
-          if (!routeNames.includes(virtual.name))
-            this.error(unknownVirtualSpritemapError(id, routeNames))
+          const names = instanceNames(shared.instances)
+          if (!names.includes(virtual.name))
+            this.error(unknownVirtualSpritemapError(id, names))
 
           return
         }

@@ -164,10 +164,17 @@ describe('virtual:spritemap', () => {
         command: 'serve',
         base,
         server: { origin },
-        // What `collectRouteNames` reads: each instance publishes its route name
+        // What `collectInstances` reads: each instance publishes itself
         ...(siblings && {
-          plugins: siblings.map(routeName => ({
-            api: { routeName },
+          plugins: siblings.map(name => ({
+            name: 'vite-plugin-svg-spritemap:common',
+            api: {
+              instance: {
+                options: {
+                  route: { name },
+                },
+              },
+            },
           })),
         }),
       } as unknown as ResolvedConfig

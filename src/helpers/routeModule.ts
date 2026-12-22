@@ -153,34 +153,6 @@ export function parseVirtualSpritemapId(id: string): ParsedVirtualSpritemapId | 
   return { name, kind }
 }
 
-/**
- * One field of every instance's `api`, read from the resolved plugins rather
- * than a module-level registry, which would accumulate across runs the way
- * `updateAll()` used to (#124)
- */
-function collectInstanceField(plugins: readonly { api?: unknown }[] | undefined, field: 'routeName' | 'routeUrl', own: string): string[] {
-  const values = (plugins ?? [])
-    .flat()
-    .map(plugin => (plugin?.api as Partial<Record<typeof field, unknown>> | undefined)?.[field])
-    .filter((value): value is string => typeof value === 'string')
-
-  // A config built by hand exposes no plugins; reporting this instance alone
-  // beats reporting none
-  return values.length > 0
-    ? values
-    : [own]
-}
-
-/** Route names of every instance in the config, published on each plugin's `api` */
-export function collectRouteNames(plugins: readonly { api?: unknown }[] | undefined, ownName: string): string[] {
-  return collectInstanceField(plugins, 'routeName', ownName)
-}
-
-/** Raw route urls of every instance in the config, published on each plugin's `api` */
-export function collectRouteUrls(plugins: readonly { api?: unknown }[] | undefined, ownUrl: string): string[] {
-  return collectInstanceField(plugins, 'routeUrl', ownUrl)
-}
-
 /** Error text for an id naming no configured instance */
 export function unknownVirtualSpritemapError(id: string, routeNames: string[]): string {
   const available = [
