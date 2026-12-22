@@ -1,6 +1,5 @@
-import type { Glob } from 'picomatch'
 import type { ResolvedConfig } from 'vite'
-import type { UserOptions } from '../src/types'
+import type { Glob, UserOptions } from '../src/types'
 import { promises as fs } from 'node:fs'
 import { DOMParser } from '@xmldom/xmldom'
 import { createLogger } from 'vite'
@@ -39,12 +38,12 @@ describe('sVGManager', () => {
     expect(manager.hash).toBe(hashContent(manager.spritemap))
 
     // The hash used to be computed before the sort
-    await manager.update(createdPath, 'create')
+    await manager.update(createdPath)
     expect(manager.spritemap.indexOf('sprite-valid'))
       .toBeLessThan(manager.spritemap.indexOf('sprite-CH'))
     expect(manager.hash).toBe(hashContent(manager.spritemap))
 
-    await manager.update(createdPath, 'update')
+    await manager.update(createdPath)
     expect(manager.hash).toBe(hashContent(manager.spritemap))
 
     await manager.delete(createdPath)
@@ -65,7 +64,7 @@ describe('sVGManager', () => {
     expect(manager.hash).toBe(hashContent(first))
     expect(spy).not.toHaveBeenCalled()
 
-    await manager.update(createdPath, 'create')
+    await manager.update(createdPath)
     // Ignore the parse `_extractSvgDimensions` does on the new file
     spy.mockClear()
 
@@ -146,6 +145,33 @@ describe('sVGManager', () => {
     expect(spy).toHaveBeenCalledWith(expect.stringContaining('Failed to create style file'))
     expect(spy).toHaveBeenCalledWith(expect.stringContaining('Failed to create type file'))
   })
+
+  it('orders the spritemap the same whatever the default locale', async () => {
+    const pattern = getPath('./fixtures/basic/locale/*.svg')
+    const { localeCompare } = String.prototype
+    const spritemapWithDefaultLocale = async (locale: string) => {
+      const spy = vi.spyOn(String.prototype, 'localeCompare')
+        .mockImplementation(function (this: string, that, locales, options) {
+          return localeCompare.call(this, that, locales ?? locale, options)
+        })
+      try {
+        const { manager } = createManager({}, pattern)
+        await manager.updateAll()
+        return manager.spritemap
+      }
+      finally {
+        spy.mockRestore()
+      }
+    }
+
+    // Czech collates `ch` after `h`
+    const czech = await spritemapWithDefaultLocale('cs')
+    expect([
+      ...czech.matchAll(/<symbol id="(sprite-[^"]+)"/g),
+    ].map(match => match[1]))
+      .toEqual(['sprite-chevron', 'sprite-cog', 'sprite-home'])
+    expect(czech).toBe(await spritemapWithDefaultLocale('en-US'))
+  })
 })
 
 describe('sVGManager variables', () => {
@@ -156,8 +182,8 @@ describe('sVGManager variables', () => {
     const spy = vi.spyOn(logger, 'warn')
 
     await manager.updateAll()
-    await manager.update(mismatchPath, 'update')
-    await manager.update(mismatchPath, 'update')
+    await manager.update(mismatchPath)
+    await manager.update(mismatchPath)
 
     const conflicts = spy.mock.calls
       .flat()
@@ -172,7 +198,7 @@ describe('sVGManager variables', () => {
 
     const spy = vi.spyOn(logger, 'warn')
     await manager.delete(mismatchPath)
-    await manager.update(mismatchPath, 'create')
+    await manager.update(mismatchPath)
 
     expect(spy.mock.calls.flat().filter(message => String(message).includes('Conflicting defaults'))).toHaveLength(1)
   })
@@ -194,11 +220,11 @@ describe('sVGManager variables', () => {
       expect(conflicts(spy)).toBe(1)
 
       await fs.writeFile(iconPath, clean, 'utf8')
-      await manager.update(iconPath, 'update')
+      await manager.update(iconPath)
 
       spy.mockClear()
       await fs.writeFile(iconPath, broken, 'utf8')
-      await manager.update(iconPath, 'update')
+      await manager.update(iconPath)
 
       expect(conflicts(spy)).toBe(1)
     }
@@ -227,7 +253,7 @@ describe('sVGManager variables', () => {
       expect(before).toContain('fill=\'___c___\'')
 
       await fs.writeFile(iconPath, icon('blue'), 'utf8')
-      await manager.update(iconPath, 'update')
+      await manager.update(iconPath)
 
       const after = await fs.readFile(stylesPath, 'utf8')
       expect(after).toContain('\'c\': "blue"')

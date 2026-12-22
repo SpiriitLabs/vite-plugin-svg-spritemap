@@ -1,10 +1,7 @@
-import type { Glob } from 'picomatch'
 import type { IconEntry } from '@/helpers/icons'
-import type { Options, SvgMapObject } from '@/types'
-import { resolve } from 'node:path'
-import picomatch from 'picomatch'
-import { normalizePath } from 'vite'
+import type { Glob, Options, SvgMapObject } from '@/types'
 import { quote } from '@/helpers/escape'
+import { createGlobFilter } from '@/helpers/glob'
 import { sortedIcons } from '@/helpers/icons'
 
 const ICONS_TYPE = 'Icons'
@@ -63,11 +60,7 @@ export class Types {
    * Ids of the icons whose file path matches the group glob(s).
    */
   private _matchIds(icons: IconEntry[], glob: Glob): string[] {
-    const patterns = (Array.isArray(glob)
-      ? glob
-      : [glob])
-      .map(pattern => normalizePath(resolve(this._root, pattern)))
-    const isMatch = picomatch(patterns, { dot: true })
+    const isMatch = createGlobFilter(glob, this._root)
 
     return icons
       .filter(icon => isMatch(icon.posixPath))

@@ -1,6 +1,5 @@
-import type { Glob } from 'picomatch'
 import type { Plugin, ResolvedConfig } from 'vite'
-import type { Shared, UserOptionsLogs } from '@/types'
+import type { Glob, Shared, UserOptionsLogs } from '@/types'
 import { SVGManager } from '@core/svgManager'
 import { log } from '@helpers/log'
 import { collectRouteNames, duplicateRouteNames, duplicateRouteNameWarning } from '@helpers/routeModule'

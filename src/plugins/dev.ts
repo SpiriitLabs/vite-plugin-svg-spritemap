@@ -1,10 +1,9 @@
 import type { Plugin } from 'vite'
 import type { HMRUpdate } from '@/events'
 import type { Options, Shared } from '@/types'
-import { relative } from 'node:path'
-import picomatch from 'picomatch'
 import { isCSSRequest } from 'vite'
 import { CLIENT_MODULE_ID, createClientModuleId, generateClientEntry, generateHMR } from '@/core/hmr'
+import { createGlobFilter } from '@/helpers/glob'
 import { iconIds } from '@/helpers/icons'
 import { collectRouteNames, collectRouteUrls, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
 import { createIdFilterRegExp, createRouteFilterRegExp, createRouteModuleRegExp, createRouteRegExp } from '@/helpers/routeRegExp'
@@ -82,12 +81,19 @@ export default function DevPlugin(shared: Shared): Plugin {
     // id: the set has to be compared, not inferred from the event type
     const iconsBefore = iconIds(svgManager.svgs)
 
-    if (type === 'delete' && svgManager.has(file))
+    const tracked = svgManager.has(file)
+    if (type === 'delete' && tracked) {
       await svgManager.delete(file)
-    else if ((type === 'create' && !svgManager.has(file)) || (type === 'update' && svgManager.has(file)))
-      await svgManager.update(file, type)
-    else
+    }
+    else if (type === 'update' || (type === 'create' && !tracked)) {
+      // an icon skipped as invalid was never tracked, so saving its fix adds it
+      const added = await svgManager.update(file)
+      if (!tracked && !added)
+        return null
+    }
+    else {
       return null
+    }
 
     const iconsAfter = iconIds(svgManager.svgs)
     return {
@@ -260,11 +266,7 @@ export default function DevPlugin(shared: Shared): Plugin {
 
       if (!filterSVG.test(file))
         return
-      const relativePath = relative(this.environment.config.root, file)
-      const absolutePath = file
-
-      const matchOptions = { windows: true }
-      if (!picomatch.isMatch(relativePath, shared.svgManager.iconsPattern, matchOptions) && !picomatch.isMatch(absolutePath, shared.svgManager.iconsPattern, matchOptions))
+      if (!createGlobFilter(shared.svgManager.iconsPattern, this.environment.config.root)(file))
         return
 
       let update = iconUpdates.get(file)

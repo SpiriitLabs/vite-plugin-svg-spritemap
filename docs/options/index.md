@@ -13,6 +13,12 @@ export default {
 }
 ```
 
+In an array, a glob starting with `!` leaves out the files it matches, at startup and when the dev server sees a file being added or changed. To leave out a whole folder, end the glob with `/**`: `!./src/icons/legacy/**`.
+
+```ts
+VitePluginSvgSpritemap(['./src/icons/*.svg', '!./src/icons/legacy-*.svg'])
+```
+
 The second argument is an object of options. All of them are optional. The example below shows every option, and each one is described further down.
 
 ```ts
@@ -119,7 +125,7 @@ See [Styles options](/options/styles).
 
 ## types
 
-- **Type:** `false | string | { filename: string, groups?: Record<string, Glob> }`
+- **Type:** `false | string | { filename: string, groups?: Record<string, string | string[]> }`
 - **Default:** `false`
 
 Generates a TypeScript file with the names of your icons. You can then type the props of your components with it, and TypeScript catches an icon name that doesn't exist.
@@ -172,9 +178,10 @@ Pass an object to split your icons into named types, next to the global `Icons` 
 - **`filename`**: where the file is written, like the string form above.
 - **`groups`** (optional): an object whose keys are type names and whose values are globs. Each glob is matched against the **file paths** of the icons. The ids of the matching icons become a union type named after the key.
 
-Two things to know about groups:
+Three things to know about groups:
 
 - A group that matches no icon is typed `never`.
+- Like the first argument, a group can be an array whose globs starting with `!` leave icons out: `['src/icons/ui/*.svg', '!src/icons/ui/legacy-*.svg']`.
 - A group named `Icons`, `Prefix` or `IconsPrefixed` is skipped, with a warning.
 
 ::: details Example
@@ -369,7 +376,7 @@ VitePluginSvgSpritemap('./src/icons/**/*.svg', {
 })
 ```
 
-When two icons end up with the same id, the plugin warns.
+When two icons end up with the same id, the plugin warns and names every file that claims it. Only one of them is kept in the spritemap, the stylesheet and the types: the first by path, so `icons/a/arrow.svg` wins over `icons/b/arrow.svg` on every run. In dev, when that file is deleted, the next one by path takes its place.
 
 ### Special characters in an id
 

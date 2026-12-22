@@ -11,7 +11,7 @@ export const DETAILS_ID = 'icon-details'
 export const useSelection = createGlobalState(() => {
   const { spritemaps } = useSpritemaps()
 
-  /** The icon whose details are shown, by its file: two icons of a spritemap can share an id */
+  /** The icon whose details are shown, by its file */
   const selected = ref<{ sprite: string, file: string }>()
   const overrides = ref<Record<string, string>>({})
   /** The color typed for an icon that paints with `currentColor`, empty while it inherits one */

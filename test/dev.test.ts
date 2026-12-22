@@ -2,7 +2,7 @@ import type { Browser, Page } from 'playwright'
 import type { ViteDevServer } from 'vite'
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFailed } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFailed, vi } from 'vitest'
 import { injectedWrapperId } from '../src/core/hmr'
 import VitePluginSvgSpritemap from '../src/index'
 import { getPath } from './helpers/path'
@@ -149,6 +149,42 @@ describe('dev server', () => {
     expect(deleteText).not.include(hmrViteName)
 
     await page.close()
+  })
+
+  const hmrFixedPath = getPath('./fixtures/basic/hmr/hmr-fixed.svg')
+  it('adds a skipped icon once it is fixed', async () => {
+    const cleanup = async () => {
+      try {
+        await unlink(hmrFixedPath)
+      }
+      catch {}
+    }
+    await cleanup()
+    onTestFailed(cleanup)
+
+    const warn = vi.spyOn(server.config.logger, 'warn')
+    const spritemap = async () => (await fetch(`${baseUrl}/__spritemap`)).text()
+
+    await writeFile(hmrFixedPath, '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h10v10z"/></svg>')
+    try {
+      await vi.waitFor(() => {
+        expect(warn.mock.calls.some(([message]) => message.includes('hmr-fixed') && message.includes('was skipped'))).toBe(true)
+      }, { timeout: 5000 })
+    }
+    finally {
+      warn.mockRestore()
+    }
+    expect(await spritemap()).not.toContain('sprite-hmr-fixed')
+
+    await writeFile(hmrFixedPath, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>')
+    await vi.waitFor(async () => {
+      expect(await spritemap()).toContain('id="sprite-hmr-fixed"')
+    }, { timeout: 5000, interval: 100 })
+
+    await cleanup()
+    await vi.waitFor(async () => {
+      expect(await spritemap()).not.toContain('sprite-hmr-fixed')
+    }, { timeout: 5000, interval: 100 })
   })
 })
 

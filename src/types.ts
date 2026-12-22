@@ -1,9 +1,10 @@
 import type { SVGManager } from '@core/svgManager'
 import type { Jobs as OXVGConfig } from '@oxvg/napi'
-import type { Glob } from 'picomatch'
 import type { Config as SvgoConfig } from 'svgo'
 
 type WithOptional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>
+
+export type Glob = string | string[]
 
 export type StylesLang = 'less' | 'scss' | 'styl' | 'css'
 export type StylesInclude = 'data' | 'mixin' | 'bg' | 'mask' | 'bg-frag'
@@ -156,7 +157,8 @@ export interface TypesConfig {
   filename: string
   /**
    * Map of `TypeName` → glob(s). Each glob is matched against icon file paths
-   * and the matching icon ids become a union type named after the key.
+   * and the matching icon ids become a union type named after the key. A glob
+   * starting with `!` leaves out the icons it matches.
    */
   groups?: Record<string, Glob>
 }
