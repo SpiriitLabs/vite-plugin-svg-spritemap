@@ -1,11 +1,11 @@
 import type { Plugin } from 'vite'
 import type { HMRUpdate } from '@/events'
-import type { Options, Shared } from '@/types'
+import type { Shared } from '@/types'
 import { isCSSRequest } from 'vite'
-import { CLIENT_MODULE_ID, createClientModuleId, generateClientEntry, generateHMR } from '@/core/hmr'
+import { CLIENT_MODULE_ID, generateHMR } from '@/core/hmr'
 import { createGlobFilter } from '@/helpers/glob'
 import { iconIds } from '@/helpers/icons'
-import { collectRouteNames, collectRouteUrls, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
+import { collectRouteNames, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
 import { createIdFilterRegExp, createRouteFilterRegExp, createRouteModuleRegExp, createRouteRegExp } from '@/helpers/routeRegExp'
 import { parseSvgQuery } from '@/helpers/svgQuery'
 
@@ -18,12 +18,10 @@ const filterBodyClose = /<\/body\s*>/i
 
 export default function DevPlugin(shared: Shared): Plugin {
   let routeNames: string[] = []
-  let routeUrls: string[] = []
   // `server.origin`, which Vite strips of a trailing slash, is put on an asset
   // url the way Vite puts it on its own: in a stylesheet and on a url handed to
   // a script as a value, never on a string written in one (#140)
   let origin = ''
-  const clientModuleId = createClientModuleId(shared.options.route.url)
   const event = 'vite-plugin-svg-spritemap:update'
   // Vue's `transformAssetUrls` turns a route reference into an import (#54)
   const routeModuleFilter = createRouteModuleRegExp(shared.options.route.url)
@@ -119,7 +117,6 @@ export default function DevPlugin(shared: Shared): Plugin {
     },
     configResolved(config) {
       routeNames = collectRouteNames(config.plugins, shared.options.route.name)
-      routeUrls = collectRouteUrls(config.plugins, shared.options.route.url)
       origin = config.server.origin ?? ''
     },
     resolveId: {
@@ -128,13 +125,12 @@ export default function DevPlugin(shared: Shared): Plugin {
       filter: {
         id: [
           createIdFilterRegExp(CLIENT_MODULE_ID),
-          createIdFilterRegExp(clientModuleId),
           virtualSpritemapFilter,
           routeFilter,
         ],
       },
       handler(id) {
-        if (id === CLIENT_MODULE_ID || id === clientModuleId)
+        if (id === CLIENT_MODULE_ID)
           return id
 
         const virtual = parseVirtualSpritemapId(id)
@@ -158,7 +154,6 @@ export default function DevPlugin(shared: Shared): Plugin {
       filter: {
         id: [
           CLIENT_MODULE_ID,
-          clientModuleId,
           moduleIds.object,
           moduleIds.url,
           moduleIds.raw,
@@ -181,17 +176,9 @@ export default function DevPlugin(shared: Shared): Plugin {
         }
 
         // Every instance answers it alike, so whichever is asked first does
-        if (id === CLIENT_MODULE_ID)
-          return generateClientEntry(routeUrls)
-
         /* v8 ignore else -- @preserve */
-        if (id === clientModuleId) {
-          const optionsWithBase = {
-            ...shared.options,
-            route: { ...shared.options.route, url: shared.routeUrlBase },
-          } satisfies Options
-          return generateHMR(event, svgManager.spritemap, optionsWithBase, routeNames)
-        }
+        if (id === CLIENT_MODULE_ID)
+          return generateHMR(event, shared.instances)
       },
     },
     async buildStart() {
@@ -294,7 +281,7 @@ export default function DevPlugin(shared: Shared): Plugin {
 
       // Invalidated but not returned, the event above patches the page: a
       // reload still has to get the spritemap `injectSvgOnDev` bakes into it
-      const client = shared.options.injectSvgOnDev && this.environment.moduleGraph.getModuleById(clientModuleId)
+      const client = shared.options.injectSvgOnDev && this.environment.moduleGraph.getModuleById(CLIENT_MODULE_ID)
       if (client)
         this.environment.moduleGraph.invalidateModule(client)
 

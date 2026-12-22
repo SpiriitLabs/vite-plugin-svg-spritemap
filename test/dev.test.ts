@@ -244,7 +244,6 @@ describe('injectSvgOnDev with several instances', () => {
           `${hmrDir}/logos/*.svg`,
         ], {
           styles: false,
-          // a route that reads as an asset must not break the client module
           route: { name: 'logos', url: '/logos.svg' },
         }),
       ],

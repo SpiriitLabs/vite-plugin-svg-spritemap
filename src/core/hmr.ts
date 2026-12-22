@@ -1,16 +1,9 @@
-import type { Options } from '@/types'
+import type { Shared } from '@/types'
+import { instanceNames } from '@helpers/instances'
 import { DEFAULT_ROUTE_NAME } from '@helpers/routeModule'
 
-/** The client module a page loads, the same for every instance */
+/** The client module a page loads, a single one whatever the number of instances */
 export const CLIENT_MODULE_ID = '/@vite-plugin-svg-spritemap/client'
-
-/**
- * The client module of one instance, which `CLIENT_MODULE_ID` imports. The `.js`
- * keeps a route such as `/sprite.svg` from being served as an asset
- */
-export function createClientModuleId(routeUrl: string): string {
-  return `${CLIENT_MODULE_ID}${routeUrl}.js`
-}
 
 /**
  * Id of the element `injectSvgOnDev` puts an instance's spritemap in. A single
@@ -22,29 +15,34 @@ export function injectedWrapperId(routeName: string, routeNames: string[]): stri
     : `vite-plugin-svg-spritemap-${routeName}`
 }
 
-/** Source of `CLIENT_MODULE_ID`: the client module of every instance in the config */
-export function generateClientEntry(routeUrls: string[]): string {
-  return [
-    ...routeUrls.map(url => `import ${JSON.stringify(createClientModuleId(url))}`),
-    `console.debug('[vite-plugin-svg-spritemap]', 'connected.')`,
-  ].join('\n')
-}
+/** Source of `CLIENT_MODULE_ID`, which serves every instance in the config */
+export function generateHMR(event: string, instances: Shared[]): string {
+  const routeNames = instanceNames(instances)
+  const injected = instances.flatMap(({ options, svgManager }) => options.injectSvgOnDev && svgManager
+    ? [
+        { name: options.route.name, spritemap: svgManager.spritemap },
+      ]
+    : [])
+  const wrapperIds = Object.fromEntries(injected.map(({ name }) => [
+    name,
+    injectedWrapperId(name, routeNames),
+  ]))
 
-/** Source of one instance's client module, which only handles the updates of its own route */
-export function generateHMR(event: string, spritemap: string | undefined, options: Options, routeNames: string[]) {
-  const wrapperId = JSON.stringify(injectedWrapperId(options.route.name, routeNames))
   const injectSvg = `
-  const injectSvg = (data) => {
-    const oldWrapper = document.getElementById(${wrapperId})
+  const wrapperIds = ${JSON.stringify(wrapperIds)}
+  const injectSvg = ({ name, spritemap }) => {
+    const oldWrapper = document.getElementById(wrapperIds[name])
     if (oldWrapper)
       oldWrapper.remove()
 
     const wrapper = document.createElement('div')
-    wrapper.innerHTML = data.spritemap
-    wrapper.id = ${wrapperId}
+    wrapper.innerHTML = spritemap
+    wrapper.id = wrapperIds[name]
     wrapper.style.display = 'none'
     document.body.append(wrapper)
-  }`
+  }
+  for (const sprite of ${JSON.stringify(injected)})
+    injectSvg(sprite)`
 
   const updateElements = `
   const elements = document.querySelectorAll(
@@ -72,18 +70,19 @@ export function generateHMR(event: string, spritemap: string | undefined, option
     }
   }`
 
-  return `${options.injectSvgOnDev ? injectSvg : ''}
-    ${options.injectSvgOnDev
-      ? `injectSvg(${JSON.stringify({ spritemap })})`
+  return `console.debug('[vite-plugin-svg-spritemap]', 'connected.')
+    ${injected.length > 0
+      ? injectSvg
       : ''}
     if (import.meta.hot) {
       import.meta.hot.on('${event}', data => {
-        // the name, not the url: the dev transform would rewrite a route in this source
-        if (data.route.name !== ${JSON.stringify(options.route.name)})
-          return
         console.debug('[vite-plugin-svg-spritemap]', 'update for route ' + data.route.name)
         ${updateElements}
-        ${options.injectSvgOnDev ? 'injectSvg(data)' : ''}
+        ${injected.length > 0
+          ? `// empty for an instance that does not inject
+        if (data.spritemap)
+          injectSvg({ name: data.route.name, spritemap: data.spritemap })`
+          : ''}
       })
     }`
 }

@@ -15,7 +15,6 @@ export default function CommonPlugin(shared: Shared, iconsPattern: Glob, logsOpt
     api: {
       instance: shared,
       routeName: shared.options.route.name,
-      routeUrl: shared.options.route.url,
     },
     configResolved(_config) {
       config = _config
