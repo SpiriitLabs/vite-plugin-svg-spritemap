@@ -18,11 +18,8 @@ import { Styles } from '@/core/styles'
 import { Types } from '@/core/types'
 import { calculateY } from '@/helpers/calculateY'
 import { cleanAttributes } from '@/helpers/cleanAttributes'
+import { comparePaths } from '@/helpers/comparePaths'
 import { scopeIds } from '@/helpers/scopeIds'
-
-function comparePaths(a: string, b: string): number {
-  return a.localeCompare(b, 'en')
-}
 
 /**
  * Manages SVG files for creating a sprite map
