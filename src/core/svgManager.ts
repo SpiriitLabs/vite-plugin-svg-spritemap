@@ -1,7 +1,7 @@
 import type { SvgVariablesResult } from '@helpers/variables'
 import type { Jobs as OxvgConfig } from '@oxvg/napi'
 import type { Config as SvgoConfig } from 'svgo'
-import type { ResolvedConfig } from 'vite'
+import type { HotUpdateOptions, ResolvedConfig } from 'vite'
 import type { Glob, Options, SvgMapObject, SvgVariables } from '@/types'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
@@ -74,13 +74,14 @@ export class SVGManager {
    * Update a single SVG file in the spritemap
    * @param filePath - The path of the SVG file to update
    * @param loop - Whether this update is part of a bulk update (to optimize performance)
+   * @param read - How to read the file, straight from the disk by default
    * @returns True if the SVG file was updated, false otherwise
    */
-  async update(filePath: string, loop = false): Promise<boolean> {
+  async update(filePath: string, loop = false, read: HotUpdateOptions['read'] = () => fs.readFile(filePath, 'utf8')): Promise<boolean> {
     const name = basename(filePath, '.svg')
     let svg: string
     try {
-      svg = await fs.readFile(filePath, 'utf8')
+      svg = await read()
     }
     catch (error) {
       log({ level: 'error', message: `Failed to read file '${filePath}': ${error}`, logger: this._config.logger })

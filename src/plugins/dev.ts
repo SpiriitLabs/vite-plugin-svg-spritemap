@@ -1,4 +1,4 @@
-import type { Plugin } from 'vite'
+import type { HotUpdateOptions, Plugin } from 'vite'
 import type { HMRUpdate } from '@/events'
 import type { Shared } from '@/types'
 import { isCSSRequest } from 'vite'
@@ -69,10 +69,11 @@ export default function DevPlugin(shared: Shared): Plugin {
   const iconUpdates = new Map<string, { timestamp: number, outcome: Promise<{ iconsChanged: boolean } | null> }>()
 
   /**
-   * Apply a file change to the manager
+   * Apply a file change to the manager. `read` is Vite's own: it waits for the
+   * content of a file the watcher reports as soon as it is created, still empty
    * @returns Whether the icon set changed, or null when the change was not ours
    */
-  async function applyIconUpdate(file: string, type: 'create' | 'update' | 'delete'): Promise<{ iconsChanged: boolean } | null> {
+  async function applyIconUpdate({ file, type, read }: Pick<HotUpdateOptions, 'file' | 'type' | 'read'>): Promise<{ iconsChanged: boolean } | null> {
     const svgManager = shared.svgManager!
     // `idify` reads the icon's content, so even a content edit can rename an
     // id: the set has to be compared, not inferred from the event type
@@ -84,7 +85,7 @@ export default function DevPlugin(shared: Shared): Plugin {
     }
     else if (type === 'update' || (type === 'create' && !tracked)) {
       // an icon skipped as invalid was never tracked, so saving its fix adds it
-      const added = await svgManager.update(file)
+      const added = await svgManager.update(file, false, read)
       if (!tracked && !added)
         return null
     }
@@ -248,7 +249,7 @@ export default function DevPlugin(shared: Shared): Plugin {
         return html
       },
     },
-    async hotUpdate({ file, type, timestamp }) {
+    async hotUpdate({ file, type, timestamp, read }) {
       /* v8 ignore if -- @preserve */
       if (!shared.svgManager)
         return
@@ -262,7 +263,7 @@ export default function DevPlugin(shared: Shared): Plugin {
       if (!update || update.timestamp !== timestamp) {
         update = {
           timestamp,
-          outcome: applyIconUpdate(file, type),
+          outcome: applyIconUpdate({ file, type, read }),
         }
         iconUpdates.set(file, update)
       }

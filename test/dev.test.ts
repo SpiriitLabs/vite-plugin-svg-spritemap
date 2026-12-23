@@ -1,6 +1,7 @@
 import type { Browser, Page } from 'playwright'
 import type { ViteDevServer } from 'vite'
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises'
+import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from 'playwright'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFailed, vi } from 'vitest'
 import VitePluginSvgSpritemap from '../src/index'
@@ -186,6 +187,39 @@ describe('dev server', () => {
       expect(await spritemap()).not.toContain('sprite-hmr-fixed')
     }, { timeout: 5000, interval: 100 })
   })
+})
+
+// `writeFile` creates the file before it fills it, and the watcher drops a change too close to the creation
+it('adds an icon the watcher reports before its content is written', async () => {
+  const dir = getPath('./fixtures/basic/hmr-empty')
+  await rm(dir, { recursive: true, force: true })
+  await mkdir(dir, { recursive: true })
+  const { server, url } = await startDevServer({
+    root: getPath('./fixtures/basic'),
+    logLevel: 'silent',
+    server: {
+      port: 5312,
+      watch: {
+        ignored: [`${dir}/**`],
+      },
+    },
+    plugins: [
+      VitePluginSvgSpritemap(`${dir}/*.svg`, { styles: false }),
+    ],
+  })
+
+  try {
+    await writeFile(`${dir}/late.svg`, '')
+    server.watcher.emit('add', `${dir}/late.svg`)
+    await wait(20)
+    await writeFile(`${dir}/late.svg`, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>')
+
+    await expect.poll(async () => (await fetch(`${url}/__spritemap`)).text(), { timeout: 3000 }).toContain('id="sprite-late"')
+  }
+  finally {
+    await server.close()
+    await rm(dir, { recursive: true, force: true })
+  }
 })
 
 describe('injectSvgOnDev with several instances', () => {

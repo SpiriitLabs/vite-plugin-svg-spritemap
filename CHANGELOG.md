@@ -60,6 +60,9 @@ so early releases summarise the most user-facing changes rather than every commi
   component rendered on the server imported the HMR client, as a SvelteKit app
   has to. With `injectSvgOnDev`, the import itself failed. The server now gets an
   empty module ([#172]).
+- In dev, an icon added to the project could stay out of the spritemap until the
+  next restart: the plugin sometimes read the file just after it was created,
+  still empty, and skipped it. It now waits for the content.
 
 ## [7.3.1] - 2026-12-15
 
