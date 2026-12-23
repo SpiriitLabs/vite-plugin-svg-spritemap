@@ -1,6 +1,12 @@
 import type { Settings } from '../types'
+import type { DevtoolsSpritemap } from '@/helpers/devtools'
 import { createGlobalState, useLocalStorage } from '@vueuse/core'
 import { HIDDEN_FROM_COPY_AS } from '../utils/formats'
+
+/** With the root: every project served on the same port shares the storage, and most have the same routes */
+function collapsedKey({ root, id }: DevtoolsSpritemap): string {
+  return `${root} ${id}`
+}
 
 export const useSettings = createGlobalState(() => {
   const settings = useLocalStorage<Settings>('vite-plugin-svg-spritemap:devtools', {
@@ -13,11 +19,16 @@ export const useSettings = createGlobalState(() => {
     collapsed: [],
   }, { mergeDefaults: true })
 
-  function toggleCollapsed(id: string): void {
-    settings.value.collapsed = settings.value.collapsed.includes(id)
-      ? settings.value.collapsed.filter(collapsed => collapsed !== id)
-      : [...settings.value.collapsed, id]
+  function isCollapsed(spritemap: DevtoolsSpritemap): boolean {
+    return settings.value.collapsed.includes(collapsedKey(spritemap))
   }
 
-  return { settings, toggleCollapsed }
+  function toggleCollapsed(spritemap: DevtoolsSpritemap): void {
+    const key = collapsedKey(spritemap)
+    settings.value.collapsed = isCollapsed(spritemap)
+      ? settings.value.collapsed.filter(collapsed => collapsed !== key)
+      : [...settings.value.collapsed, key]
+  }
+
+  return { settings, isCollapsed, toggleCollapsed }
 })

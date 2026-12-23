@@ -12,7 +12,7 @@ const props = defineProps<{
   query: string
 }>()
 
-const { settings, toggleCollapsed } = useSettings()
+const { isCollapsed, toggleCollapsed } = useSettings()
 
 const searching = computed(() => props.query !== '')
 /** A search opens every section with a match, so closing one then is not a choice to remember */
@@ -20,7 +20,7 @@ const closedWhileSearching = ref(false)
 
 const open = computed(() => searching.value
   ? !closedWhileSearching.value
-  : !settings.value.collapsed.includes(props.spritemap.id))
+  : !isCollapsed(props.spritemap))
 
 const count = computed(() => searching.value
   ? `${props.icons.length}/${props.spritemap.icons.length}`
@@ -34,7 +34,7 @@ function toggle(): void {
   if (searching.value)
     closedWhileSearching.value = !closedWhileSearching.value
   else
-    toggleCollapsed(props.spritemap.id)
+    toggleCollapsed(props.spritemap)
 }
 </script>
 

@@ -810,6 +810,34 @@ describe('devtools panel', () => {
     await page.close()
   })
 
+  it('remembers the collapsed sections of each project apart', async () => {
+    const page = await browser.newPage()
+    const spritemaps = await fetchSpritemaps(panelUrl)
+    let root = spritemaps[0].root
+    await page.route('**/api', route => route.fulfill({
+      json: spritemaps.map(spritemap => ({ ...spritemap, root })),
+    }))
+    const sections = page.locator('.sprite-section')
+    const areOpen = () => sections.evaluateAll(all => all.map(section => (section as HTMLDetailsElement).open))
+
+    await page.goto(panelUrl)
+    await sections.nth(0).locator('summary').click()
+    expect(await areOpen()).toEqual([false, true, true])
+    await page.reload()
+    await expect.poll(areOpen).toEqual([false, true, true])
+
+    // Another project on the same port, with the same routes: the browser hands it the same storage
+    root = '/another-project'
+    await page.reload()
+    await expect.poll(areOpen).toEqual([true, true, true])
+
+    root = spritemaps[0].root
+    await page.reload()
+    await expect.poll(areOpen).toEqual([false, true, true])
+
+    await page.close()
+  })
+
   it('keeps the latest icon list when an older request resolves last', async () => {
     const page = await browser.newPage()
     let requests = 0
