@@ -111,10 +111,26 @@ describe('duplicate route names', () => {
     return warnings.filter(warning => warning.includes('share the route name'))
   }
 
-  const instance = (route?: string) => VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+  const instance = (route?: string, injectSvgOnDev = false) => VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
     ...(route && { route }),
+    injectSvgOnDev,
     styles: false,
     types: false,
+  })
+
+  it.each([
+    [true, true],
+    [true, false],
+    [false, false],
+  ])('mentions injectSvgOnDev only when several of them use it (%s, %s)', async (first, second) => {
+    const [warning] = await duplicateWarnings([
+      instance(undefined, first),
+      instance('/spritemap', second),
+      instance('/__flags', true),
+    ])
+
+    expect(warning).toBeDefined()
+    expect(warning.includes('injectSvgOnDev')).toBe(first && second)
   })
 
   it('warns once for the whole config, naming the option that separates them', async () => {

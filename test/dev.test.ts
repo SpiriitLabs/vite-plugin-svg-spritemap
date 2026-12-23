@@ -310,17 +310,20 @@ describe('injectSvgOnDev with several instances', () => {
     expect(await wrappers()).toEqual(before)
   })
 
-  it('leaves every wrapper alone on an update of an older copy of the plugin', async () => {
+  it.each([
+    ['an older copy of the plugin', 'older', '<svg><symbol id="older"></symbol></svg>'],
+    ['an instance that does not inject but shares a name', 'icons', ''],
+  ])('leaves every wrapper alone on an update of %s', async (_label, name, spritemap) => {
     const before = await openPage()
 
-    const update = page.waitForEvent('console', message => message.text().includes('update for route older'))
+    const update = page.waitForEvent('console', message => message.text().includes(`update for route ${name}`))
     instancesServer.environments.client.hot.send({
       type: 'custom',
       event: 'vite-plugin-svg-spritemap:update',
       data: {
         id: 'hash',
-        route: { name: 'older', url: '/__older' },
-        spritemap: '<svg><symbol id="older"></symbol></svg>',
+        route: { name, url: '/__other' },
+        spritemap,
       },
     })
     await update

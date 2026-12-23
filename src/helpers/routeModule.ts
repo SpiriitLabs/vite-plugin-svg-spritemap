@@ -179,8 +179,15 @@ export function duplicateRouteNames(routeNames: string[]): string[] {
   return [...duplicates]
 }
 
-/** Warning text for a name more than one instance answers to */
-export function duplicateRouteNameWarning(names: string[]): string {
+/**
+ * Warning text for a name more than one instance answers to
+ * @param names - The names in question
+ * @param injected - Whether several instances sharing a name use `injectSvgOnDev`
+ */
+export function duplicateRouteNameWarning(names: string[], injected: boolean): string {
   const listed = names.map(name => `"${name}"`).join(', ')
-  return `Several vite-plugin-svg-spritemap instances share the route name ${listed}, so "${VIRTUAL_SPRITEMAP}/<name>" cannot tell them apart and the first one answers, and \`injectSvgOnDev\` shows only one of them. Give each instance its own \`route.name\`.`
+  const injection = injected
+    ? ', and `injectSvgOnDev` shows only one of them'
+    : ''
+  return `Several vite-plugin-svg-spritemap instances share the route name ${listed}, so "${VIRTUAL_SPRITEMAP}/<name>" cannot tell them apart and the first one answers${injection}. Give each instance its own \`route.name\`.`
 }

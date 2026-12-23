@@ -71,8 +71,8 @@ export function generateHMR(event: string, instances: Shared[]): string {
         console.debug('[vite-plugin-svg-spritemap]', 'update for route ' + data.route.name)
         ${updateElements}
         ${injected.length > 0
-          ? `// none for an instance that does not inject, nor for an older copy of the plugin
-        if (wrapperIds[data.route.name])
+          ? `// no spritemap from an instance that does not inject, no id for an older copy of the plugin
+        if (data.spritemap && wrapperIds[data.route.name])
           injectSvg({ name: data.route.name, spritemap: data.spritemap })`
           : ''}
       })
