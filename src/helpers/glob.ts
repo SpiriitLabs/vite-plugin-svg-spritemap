@@ -1,22 +1,32 @@
 import type { Glob } from '@/types'
-import { createFilter } from 'vite'
+import { isAbsolute, posix } from 'node:path'
+import picomatch from 'picomatch'
+import { escapePath } from 'tinyglobby'
+import { normalizePath } from 'vite'
 
 const NEGATED = /^!(?!\()/
+/** The backslashes that separate the folders of a Windows path, rather than escape a character of the glob */
+const SEPARATORS = /\\(?![()[\]{}!+@])/g
+const ESCAPES = /\\/g
 
 /**
- * Test absolute file paths against globs, where a leading `!` excludes.
+ * Test absolute file paths against globs, where a leading `!` excludes. The matcher is the
+ * one tinyglobby scans the icons with: Vite's `createFilter` drops the escapes of a glob.
  * @param glob - The pattern(s), as given to the plugin
  * @param root - The Vite root the relative patterns start from
  */
 export function createGlobFilter(glob: Glob, root: string): (file: string) => boolean {
-  // createFilter does not resolve a leading `**`, which would then match the folders above the root
-  const patterns = [glob].flat().map(pattern => pattern.replace(/^(!?)\*\*/, '$1./**'))
-  const include = patterns.filter(pattern => !NEGATED.test(pattern))
-  const exclude = patterns.filter(pattern => NEGATED.test(pattern)).map(pattern => pattern.slice(1))
+  const base = escapePath(normalizePath(root))
+  const resolve = (pattern: string): string => {
+    const path = pattern.replace(SEPARATORS, '/')
+    return isAbsolute(path.replace(ESCAPES, ''))
+      ? posix.normalize(path)
+      : posix.join(base, path)
+  }
 
-  // createFilter reads an empty include as "everything"
-  if (include.length === 0)
-    return () => false
-
-  return createFilter(include, exclude, { resolve: root })
+  const patterns = [glob].flat()
+  return picomatch(patterns.filter(pattern => !NEGATED.test(pattern)).map(resolve), {
+    dot: true,
+    ignore: patterns.filter(pattern => NEGATED.test(pattern)).map(pattern => resolve(pattern.slice(1))),
+  })
 }

@@ -1,0 +1,93 @@
+import type { Glob } from '../src/types'
+import { promises as fs } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { glob } from 'tinyglobby'
+import { normalizePath } from 'vite'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { createGlobFilter } from '../src/helpers/glob'
+
+const FILES = [
+  'icons/a.svg',
+  'icons/legacy-b.svg',
+  'icons/(ui)/c.svg',
+  'icons/[id]/d.svg',
+  'icons/{x}/e.svg',
+  'icons/ui/f.svg',
+  'other/g.svg',
+]
+
+describe('createGlobFilter', () => {
+  let root: string
+
+  beforeAll(async () => {
+    const dir = await fs.realpath(await fs.mkdtemp(join(tmpdir(), 'svg-spritemap-glob-')))
+    // Characters a glob reads, in a folder the user did not write in the pattern
+    root = normalizePath(join(dir, 'app (copy) [1]'))
+    await Promise.all(FILES.map(async (file) => {
+      await fs.mkdir(dirname(join(root, file)), { recursive: true })
+      await fs.writeFile(join(root, file), '')
+    }))
+    return () => fs.rm(dir, { recursive: true, force: true })
+  })
+
+  async function expectSameAsScan(pattern: Glob, expected: string[]): Promise<void> {
+    const scanned = await glob(pattern, { cwd: root })
+    expect(scanned.sort()).toEqual([...expected].sort())
+
+    const isMatch = createGlobFilter(pattern, root)
+    expect(FILES.filter(file => isMatch(`${root}/${file}`)).sort()).toEqual(scanned)
+  }
+
+  it.each<[string, Glob, string[]]>([
+    [
+      'a relative glob',
+      './icons/*.svg',
+      ['icons/a.svg', 'icons/legacy-b.svg'],
+    ],
+    [
+      'a leading **',
+      '**/c.svg',
+      ['icons/(ui)/c.svg'],
+    ],
+    [
+      'a negated glob',
+      ['icons/*.svg', '!**/legacy-*.svg'],
+      ['icons/a.svg'],
+    ],
+    [
+      'nothing but a negated glob',
+      ['!icons/*.svg'],
+      [],
+    ],
+    [
+      'an extglob',
+      'icons/!(legacy)*/f.svg',
+      ['icons/ui/f.svg'],
+    ],
+    [
+      'escaped parentheses',
+      'icons/\\(ui\\)/*.svg',
+      ['icons/(ui)/c.svg'],
+    ],
+    [
+      'escaped brackets',
+      './icons/\\[id\\]/*.svg',
+      ['icons/[id]/d.svg'],
+    ],
+    [
+      'escaped braces',
+      'icons/\\{x\\}/*.svg',
+      ['icons/{x}/e.svg'],
+    ],
+    [
+      'a negated escaped glob',
+      ['icons/*/*.svg', '!icons/\\(ui\\)/**'],
+      ['icons/[id]/d.svg', 'icons/{x}/e.svg', 'icons/ui/f.svg'],
+    ],
+  ])('keeps the files the first scan does with %s', (_label, pattern, expected) => expectSameAsScan(pattern, expected))
+
+  it('reads the separators of a Windows path', () => {
+    expect(createGlobFilter('icons\\ui\\*.svg', root)(`${root}/icons/ui/f.svg`)).toBe(true)
+  })
+})
