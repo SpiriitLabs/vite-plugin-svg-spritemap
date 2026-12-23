@@ -752,6 +752,31 @@ describe('devtools panel', () => {
     await page.close()
   })
 
+  it('focuses the search with / after a click on an option', async () => {
+    const page = await browser.newPage()
+    await page.goto(panelUrl)
+
+    const search = page.getByRole('searchbox')
+    const isSearching = () => search.evaluate(input => input === document.activeElement)
+
+    await page.getByRole('group', { name: 'Background' }).getByTitle('Dark').click()
+    expect(await isSearching()).toBe(false)
+    await page.keyboard.press('/')
+    expect(await isSearching()).toBe(true)
+    expect(await search.inputValue()).toBe('')
+
+    // In a field that takes text, the key types
+    await page.keyboard.press('/')
+    expect(await search.inputValue()).toBe('/')
+    await search.fill('')
+    await byName(page, 'sprite-section', 'themable').locator('.icon-card__button').click()
+    const color = page.getByLabel('--color', { exact: true })
+    await color.press('/')
+    expect(await color.inputValue()).toBe('/')
+
+    await page.close()
+  })
+
   it('keeps the latest icon list when an older request resolves last', async () => {
     const page = await browser.newPage()
     let requests = 0

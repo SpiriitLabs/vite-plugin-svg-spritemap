@@ -14,6 +14,9 @@ import { useToast } from './composables/toast'
 import { plural } from './utils/formats'
 import { navigationTarget } from './utils/grid-navigation'
 
+/** The fields a key types in: a radio, a checkbox or a color picker keeps the focus, but takes no text */
+const TEXT_FIELDS = 'textarea, input:not([type="radio"], [type="checkbox"], [type="color"])'
+
 const { spritemaps, loaded, failed } = useSpritemaps()
 const { settings } = useSettings()
 const { current, close } = useSelection()
@@ -103,7 +106,7 @@ useEventListener(document, 'keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey)
     return
 
-  const typing = event.target instanceof Element && event.target.closest('input, textarea') !== null
+  const typing = event.target instanceof Element && event.target.matches(TEXT_FIELDS)
   if (event.key === '/' && !typing) {
     event.preventDefault()
     toolbar.value?.focusSearch()
