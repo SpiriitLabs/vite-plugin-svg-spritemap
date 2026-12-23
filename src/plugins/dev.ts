@@ -2,7 +2,7 @@ import type { Plugin } from 'vite'
 import type { HMRUpdate } from '@/events'
 import type { Shared } from '@/types'
 import { isCSSRequest } from 'vite'
-import { CLIENT_MODULE_ID, generateHMR } from '@/core/hmr'
+import { CLIENT_MODULE_ID, createWrapperIds, generateHMR } from '@/core/hmr'
 import { createGlobFilter } from '@/helpers/glob'
 import { iconIds } from '@/helpers/icons'
 import { createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
@@ -278,6 +278,7 @@ export default function DevPlugin(shared: Shared): Plugin {
           route: { ...shared.options.route, url: shared.routeUrlBase },
           id: shared.svgManager.hash,
           spritemap: shared.options?.injectSvgOnDev ? shared.svgManager.spritemap : '',
+          wrapperId: createWrapperIds(shared.instances).get(shared),
         } satisfies HMRUpdate,
       })
 

@@ -3,27 +3,46 @@ import type { Shared } from '@/types'
 /** The client module a page loads, a single one whatever the number of instances */
 export const CLIENT_MODULE_ID = '/@vite-plugin-svg-spritemap/client'
 
+const WRAPPER_ID = 'vite-plugin-svg-spritemap'
+
+/** Id of the element each instance injects its spritemap in, the ones that don't inject left out */
+export function createWrapperIds(instances: Shared[]): Map<Shared, string> {
+  const ids = new Map<Shared, string>()
+  const taken = new Set<string>()
+
+  for (const instance of instances) {
+    const { injectSvgOnDev, route } = instance.options
+    if (!injectSvgOnDev)
+      continue
+
+    // The first one keeps the id a single instance has
+    const base = taken.size === 0
+      ? WRAPPER_ID
+      : `${WRAPPER_ID}-${route.name}`
+    // Instances can share a route name, and even a route
+    let id = base
+    for (let suffix = 2; taken.has(id); suffix++)
+      id = `${base}-${suffix}`
+
+    taken.add(id)
+    ids.set(instance, id)
+  }
+
+  return ids
+}
+
 /** Source of `CLIENT_MODULE_ID`, which serves every instance in the config */
 export function generateHMR(event: string, instances: Shared[]): string {
-  const injected = instances.flatMap(({ options, svgManager }) => options.injectSvgOnDev && svgManager
-    ? [
-        { name: options.route.name, spritemap: svgManager.spritemap },
-      ]
-    : [])
-  // The first one keeps the id a single instance has
-  const wrapperIds = Object.fromEntries(injected.map(({ name }, index) => [
-    name,
-    index === 0
-      ? 'vite-plugin-svg-spritemap'
-      : `vite-plugin-svg-spritemap-${name}`,
-  ]))
+  const injected = Array.from(createWrapperIds(instances), ([{ svgManager }, wrapperId]) => ({
+    wrapperId,
+    spritemap: svgManager!.spritemap,
+  }))
 
   const injectSvg = `
-  const wrapperIds = ${JSON.stringify(wrapperIds)}
-  const injectSvg = ({ name, spritemap }) => {
+  const injectSvg = ({ wrapperId, spritemap }) => {
     const wrapper = document.createElement('div')
     wrapper.innerHTML = spritemap
-    wrapper.id = wrapperIds[name]
+    wrapper.id = wrapperId
     wrapper.style.display = 'none'
 
     // in place: with an icon id in two spritemaps, the first in the page is shown
@@ -71,9 +90,9 @@ export function generateHMR(event: string, instances: Shared[]): string {
         console.debug('[vite-plugin-svg-spritemap]', 'update for route ' + data.route.name)
         ${updateElements}
         ${injected.length > 0
-          ? `// no spritemap from an instance that does not inject, no id for an older copy of the plugin
-        if (data.spritemap && wrapperIds[data.route.name])
-          injectSvg({ name: data.route.name, spritemap: data.spritemap })`
+          ? `// none from an instance that does not inject, or from an older copy of the plugin
+        if (data.wrapperId)
+          injectSvg(data)`
           : ''}
       })
     }`

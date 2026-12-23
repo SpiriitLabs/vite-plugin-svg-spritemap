@@ -29,13 +29,9 @@ export default function CommonPlugin(shared: Shared, iconsPattern: Glob, logsOpt
 
       const duplicates = duplicateRouteNames(shared.routeNames)
       if (duplicates.length > 0 && shared.instances[0] === shared) {
-        const injected = shared.instances.filter(({ options }) => options.injectSvgOnDev)
         log({
           level: 'warn',
-          message: duplicateRouteNameWarning(
-            duplicates,
-            duplicateRouteNames(injected.map(({ options }) => options.route.name)).length > 0,
-          ),
+          message: duplicateRouteNameWarning(duplicates),
           logger: config.logger,
         })
       }

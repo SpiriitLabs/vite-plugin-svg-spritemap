@@ -310,6 +310,52 @@ describe('injectSvgOnDev with several instances', () => {
     expect(await wrappers()).toEqual(before)
   })
 
+  it('gives a wrapper to each instance, even when they share a route', async () => {
+    const instances = ['first', 'second', 'third']
+    await Promise.all(instances.map(instance => mkdir(`${hmrDir}/${instance}`, { recursive: true })))
+    await Promise.all(instances.map(instance => writeIcon(instance, instance)))
+
+    const { server, url } = await startDevServer({
+      root: getPath('./fixtures/basic'),
+      logLevel: 'silent',
+      server: { port: 5311 },
+      plugins: instances.map(instance => VitePluginSvgSpritemap(`${hmrDir}/${instance}/*.svg`, {
+        styles: false,
+        injectSvgOnDev: true,
+      })),
+    })
+
+    try {
+      const [first, second, third] = [
+        {
+          id: iconsWrapper,
+          symbols: ['sprite-first'],
+        },
+        {
+          id: `${iconsWrapper}-spritemap`,
+          symbols: ['sprite-second'],
+        },
+        {
+          id: `${iconsWrapper}-spritemap-2`,
+          symbols: ['sprite-third'],
+        },
+      ]
+      await page.goto(url)
+      await expect.poll(wrappers).toEqual([first, second, third])
+
+      await writeIcon('third', 'hmr-third')
+      third.symbols = ['sprite-hmr-third', 'sprite-third']
+      await expect.poll(wrappers, { timeout: 10000 }).toEqual([first, second, third])
+
+      await writeIcon('first', 'hmr-first')
+      first.symbols = ['sprite-first', 'sprite-hmr-first']
+      await expect.poll(wrappers, { timeout: 10000 }).toEqual([first, second, third])
+    }
+    finally {
+      await server.close()
+    }
+  })
+
   it.each([
     ['an older copy of the plugin', 'older', '<svg><symbol id="older"></symbol></svg>'],
     ['an instance that does not inject but shares a name', 'icons', ''],
