@@ -175,8 +175,12 @@ export default function DevPlugin(shared: Shared): Plugin {
 
         // Every instance answers it alike, so whichever is asked first does
         /* v8 ignore else -- @preserve */
-        if (id === CLIENT_MODULE_ID)
-          return generateHMR(event, shared.instances)
+        if (id === CLIENT_MODULE_ID) {
+          // Imported by a component rendered on the server too, which has no page to update
+          return this.environment.config.consumer === 'server'
+            ? 'export {}'
+            : generateHMR(event, shared.instances)
+        }
       },
     },
     async buildStart() {

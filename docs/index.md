@@ -47,9 +47,11 @@ features:
     details: Generate a TypeScript union of your icon names, kept up to date as icons come and go.
     link: /options/#types
     linkText: types option
-  - title: Hot Module Replacement (HMR) Support
-    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>'
-    details: Real-time updates with HMR for faster development.
+  - title: Browse your icons in Vite DevTools
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>'
+    details: Search, preview and copy every icon from a DevTools panel, updated live as your files change.
+    link: /guide/devtools
+    linkText: Vite DevTools guide
   - title: Optional SVGO or OXVG Optimization
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="m14 10 7-7"/><path d="m3 21 7-7"/></svg>'
     details: Optimize your SVGs with SVGO or OXVG for better performance and smaller file sizes.
