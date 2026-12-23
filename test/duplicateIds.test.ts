@@ -118,6 +118,9 @@ describe('two icons with the same id on the dev server', () => {
       await fs.mkdir(`${root}/${file.split('/')[0]}`, { recursive: true })
       await fs.writeFile(`${root}/${file}`, icon(path), 'utf8')
     }
+    // for the icons added below: the watcher never sees a folder created while it starts
+    await fs.mkdir(`${root}/0`)
+    await fs.mkdir(`${root}/c`)
 
     const logger = createLogger('silent')
     logger.warn = warn
@@ -160,9 +163,8 @@ describe('two icons with the same id on the dev server', () => {
     expect(await arrow()).toContain(A)
 
     // sorts after `a/`: it does not take the id over
-    await fs.mkdir(`${root}/c`, { recursive: true })
     await until(async () => {
-      // written on every try: the watcher misses a file added while it starts, or right after its folder
+      // written on every try: nor does it report a file added while it starts
       await fs.writeFile(`${root}/c/arrow.svg`, icon('M3 3h4v4H3z'), 'utf8')
       return duplicateWarnings(warn.mock.calls, 'arrow').some(message => message.includes(`${root}/c/arrow.svg`))
     })
@@ -172,7 +174,6 @@ describe('two icons with the same id on the dev server', () => {
     expect(await arrow()).toContain(A)
 
     // sorts before `a/`: it does
-    await fs.mkdir(`${root}/0`, { recursive: true })
     await until(async () => {
       await fs.writeFile(`${root}/0/arrow.svg`, icon('M4 4h2v2H4z'), 'utf8')
       return (await arrow())?.includes('M4 4h2v2H4z') ?? false
