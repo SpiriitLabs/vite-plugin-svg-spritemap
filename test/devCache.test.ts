@@ -2,6 +2,7 @@ import type { Browser, Page } from 'playwright'
 import type { ViteDevServer } from 'vite'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from 'playwright'
 import { normalizePath } from 'vite'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -25,18 +26,19 @@ let browser: Browser
 let baseUrl: string
 const originals = new Map<Route, string>()
 
-async function currentEtag(route: Route = '/__spritemap', signal?: AbortSignal): Promise<string> {
-  const response = await fetch(`${baseUrl}${route}`, { signal })
+async function currentEtag(route: Route = '/__spritemap'): Promise<string> {
+  const response = await fetch(`${baseUrl}${route}`)
   return response.headers.get('etag')!
 }
 
 /** Write a route's icon and wait for the dev server to serve the new spritemap */
 async function writeIcon(content: string, route: Route = '/__spritemap'): Promise<string> {
   const before = await currentEtag(route)
+  // the watcher drops a change that comes less than 50ms after the previous one
+  await wait(60)
   await writeFile(icons[route], content)
   await vi.waitFor(async () => {
-    // `waitFor` never retries a pending try: one stuck request would use up the whole timeout
-    expect(await currentEtag(route, AbortSignal.timeout(1000))).not.toBe(before)
+    expect(await currentEtag(route)).not.toBe(before)
   }, { timeout: 10000, interval: 50 })
 
   return (await currentEtag(route)).slice(1, -1)

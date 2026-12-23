@@ -1,5 +1,4 @@
 import type { InlineConfig, ViteDevServer } from 'vite'
-import { once } from 'node:events'
 import { createServer } from 'vite'
 
 /**
@@ -19,11 +18,6 @@ export async function startDevServer(config: InlineConfig): Promise<{
     optimizeDeps: { noDiscovery: true },
   })
   await server.listen()
-
-  // `listen()` resolves while the watcher still sets itself up, and it never reports a file written meanwhile
-  const watcher = server.watcher as typeof server.watcher & { _readyEmitted?: boolean }
-  if (config.server?.watch !== null && !watcher._readyEmitted)
-    await once(watcher, 'ready')
 
   return {
     server,
