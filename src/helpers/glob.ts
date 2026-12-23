@@ -14,8 +14,10 @@ const ESCAPES = /\\/g
  * one tinyglobby scans the icons with: Vite's `createFilter` drops the escapes of a glob.
  * @param glob - The pattern(s), as given to the plugin
  * @param root - The Vite root the relative patterns start from
+ * @param options - The options of the filter
+ * @param options.dot - Whether a `*` also matches a hidden file or folder, which the scan leaves out
  */
-export function createGlobFilter(glob: Glob, root: string): (file: string) => boolean {
+export function createGlobFilter(glob: Glob, root: string, { dot = false }: { dot?: boolean } = {}): (file: string) => boolean {
   const base = escapePath(normalizePath(root))
   const resolve = (pattern: string): string => {
     const path = pattern.replace(SEPARATORS, '/')
@@ -26,7 +28,7 @@ export function createGlobFilter(glob: Glob, root: string): (file: string) => bo
 
   const patterns = [glob].flat()
   return picomatch(patterns.filter(pattern => !NEGATED.test(pattern)).map(resolve), {
-    dot: true,
+    dot,
     ignore: patterns.filter(pattern => NEGATED.test(pattern)).map(pattern => resolve(pattern.slice(1))),
   })
 }

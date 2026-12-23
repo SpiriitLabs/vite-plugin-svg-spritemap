@@ -1,5 +1,6 @@
 import type { ResolvedConfig } from 'vite'
 import type { Glob } from '../src/types'
+import { copyFile, mkdir, rm } from 'node:fs/promises'
 import { createLogger } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { createRouteModuleId } from '../src/helpers/routeModule'
@@ -55,7 +56,7 @@ async function spritemapOf(dev: Awaited<ReturnType<typeof devPlugin>>): Promise<
   return (await import(`data:text/javascript,${encodeURIComponent(code)}`)).default
 }
 
-describe('negated icon patterns in dev', () => {
+describe('icon patterns in dev', () => {
   it.each([
     [
       'relative',
@@ -89,6 +90,32 @@ describe('negated icon patterns in dev', () => {
     expect(spritemap).not.toContain('id="sprite-FR"')
     expect(spritemap).not.toContain('id="sprite-vite"')
     expect(spritemap).toContain('id="sprite-spiriit"')
+  })
+
+  it('leaves out a hidden file, as the first scan does', async () => {
+    const dir = `${ROOT}/hidden-glob`
+    await rm(dir, { recursive: true, force: true })
+    await mkdir(`${dir}/.draft`, { recursive: true })
+    const files = [`${dir}/.hidden.svg`, `${dir}/.draft/draft.svg`]
+    await Promise.all([...files, `${dir}/shown.svg`].map(file => copyFile(`${ROOT}/svg/vite.svg`, file)))
+
+    try {
+      const dev = await devPlugin('hidden-glob/**/*.svg')
+      for (const file of files) {
+        const updated = await handlerOf(dev.hotUpdate).call(context as never, {
+          file,
+          type: 'update',
+          timestamp: 1,
+        } as never)
+        expect(updated).toBeUndefined()
+      }
+      const spritemap = await spritemapOf(dev)
+      expect(spritemap).toContain('id="sprite-shown"')
+      expect(spritemap).not.toMatch(/id="sprite-(?:\.hidden|draft)"/)
+    }
+    finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 
   it('still applies a change to an icon the patterns keep', async () => {

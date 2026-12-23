@@ -14,6 +14,10 @@ const FILES = [
   'icons/[id]/d.svg',
   'icons/{x}/e.svg',
   'icons/ui/f.svg',
+  'icons/.hidden.svg',
+  'icons/.draft/h.svg',
+  '.brand/i.svg',
+  '.brand/.draft/j.svg',
   'other/g.svg',
 ]
 
@@ -85,7 +89,28 @@ describe('createGlobFilter', () => {
       ['icons/*/*.svg', '!icons/\\(ui\\)/**'],
       ['icons/[id]/d.svg', 'icons/{x}/e.svg', 'icons/ui/f.svg'],
     ],
+    [
+      'hidden files under a **',
+      'icons/ui/**/*.svg',
+      ['icons/ui/f.svg'],
+    ],
+    [
+      'a hidden folder the glob names',
+      '.brand/**/*.svg',
+      ['.brand/i.svg'],
+    ],
+    [
+      'a hidden file the glob names',
+      'icons/.*.svg',
+      ['icons/.hidden.svg'],
+    ],
   ])('keeps the files the first scan does with %s', (_label, pattern, expected) => expectSameAsScan(pattern, expected))
+
+  it('matches hidden files too when asked', () => {
+    const isMatch = createGlobFilter('icons/**/*.svg', root, { dot: true })
+    expect(isMatch(`${root}/icons/.hidden.svg`)).toBe(true)
+    expect(isMatch(`${root}/icons/.draft/h.svg`)).toBe(true)
+  })
 
   it('reads the separators of a Windows path', () => {
     expect(createGlobFilter('icons\\ui\\*.svg', root)(`${root}/icons/ui/f.svg`)).toBe(true)

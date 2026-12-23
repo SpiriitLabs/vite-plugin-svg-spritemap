@@ -60,7 +60,8 @@ export class Types {
    * Ids of the icons whose file path matches the group glob(s).
    */
   private _matchIds(icons: IconEntry[], glob: Glob): string[] {
-    const isMatch = createGlobFilter(glob, this._root)
+    // An icon is in the spritemap already, hidden or not
+    const isMatch = createGlobFilter(glob, this._root, { dot: true })
 
     return icons
       .filter(icon => isMatch(icon.posixPath))
