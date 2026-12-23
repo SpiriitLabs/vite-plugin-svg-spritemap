@@ -7,6 +7,7 @@ import { resolvesSpritemap, usesCurrentColor } from '@/helpers/variables'
 export interface DevtoolsIcon {
   id: string
   symbolId: string
+  /** From the Vite root, or absolute when it is on another Windows drive */
   file: string
   width: number
   height: number
@@ -22,7 +23,7 @@ export interface DevtoolsSpritemap {
   /** Tells it apart from the others: two instances can share a name, and even a route */
   id: string
   name: string
-  /** The Vite root, which the `file` of each icon is relative to */
+  /** The Vite root, which the `file` of an icon starts from */
   root: string
   /** The route as written in the user's code */
   route: string

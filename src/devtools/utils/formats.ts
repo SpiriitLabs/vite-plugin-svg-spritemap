@@ -1,6 +1,7 @@
 import type { CopyFormat, VariableEntry } from '../types'
 import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
 import { escapeHtmlAttribute, quote, quoteStylus } from '@/helpers/escape'
+import { resolveFile } from './files'
 
 /** In their default order */
 export const FORMATS: Record<CopyFormat, string> = {
@@ -94,7 +95,7 @@ function componentName(icon: DevtoolsIcon, view = false): string {
 
 /** From the Vite root, which Vite resolves wherever the file that imports it is, even outside the root */
 function vueImport(icon: DevtoolsIcon, view: boolean): string {
-  return `import ${componentName(icon, view)} from ${quote(`/${icon.file}?${view
+  return `import ${componentName(icon, view)} from ${quote(`${resolveFile('', icon.file)}?${view
     ? 'view'
     : 'use'}`)}`
 }

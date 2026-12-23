@@ -593,6 +593,47 @@ describe('devtools panel', () => {
     await page.close()
   })
 
+  it('reaches an icon on another Windows drive than the root', async () => {
+    const page = await browser.newPage()
+    const opened: (string | null)[] = []
+    await page.route('**/__open-in-editor**', (route) => {
+      opened.push(new URL(route.request().url()).searchParams.get('file'))
+      return route.fulfill({ status: 200, body: '' })
+    })
+    // What `relative()` gives there: the absolute path
+    await page.route('**/api', async (route) => {
+      const [spritemap] = await fetchSpritemaps(panelUrl)
+      const [icon] = spritemap.icons
+      return route.fulfill({
+        json: [
+          {
+            ...spritemap,
+            root: 'C:/app',
+            vue: true,
+            icons: [
+              { ...icon, id: 'near', file: 'icons/near.svg' },
+              { ...icon, id: 'far', file: 'D:/shared/far.svg' },
+            ],
+          },
+        ],
+      })
+    })
+    await page.goto(panelUrl)
+
+    const importUse = page.locator('.copy-format[data-format="import"] .copy-format__value')
+    for (const [id, file, specifier] of [
+      ['near', 'C:/app/icons/near.svg', '/icons/near.svg'],
+      ['far', 'D:/shared/far.svg', 'D:/shared/far.svg'],
+    ]) {
+      await byName(page, 'icon-card', id).locator('.icon-card__button').click()
+      await expect.poll(() => importUse.textContent()).toMatch(new RegExp(`from '${specifier}\\?use'$`))
+      await page.getByRole('button', { name: 'Open in editor' }).click()
+      await expect.poll(() => opened.at(-1)).toBe(file)
+    }
+
+    await page.close()
+  })
+
   it('shows the variables of an icon and previews a value', async () => {
     const page = await newClipboardPage(browser)
     await page.goto(panelUrl)
