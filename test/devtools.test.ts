@@ -9,6 +9,7 @@ import { request } from 'node:http'
 import { setTimeout as wait } from 'node:timers/promises'
 import vue from '@vitejs/plugin-vue'
 import { chromium } from 'playwright'
+import stylus from 'stylus'
 import { createLogger, resolveConfig } from 'vite'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createDevtoolsSnapshot } from '../src/helpers/devtools'
@@ -932,6 +933,53 @@ describe('devtools panel, an icon the stylesheet leaves out', () => {
     await expect.poll(() => readClipboard(page)).toBe('<svg><use href="/__spritemap#sprite-a.b"/></svg>')
 
     await page.context().close()
+  })
+})
+
+describe('devtools panel, a Stylus mixin', () => {
+  let panelUrl: string
+  const stylesheet = getPath('./fixtures/basic/styles/spritemap-devtools-names.styl')
+
+  beforeAll(async () => {
+    const panel = await startPanel({
+      root: getPath('./fixtures/basic'),
+      server: { port: 5210 },
+      plugins: [
+        VitePluginSvgSpritemap([
+          getPath('./fixtures/basic/names/*.svg'),
+          getPath('./fixtures/basic/variables/themable.svg'),
+        ], { styles: stylesheet }),
+      ],
+    })
+    setupDevtools(panel.plugins)
+    panelUrl = panel.url
+    return () => panel.server.close()
+  })
+
+  it('copies a call that compiles, whatever quote the id or a value holds', async () => {
+    const page = await browser.newPage()
+    await page.goto(panelUrl)
+
+    const card = (name: string) => byName(page, 'icon-card', name).locator('.icon-card__button')
+    const mixin = page.locator('.copy-format[data-format="mixin"] .copy-format__value')
+    const compiled = async () => stylus.render(`@import '${stylesheet}'\n.icon\n  ${await mixin.textContent()}\n`)
+
+    await card('it\'s').click()
+    await expect.poll(() => mixin.textContent()).toBe('sprite("it\'s")')
+    expect(await compiled()).toMatch(/\.icon \{\s*background: url\(/)
+
+    await card('themable').click()
+    const color = page.getByLabel('--color', { exact: true })
+    await color.fill('it\'s')
+    await expect.poll(() => mixin.textContent()).toBe('sprite(\'themable\', $variables: { \'color\': "it\'s" })')
+    expect(await compiled()).toContain('it%26apos%3bs')
+
+    // No quote mark is left for this one: Stylus joins two strings
+    await color.fill('it\'s "x"')
+    await expect.poll(() => mixin.textContent()).toBe('sprite(\'themable\', $variables: { \'color\': \'it\' + "\'" + \'s "x"\' })')
+    expect(await compiled()).toContain('it%26apos%3bs %26quot%3bx%26quot%3b')
+
+    await page.close()
   })
 })
 

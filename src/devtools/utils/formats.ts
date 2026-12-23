@@ -1,5 +1,6 @@
 import type { CopyFormat, VariableEntry } from '../types'
 import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
+import { quote, quoteStylus } from '@/helpers/escape'
 
 /** In their default order */
 export const FORMATS: Record<CopyFormat, string> = {
@@ -44,8 +45,9 @@ export function sortedVariables(icon: DevtoolsIcon): VariableEntry[] {
   return Object.entries(icon.variables ?? {}).sort(([a], [b]) => a.localeCompare(b))
 }
 
-function quote(value: string): string {
-  return `'${value.replace(/'/g, '\\\'')}'`
+/** Stylus reads no escape in a string: one that holds both quote marks is joined from several */
+function quoteStylusValue(value: string): string {
+  return quoteStylus(value) ?? value.split(/('+)/).filter(Boolean).map(quoteStylus).join(' + ')
 }
 
 /** The call of the generated mixin, with the values typed for the variables */
@@ -54,12 +56,15 @@ function mixinCall(spritemap: DevtoolsSpritemap, icon: DevtoolsIcon, values: Var
     return ''
 
   const { lang, name } = spritemap.mixin
+  const quoted = lang === 'styl'
+    ? quoteStylusValue
+    : quote
   // Less reads a bare comma as the next pair, so its values are always quoted
   const pairs = values.map(([key, value]) => [
-    quote(key),
+    quoted(key),
     lang !== 'less' && /^[#\w.%-]+$/.test(value)
       ? value
-      : quote(value),
+      : quoted(value),
   ])
 
   if (lang === 'less') {
@@ -70,7 +75,7 @@ function mixinCall(spritemap: DevtoolsSpritemap, icon: DevtoolsIcon, values: Var
 
   const map = pairs.map(pair => pair.join(': ')).join(', ')
   if (lang === 'styl') {
-    return `${name}(${quote(icon.id)}${pairs.length > 0
+    return `${name}(${quoted(icon.id)}${pairs.length > 0
       ? `, $variables: { ${map} }`
       : ''})`
   }
