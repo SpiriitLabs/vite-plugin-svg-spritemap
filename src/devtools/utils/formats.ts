@@ -1,6 +1,6 @@
 import type { CopyFormat, VariableEntry } from '../types'
 import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
-import { quote, quoteStylus } from '@/helpers/escape'
+import { escapeHtmlAttribute, quote, quoteStylus } from '@/helpers/escape'
 
 /** In their default order */
 export const FORMATS: Record<CopyFormat, string> = {
@@ -119,11 +119,11 @@ export function formatValue(format: CopyFormat, spritemap: DevtoolsSpritemap, ic
     case 'symbol':
       return icon.symbolId
     case 'use':
-      return `<svg><use href="${fragment}"/></svg>`
+      return `<svg><use href="${escapeHtmlAttribute(fragment)}"/></svg>`
     case 'img':
-      return `<img src="${fragment}-view" width="${icon.width}" height="${icon.height}" alt="">`
+      return `<img src="${escapeHtmlAttribute(fragment)}-view" width="${icon.width}" height="${icon.height}" alt="">`
     case 'css':
-      return `url('${fragment}-view')`
+      return `url(${quote(`${fragment}-view`)})`
     case 'mixin':
       return mixinCall(spritemap, icon, values)
     case 'import':

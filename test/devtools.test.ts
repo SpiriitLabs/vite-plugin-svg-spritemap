@@ -936,6 +936,50 @@ describe('devtools panel, an icon the stylesheet leaves out', () => {
   })
 })
 
+describe('devtools panel, an id to escape', () => {
+  let panelUrl: string
+  const id = `it's "a" & <b>`
+
+  beforeAll(async () => {
+    const panel = await startPanel({
+      root: getPath('./fixtures/basic'),
+      server: { port: 5211 },
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/names/ok.svg'), {
+          idify: () => id,
+        }),
+      ],
+    })
+    setupDevtools(panel.plugins)
+    panelUrl = panel.url
+    return () => panel.server.close()
+  })
+
+  it('copies markup and CSS that point at the icon', async () => {
+    const page = await browser.newPage()
+    await page.goto(panelUrl)
+    await page.locator('.icon-card__button').click()
+
+    const row = (format: string) => page.locator(`.copy-format[data-format="${format}"] .copy-format__value`).textContent()
+    const attribute = async (format: string, selector: string, name: string) => page.evaluate(([html, selector, name]) => {
+      const { content } = Object.assign(document.createElement('template'), { innerHTML: html })
+      return content.querySelector(selector)?.getAttribute(name)
+    }, [await row(format), selector, name] as [string, string, string])
+
+    expect(await attribute('use', 'use', 'href')).toBe(`/__spritemap#sprite-${id}`)
+    expect(await attribute('img', 'img', 'src')).toBe(`/__spritemap#sprite-${id}-view`)
+    expect(await attribute('img', 'img', 'alt')).toBe('')
+
+    const background = await page.evaluate((value) => {
+      document.body.style.backgroundImage = value!
+      return document.body.style.backgroundImage
+    }, await row('css'))
+    expect(background).toBe(`url("/__spritemap#sprite-${id.replaceAll('"', '\\"')}-view")`)
+
+    await page.close()
+  })
+})
+
 describe('devtools panel, a Stylus mixin', () => {
   let panelUrl: string
   const stylesheet = getPath('./fixtures/basic/styles/spritemap-devtools-names.styl')
