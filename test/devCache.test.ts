@@ -25,8 +25,8 @@ let browser: Browser
 let baseUrl: string
 const originals = new Map<Route, string>()
 
-async function currentEtag(route: Route = '/__spritemap'): Promise<string> {
-  const response = await fetch(`${baseUrl}${route}`)
+async function currentEtag(route: Route = '/__spritemap', signal?: AbortSignal): Promise<string> {
+  const response = await fetch(`${baseUrl}${route}`, { signal })
   return response.headers.get('etag')!
 }
 
@@ -35,7 +35,8 @@ async function writeIcon(content: string, route: Route = '/__spritemap'): Promis
   const before = await currentEtag(route)
   await writeFile(icons[route], content)
   await vi.waitFor(async () => {
-    expect(await currentEtag(route)).not.toBe(before)
+    // `waitFor` never retries a pending try: one stuck request would use up the whole timeout
+    expect(await currentEtag(route, AbortSignal.timeout(1000))).not.toBe(before)
   }, { timeout: 10000, interval: 50 })
 
   return (await currentEtag(route)).slice(1, -1)
