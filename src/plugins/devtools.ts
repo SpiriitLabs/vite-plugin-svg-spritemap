@@ -11,7 +11,6 @@ import { log } from '@/helpers/log'
 
 export const DEVTOOLS_DOCK_ID = 'vite-plugin-svg-spritemap'
 export const DEVTOOLS_ROUTE = '__vite-plugin-svg-spritemap'
-const PLUGIN_NAME = 'vite-plugin-svg-spritemap:devtools'
 
 /** The logo as a mask: the dock paints it in the button colour, which turns to the primary colour while the panel is open */
 function dockIcon(): string {
@@ -35,8 +34,8 @@ const DOCK_ICON = dockIcon()
 
 const filterSVG = /\.svg$/
 const filterQuery = /[?#].*$/
-// Vite calls `hotUpdate` once per environment and once per instance for a
-// single change: the panel is told once they have all settled
+// Vite calls `hotUpdate` once per environment for a single change: the panel is
+// told once they have all settled
 const NOTIFY_DELAY = 50
 
 const assets: Record<string, { file: string, type: string }> = {
@@ -45,67 +44,47 @@ const assets: Record<string, { file: string, type: string }> = {
   '/panel.css': { file: 'panel.css', type: 'text/css' },
 }
 
-export interface DevtoolsApi {
-  snapshot: () => DevtoolsSpritemap
-  notify: () => void
-}
-
-function collectDevtoolsApis(plugins: readonly { name: string, api?: unknown }[]): DevtoolsApi[] {
-  // Matched by name: other plugins may expose an `api.devtools` too
-  return plugins
-    .filter(plugin => plugin.name === PLUGIN_NAME)
-    .map(plugin => (plugin.api as { devtools: DevtoolsApi }).devtools)
-}
-
 export default function DevtoolsPlugin(shared: Shared): Plugin {
   let root = ''
   let base = '/'
   let vue = false
-  let instances: DevtoolsApi[] = []
   let logger: Logger
   let enabled = false
   let dock: { update: (patch: { badge: string }) => void } | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   const clients = new Set<ServerResponse>()
 
-  const api: DevtoolsApi = {
-    snapshot: () => createDevtoolsSnapshot(shared, root, vue),
-    notify() {
-      clearTimeout(timer)
-      timer = setTimeout(() => {
-        clients.forEach(res => res.write('data: update\n\n'))
-        dock?.update({
-          badge: badge(),
-        })
-      }, NOTIFY_DELAY)
-    },
-  }
-
   /** The first instance in plugin order serves the panel for all of them */
   function isLeader(): boolean {
-    return instances[0] === api
+    return shared.instances[0] === shared
+  }
+
+  function snapshots(): DevtoolsSpritemap[] {
+    return shared.instances.map(instance => createDevtoolsSnapshot(instance, root, vue))
   }
 
   function badge(): string {
-    return String(instances.reduce((count, instance) => count + instance.snapshot().icons.length, 0))
+    return String(snapshots().reduce((count, { icons }) => count + icons.length, 0))
+  }
+
+  function notify(): void {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      clients.forEach(res => res.write('data: update\n\n'))
+      dock?.update({
+        badge: badge(),
+      })
+    }, NOTIFY_DELAY)
   }
 
   return {
-    name: PLUGIN_NAME,
+    name: 'vite-plugin-svg-spritemap:devtools',
     apply: 'serve',
-    api: {
-      devtools: api,
-    },
     configResolved(config) {
       root = config.root
       base = config.base
       vue = hasVuePlugin(config.plugins)
       logger = config.logger
-      // A config built by hand exposes no plugins: this instance is then alone
-      const found = collectDevtoolsApis(config.plugins)
-      instances = found.length > 0
-        ? found
-        : [api]
     },
     devtools: {
       setup(ctx) {
@@ -146,7 +125,7 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
         if (path === '/api') {
           res.setHeader('Content-Type', 'application/json')
           res.setHeader('Cache-Control', 'no-cache')
-          res.end(JSON.stringify(instances.map(instance => instance.snapshot())))
+          res.end(JSON.stringify(snapshots()))
           return
         }
 
@@ -176,15 +155,21 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
       })
     },
     async buildStart() {
+      if (!isLeader())
+        return
+
       // DevTools may register the dock before the first scan ends: its badge would read 0.
-      // Joins the scan the dev plugin starts in the same hook rather than running another
-      await shared.svgManager?.updateAll()
-      instances[0].notify()
+      // Joins the scan each dev plugin starts in the same hook rather than running another
+      await Promise.all(shared.instances.map(instance => instance.svgManager?.updateAll()))
+      notify()
     },
-    hotUpdate({ file }) {
-      // Runs after this instance's dev plugin has applied the change
-      if (filterSVG.test(file))
-        instances[0].notify()
+    hotUpdate: {
+      // After the dev plugin of every instance has applied the change
+      order: 'post',
+      handler({ file }) {
+        if (isLeader() && filterSVG.test(file))
+          notify()
+      },
     },
   }
 }

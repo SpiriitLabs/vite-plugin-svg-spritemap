@@ -1,8 +1,10 @@
 import type { Plugin, ResolvedConfig } from 'vite'
+import type { InstanceApi } from '@/helpers/instances'
 import type { Glob, Shared, UserOptionsLogs } from '@/types'
 import { SVGManager } from '@core/svgManager'
+import { collectInstances, collectRouteNames } from '@helpers/instances'
 import { log } from '@helpers/log'
-import { collectRouteNames, duplicateRouteNames, duplicateRouteNameWarning } from '@helpers/routeModule'
+import { duplicateRouteNames, duplicateRouteNameWarning } from '@helpers/routeModule'
 
 export default function CommonPlugin(shared: Shared, iconsPattern: Glob, logsOptions: UserOptionsLogs): Plugin {
   let config: ResolvedConfig
@@ -10,19 +12,23 @@ export default function CommonPlugin(shared: Shared, iconsPattern: Glob, logsOpt
   return {
     name: 'vite-plugin-svg-spritemap:common',
     enforce: 'pre',
-    // How a sibling instance discovers this one, so a `virtual:spritemap/<name>`
-    // import naming none of them can list the ones that exist (#135)
     api: {
       routeName: shared.options.route.name,
-    },
+      instance: shared,
+    } satisfies InstanceApi,
     configResolved(_config) {
       config = _config
       logsOptions.warn.forEach(warn => log({ level: 'warn', message: warn, logger: config.logger }))
 
-      // Every instance reaches the same verdict, so warn from the one that owns
-      // a duplicated name rather than once per instance
-      const duplicates = duplicateRouteNames(collectRouteNames(_config.plugins, shared.options.route.name))
-      if (duplicates.includes(shared.options.route.name)) {
+      // A config built by hand exposes no plugins: this instance stays alone
+      const instances = collectInstances(_config.plugins)
+      if (instances.length > 0) {
+        shared.instances = instances
+        shared.routeNames = collectRouteNames(_config.plugins)
+      }
+
+      const duplicates = duplicateRouteNames(shared.routeNames)
+      if (duplicates.length > 0 && shared.instances[0] === shared) {
         log({
           level: 'warn',
           message: duplicateRouteNameWarning(duplicates),

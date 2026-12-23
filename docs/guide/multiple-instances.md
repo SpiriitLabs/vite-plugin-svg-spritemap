@@ -25,6 +25,12 @@ Reference each spritemap by its own route:
 
 Each instance also has its own module, named after its [`route.name`](/options/#route): `virtual:spritemap` for the first one above, and `virtual:spritemap/__flags` for the second. See [virtual:spritemap](/guide/virtual-spritemap#choosing-an-instance).
 
+## `injectSvgOnDev`
+
+Each instance that sets [`injectSvgOnDev`](/options/#injectsvgondev) injects its own spritemap, in its own hidden `<div>`, and only an icon change of that instance updates it. The first `<div>` has the id `vite-plugin-svg-spritemap`, and the others add their [`route.name`](/options/#route): `vite-plugin-svg-spritemap-__flags` for the second instance above.
+
+The page needs a single client script, `/@vite-plugin-svg-spritemap/client`, whatever the number of instances.
+
 ## Styles
 
 Give each instance its own stylesheet.

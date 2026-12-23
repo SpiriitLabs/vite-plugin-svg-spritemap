@@ -1,11 +1,11 @@
 import type { Plugin } from 'vite'
 import type { HMRUpdate } from '@/events'
-import type { Options, Shared } from '@/types'
+import type { Shared } from '@/types'
 import { isCSSRequest } from 'vite'
-import { generateHMR } from '@/core/hmr'
+import { CLIENT_MODULE_ID, createWrapperIds, generateHMR } from '@/core/hmr'
 import { createGlobFilter } from '@/helpers/glob'
 import { iconIds } from '@/helpers/icons'
-import { collectRouteNames, createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
+import { createSpritemapModuleData, createSpritemapModuleIds, createSpritemapModuleSource, parseVirtualSpritemapId, spritemapModuleKind, unknownVirtualSpritemapError, virtualSpritemapFilter, virtualSpritemapIds } from '@/helpers/routeModule'
 import { createIdFilterRegExp, createRouteFilterRegExp, createRouteModuleRegExp, createRouteRegExp } from '@/helpers/routeRegExp'
 import { parseSvgQuery } from '@/helpers/svgQuery'
 
@@ -17,12 +17,10 @@ const filterRouteHash = /^__[\w-]+$/
 const filterBodyClose = /<\/body\s*>/i
 
 export default function DevPlugin(shared: Shared): Plugin {
-  let routeNames: string[] = []
   // `server.origin`, which Vite strips of a trailing slash, is put on an asset
   // url the way Vite puts it on its own: in a stylesheet and on a url handed to
   // a script as a value, never on a string written in one (#140)
   let origin = ''
-  const virtualModuleId = '/@vite-plugin-svg-spritemap/client'
   const event = 'vite-plugin-svg-spritemap:update'
   // Vue's `transformAssetUrls` turns a route reference into an import (#54)
   const routeModuleFilter = createRouteModuleRegExp(shared.options.route.url)
@@ -117,7 +115,6 @@ export default function DevPlugin(shared: Shared): Plugin {
       }
     },
     configResolved(config) {
-      routeNames = collectRouteNames(config.plugins, shared.options.route.name)
       origin = config.server.origin ?? ''
     },
     resolveId: {
@@ -125,13 +122,13 @@ export default function DevPlugin(shared: Shared): Plugin {
       // built: gate loosely here, match exactly in the handler
       filter: {
         id: [
-          createIdFilterRegExp(virtualModuleId),
+          createIdFilterRegExp(CLIENT_MODULE_ID),
           virtualSpritemapFilter,
           routeFilter,
         ],
       },
       handler(id) {
-        if (id === virtualModuleId)
+        if (id === CLIENT_MODULE_ID)
           return id
 
         const virtual = parseVirtualSpritemapId(id)
@@ -141,8 +138,8 @@ export default function DevPlugin(shared: Shared): Plugin {
 
           // Another instance owns it; every instance reaches the same verdict,
           // so whichever is asked first reports it once
-          if (!routeNames.includes(virtual.name))
-            this.error(unknownVirtualSpritemapError(id, routeNames))
+          if (!shared.routeNames.includes(virtual.name))
+            this.error(unknownVirtualSpritemapError(id, shared.routeNames))
 
           return
         }
@@ -154,7 +151,7 @@ export default function DevPlugin(shared: Shared): Plugin {
     load: {
       filter: {
         id: [
-          virtualModuleId,
+          CLIENT_MODULE_ID,
           moduleIds.object,
           moduleIds.url,
           moduleIds.raw,
@@ -176,17 +173,13 @@ export default function DevPlugin(shared: Shared): Plugin {
           ))
         }
 
+        // Every instance answers it alike, so whichever is asked first does
         /* v8 ignore else -- @preserve */
-        if (id === virtualModuleId) {
+        if (id === CLIENT_MODULE_ID) {
           // Imported by a component rendered on the server too, which has no page to update
-          if (this.environment.config.consumer === 'server')
-            return 'export {}'
-
-          const optionsWithBase = {
-            ...shared.options,
-            route: { ...shared.options.route, url: shared.routeUrlBase },
-          } satisfies Options
-          return generateHMR(event, svgManager.spritemap, optionsWithBase)
+          return this.environment.config.consumer === 'server'
+            ? 'export {}'
+            : generateHMR(event, shared.instances)
         }
       },
     },
@@ -243,8 +236,8 @@ export default function DevPlugin(shared: Shared): Plugin {
           `${shared.routeUrl}__${shared.svgManager.hash}`,
         )
 
-        if (!html.includes(`src="${virtualModuleId}"`)) {
-          const script = `<script type="module" src="${virtualModuleId}"></script>`
+        if (!html.includes(`src="${CLIENT_MODULE_ID}"`)) {
+          const script = `<script type="module" src="${CLIENT_MODULE_ID}"></script>`
           // End tags are case-insensitive and may hold whitespace before `>`.
           // An entry that is a fragment has no body tag to sit in front of.
           html = filterBodyClose.test(html)
@@ -285,8 +278,15 @@ export default function DevPlugin(shared: Shared): Plugin {
           route: { ...shared.options.route, url: shared.routeUrlBase },
           id: shared.svgManager.hash,
           spritemap: shared.options?.injectSvgOnDev ? shared.svgManager.spritemap : '',
+          wrapperId: createWrapperIds(shared.instances).get(shared),
         } satisfies HMRUpdate,
       })
+
+      // Invalidated but not returned, the event above patches the page: a
+      // reload still has to get the spritemap `injectSvgOnDev` bakes into it
+      const client = shared.options.injectSvgOnDev && this.environment.moduleGraph.getModuleById(CLIENT_MODULE_ID)
+      if (client)
+        this.environment.moduleGraph.invalidateModule(client)
 
       // The client above only rewrites urls already in the DOM, so it cannot fix
       // stale markup: the raw module always goes. The object module only goes
@@ -315,6 +315,10 @@ export default function DevPlugin(shared: Shared): Plugin {
       handler(code, id) {
         /* v8 ignore if -- @preserve */
         if (!shared.svgManager)
+          return
+
+        // The route names in it are not urls, even one written like a route
+        if (id === CLIENT_MODULE_ID)
           return
 
         // The Vue plugin already bakes `config.base` and the cache-busting hash

@@ -9,6 +9,7 @@ demo/server/public
 .nitro
 test/fixtures/basic/types/*
 test/fixtures/basic/styles/*
+test/fixtures/basic/hmr-instances
 !test/fixtures/basic/styles/.gitkeep
 demo/_fixtures/scss/spritemap.scss
 demo/_fixtures/scss/spritemap-flags.scss

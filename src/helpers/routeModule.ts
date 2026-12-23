@@ -153,24 +153,6 @@ export function parseVirtualSpritemapId(id: string): ParsedVirtualSpritemapId | 
   return { name, kind }
 }
 
-/**
- * Route names of every instance in the config, published on each plugin's `api`.
- * Read from the resolved plugins rather than a module-level registry, which
- * would accumulate across runs the way `updateAll()` used to (#124)
- */
-export function collectRouteNames(plugins: readonly { api?: unknown }[] | undefined, ownName: string): string[] {
-  const names = (plugins ?? [])
-    .flat()
-    .map(plugin => (plugin?.api as { routeName?: string } | undefined)?.routeName)
-    .filter((name): name is string => typeof name === 'string')
-
-  // A config built by hand exposes no plugins; reporting this instance alone
-  // beats reporting none
-  return names.length > 0
-    ? names
-    : [ownName]
-}
-
 /** Error text for an id naming no configured instance */
 export function unknownVirtualSpritemapError(id: string, routeNames: string[]): string {
   const available = [

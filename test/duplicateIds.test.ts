@@ -91,6 +91,8 @@ describe('two icons with the same id', () => {
       svgManager,
       routeUrl: '/__spritemap',
       routeUrlBase: '/__spritemap',
+      instances: [],
+      routeNames: [],
     }
     const { icons } = createDevtoolsSnapshot(shared, fixtures, false)
 

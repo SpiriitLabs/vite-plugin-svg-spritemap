@@ -1,7 +1,7 @@
-import type { ResolvedConfig, Rollup } from 'vite'
+import type { Plugin, PluginOption, ResolvedConfig, Rollup } from 'vite'
 import type { UserOptions } from '../src/types'
 import { promises as fsp } from 'node:fs'
-import { build, createLogger } from 'vite'
+import { build, createLogger, resolveConfig } from 'vite'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createRouteModuleId, parseVirtualSpritemapId } from '../src/helpers/routeModule'
 import VitePluginSvgSpritemap from '../src/index'
@@ -21,6 +21,14 @@ const errorContext = {
   error: (message: string) => {
     throw new Error(message)
   },
+}
+
+function olderCopy(api?: { routeName: string }): Plugin {
+  return {
+    name: 'vite-plugin-svg-spritemap:common',
+    enforce: 'pre',
+    ...(api && { api }),
+  }
 }
 
 afterAll(async () => {
@@ -88,65 +96,86 @@ describe('parseVirtualSpritemapId', () => {
 // `route.name` defaults to the url minus its slash, so `/spritemap` collides
 // with the default instance's name without the two routes colliding
 describe('duplicate route names', () => {
-  it('warns, naming the option that separates them', () => {
+  async function duplicateWarnings(plugins: PluginOption[]): Promise<string[]> {
     const warnings: string[] = []
-    const logger = {
-      ...createLogger('silent'),
-      warn: (message: string) => warnings.push(message),
-    }
-    const plugins = VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-      route: '/spritemap',
-      styles: false,
-      types: false,
-    })
-    const common = pluginOf(plugins, 'common')
-
-    handlerOf(common.configResolved).call(undefined as never, {
+    await resolveConfig({
+      configFile: false,
       root: getPath('./fixtures/basic'),
-      logger,
-      command: 'serve',
-      base: '/',
-      plugins: [
-        {
-          api: { routeName: 'spritemap' },
-        },
-        {
-          api: { routeName: 'spritemap' },
-        },
-      ],
-    } as unknown as ResolvedConfig as never)
+      customLogger: {
+        ...createLogger('silent'),
+        warn: message => warnings.push(message),
+      },
+      plugins,
+    }, 'serve')
 
-    expect(warnings.join('\n')).toMatch(/share the route name "spritemap".*route\.name/s)
+    return warnings.filter(warning => warning.includes('share the route name'))
+  }
+
+  const instance = (route?: string) => VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+    ...(route && { route }),
+    styles: false,
+    types: false,
   })
 
-  it('stays quiet when every instance has its own name', () => {
-    const warnings: string[] = []
-    const logger = {
-      ...createLogger('silent'),
-      warn: (message: string) => warnings.push(message),
-    }
-    const plugins = VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
-      styles: false,
-      types: false,
-    })
-    const common = pluginOf(plugins, 'common')
+  it('warns once for the whole config, naming the option that separates them', async () => {
+    const warnings = await duplicateWarnings([
+      instance(),
+      instance('/spritemap'),
+    ])
 
-    handlerOf(common.configResolved).call(undefined as never, {
-      root: getPath('./fixtures/basic'),
-      logger,
-      command: 'serve',
-      base: '/',
-      plugins: [
-        {
-          api: { routeName: 'spritemap' },
-        },
-        {
-          api: { routeName: '__flags' },
-        },
-      ],
-    } as unknown as ResolvedConfig as never)
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toMatch(/share the route name "spritemap".*route\.name/s)
+  })
 
-    expect(warnings.join('\n')).not.toMatch(/share the route name/)
+  it('stays quiet when every instance has its own name', async () => {
+    expect(await duplicateWarnings([
+      instance(),
+      instance('/__flags'),
+    ])).toEqual([])
+  })
+
+  it('counts the name of an older copy of the plugin', async () => {
+    expect(await duplicateWarnings([
+      olderCopy({ routeName: 'spritemap' }),
+      instance(),
+    ])).toHaveLength(1)
+  })
+})
+
+// A dependency can bring its own copy of the plugin: 7.3 publishes its route name
+// and reads the one of the others, and nothing was published before that
+describe('an older copy of the plugin in the config', () => {
+  const instance = () => VitePluginSvgSpritemap(getPath('./fixtures/basic/svg/*.svg'), {
+    styles: false,
+    types: false,
+  })
+  const pluginsWith = async (older: Plugin, command: 'serve' | 'build') => (await resolveConfig({
+    configFile: false,
+    root: getPath('./fixtures/basic'),
+    logLevel: 'silent',
+    plugins: [
+      older,
+      instance(),
+    ],
+  }, command)).plugins
+
+  it.each(['serve', 'build'] as const)('leaves it the spritemap it names in %s', async (command) => {
+    const plugins = await pluginsWith(olderCopy({ routeName: 'dep' }), command)
+    const plugin = pluginOf(plugins, command === 'serve'
+      ? 'dev'
+      : 'build')
+    const resolveId = (id: string) => handlerOf(plugin.resolveId).call(errorContext as never, id as never)
+
+    expect(resolveId(`${VIRTUAL}/dep`)).toBeUndefined()
+    expect(() => resolveId(`${VIRTUAL}/nope`)).toThrow(/Available: "virtual:spritemap\/dep", "virtual:spritemap\/spritemap"/)
+  })
+
+  it('publishes the route name it looks for', () => {
+    expect(pluginOf(instance(), 'common').api).toMatchObject({ routeName: 'spritemap' })
+  })
+
+  it('resolves the config when it publishes nothing', async () => {
+    await expect(pluginsWith(olderCopy(), 'serve')).resolves.toBeDefined()
   })
 })
 
@@ -178,8 +207,9 @@ describe('virtual:spritemap', () => {
         server: { origin },
         // What `collectRouteNames` reads: each instance publishes its route name
         ...(siblings && {
-          plugins: siblings.map(routeName => ({
-            api: { routeName },
+          plugins: siblings.map(name => ({
+            name: 'vite-plugin-svg-spritemap:common',
+            api: { routeName: name, instance: {} },
           })),
         }),
       } as unknown as ResolvedConfig

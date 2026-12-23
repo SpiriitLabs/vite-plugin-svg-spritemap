@@ -33,6 +33,14 @@ so early releases summarise the most user-facing changes rather than every commi
   wrote CSS. An explicit `lang` now wins, and the extension is only the default.
   A `styles` object without a `filename`, which turned styles off silently, now
   warns ([#157]).
+- With several instances using `injectSvgOnDev`, the page held one injected
+  spritemap, and an icon change in one instance replaced the spritemap another
+  one injected, or emptied it when that instance didn't inject. Each instance
+  now injects its own, in a `<div>` of its own, and only its own icon changes
+  update it. The first one keeps the `vite-plugin-svg-spritemap` id, and the
+  others add their `route.name`: `vite-plugin-svg-spritemap-flags`. Reloading
+  the page after an icon change also injects the current spritemap, not the one
+  from the first load ([#155]).
 - The order of the icons in the spritemap and the generated stylesheet followed
   the locale Node ran with: with a Czech locale, `chevron.svg` came after
   `home.svg`, so the same icons gave a different file and hash on another
@@ -714,6 +722,7 @@ so early releases summarise the most user-facing changes rather than every commi
 [#148]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/148
 [#149]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/149
 [#151]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/151
+[#155]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/155
 [#156]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/156
 [#157]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/157
 [#159]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/159
