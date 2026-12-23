@@ -19,6 +19,8 @@ export interface DevtoolsIcon {
 }
 
 export interface DevtoolsSpritemap {
+  /** Tells it apart from the others: two instances can share a name, and even a route */
+  id: string
   name: string
   /** The Vite root, which the `file` of each icon is relative to */
   root: string
@@ -63,6 +65,7 @@ export function createDevtoolsSnapshot(shared: Shared, root: string, vue: boolea
     : []
 
   return {
+    id: `${shared.instances.indexOf(shared)}:${shared.routeUrl}`,
     name: shared.options.route.name,
     root: normalizePath(root),
     route: shared.routeUrl,

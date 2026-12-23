@@ -13,10 +13,10 @@ export const useSettings = createGlobalState(() => {
     collapsed: [],
   }, { mergeDefaults: true })
 
-  function toggleCollapsed(name: string): void {
-    settings.value.collapsed = settings.value.collapsed.includes(name)
-      ? settings.value.collapsed.filter(collapsed => collapsed !== name)
-      : [...settings.value.collapsed, name]
+  function toggleCollapsed(id: string): void {
+    settings.value.collapsed = settings.value.collapsed.includes(id)
+      ? settings.value.collapsed.filter(collapsed => collapsed !== id)
+      : [...settings.value.collapsed, id]
   }
 
   return { settings, toggleCollapsed }

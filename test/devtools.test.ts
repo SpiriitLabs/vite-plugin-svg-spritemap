@@ -46,8 +46,10 @@ describe('createDevtoolsSnapshot', () => {
       instances: [],
       routeNames: [],
     }
+    shared.instances.push(shared)
 
     expect(createDevtoolsSnapshot(shared, '/', false)).toEqual({
+      id: '0:/__icons',
       name: 'icons',
       root: '/',
       route: '/__icons',
@@ -803,6 +805,48 @@ describe('devtools panel, a change in the last instance', () => {
       await server.close()
       await fs.rm(root, { recursive: true, force: true })
     }
+  })
+})
+
+describe('devtools panel, spritemaps sharing a name', () => {
+  let panelUrl: string
+
+  beforeAll(async () => {
+    const panel = await startPanel({
+      root: getPath('./fixtures/basic'),
+      server: { port: 5209 },
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/ids/*.svg')),
+        // Left on the default route too, as an instance added in a hurry is
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')),
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/variables/themable.svg'), {
+          route: { name: 'spritemap', url: '/__other' },
+        }),
+      ],
+    })
+    setupDevtools(panel.plugins)
+    panelUrl = panel.url
+    return () => panel.server.close()
+  })
+
+  it('shows the details of the icon clicked, and collapses one section at a time', async () => {
+    const page = await browser.newPage()
+    await page.goto(panelUrl)
+
+    const sections = page.locator('.sprite-section')
+    await expect.poll(() => sections.count()).toBe(3)
+
+    const file = page.locator('.icon-details__file')
+    for (const [index, expected] of ['ids/blue.svg', 'flags/CH.svg', 'variables/themable.svg'].entries()) {
+      await sections.nth(index).locator('.icon-card__button').first().click()
+      await expect.poll(() => file.textContent({ timeout: 1000 })).toBe(expected)
+      expect(await page.locator('.icon-card.is-selected').count()).toBe(1)
+    }
+
+    await sections.nth(1).locator('summary').click()
+    expect(await sections.evaluateAll(all => all.map(section => (section as HTMLDetailsElement).open))).toEqual([true, false, true])
+
+    await page.close()
   })
 })
 

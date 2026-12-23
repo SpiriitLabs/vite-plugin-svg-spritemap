@@ -140,7 +140,7 @@ useEventListener(document, 'keydown', (event) => {
           <SpriteSection
             v-for="section in sections"
             v-show="needle === '' || section.icons.length > 0"
-            :key="section.spritemap.name"
+            :key="section.spritemap.id"
             :spritemap="section.spritemap"
             :icons="section.icons"
             :query="needle"

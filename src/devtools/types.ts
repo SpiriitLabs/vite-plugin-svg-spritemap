@@ -21,5 +21,6 @@ export interface Settings {
   hiddenCopyAs: CopyFormat[]
   hiddenDetails: CopyFormat[]
   detailsWidth?: number
+  /** The ids of the spritemaps whose section is closed */
   collapsed: string[]
 }

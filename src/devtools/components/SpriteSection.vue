@@ -20,7 +20,7 @@ const closedWhileSearching = ref(false)
 
 const open = computed(() => searching.value
   ? !closedWhileSearching.value
-  : !settings.value.collapsed.includes(props.spritemap.name))
+  : !settings.value.collapsed.includes(props.spritemap.id))
 
 const count = computed(() => searching.value
   ? `${props.icons.length}/${props.spritemap.icons.length}`
@@ -34,7 +34,7 @@ function toggle(): void {
   if (searching.value)
     closedWhileSearching.value = !closedWhileSearching.value
   else
-    toggleCollapsed(props.spritemap.name)
+    toggleCollapsed(props.spritemap.id)
 }
 </script>
 
