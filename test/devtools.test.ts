@@ -777,6 +777,39 @@ describe('devtools panel', () => {
     await page.close()
   })
 
+  it('hides a message that waited for the window to be shown again', async () => {
+    const page = await browser.newPage()
+    let opened = 0
+    await page.route('**/__open-in-editor**', (route) => {
+      opened++
+      return route.fulfill({ status: 200, body: '' })
+    })
+    await page.goto(panelUrl)
+    await page.locator('.icon-card__button').first().focus()
+
+    // A browser runs no animation frame while its window is hidden, by the editor for one
+    await page.evaluate(() => {
+      const { requestAnimationFrame } = window
+      const frames: FrameRequestCallback[] = []
+      window.requestAnimationFrame = callback => frames.push(callback)
+      window.addEventListener('resume-frames', () => {
+        window.requestAnimationFrame = requestAnimationFrame
+        frames.forEach(callback => callback(performance.now()))
+      })
+    })
+    await page.keyboard.press('e')
+    await expect.poll(() => opened).toBe(1)
+    // Longer than a message stays
+    await wait(2000)
+    await page.evaluate(() => window.dispatchEvent(new Event('resume-frames')))
+
+    const toast = () => page.locator('.ui-toast').getAttribute('class')
+    await expect.poll(toast).toContain('is-visible')
+    await expect.poll(toast, { timeout: 4000 }).not.toContain('is-visible')
+
+    await page.close()
+  })
+
   it('keeps the latest icon list when an older request resolves last', async () => {
     const page = await browser.newPage()
     let requests = 0

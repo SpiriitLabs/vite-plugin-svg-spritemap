@@ -14,7 +14,7 @@ export const useToast = createGlobalState(() => {
   let lastText = ''
   let again = false
 
-  const { start } = useTimeoutFn(() => {
+  const { start, stop } = useTimeoutFn(() => {
     message.value = ''
     copied.value = undefined
   }, DURATION, { immediate: false })
@@ -28,12 +28,14 @@ export const useToast = createGlobalState(() => {
     lastText = text
 
     // Emptied first, so the live region announces the message as a new one
+    stop()
     message.value = ''
+    // The time runs from there: a hidden window, behind the editor for one, waits for its next frame
     requestAnimationFrame(() => {
       message.value = text
       repeated.value = again
+      start()
     })
-    start()
   }
 
   async function copy(text: string, source: string): Promise<void> {
