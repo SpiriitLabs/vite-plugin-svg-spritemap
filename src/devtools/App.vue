@@ -18,7 +18,7 @@ import { navigationTarget } from './utils/grid-navigation'
 const TEXT_FIELDS = 'textarea, input:not([type="radio"], [type="checkbox"], [type="color"])'
 
 const { spritemaps, loaded, failed } = useSpritemaps()
-const { settings } = useSettings()
+const { settings, loaded: settingsLoaded } = useSettings()
 const { current, close } = useSelection()
 const { message, failed: toastFailed, repeated: toastRepeated } = useToast()
 
@@ -120,6 +120,7 @@ useEventListener(document, 'keydown', (event) => {
 
 <template>
   <div
+    v-if="settingsLoaded"
     class="panel"
     :class="{
       'panel--small': settings.size === 's',

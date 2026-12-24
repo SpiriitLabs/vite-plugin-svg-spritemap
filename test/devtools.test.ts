@@ -1,21 +1,24 @@
-import type { Browser } from 'playwright'
+import type { Browser, Page } from 'playwright'
 import type { ResolvedConfig } from 'vite'
 import type { SVGManager } from '../src/core/svgManager'
 import type { DevtoolsSpritemap } from '../src/helpers/devtools'
 import type { Shared, UserOptions } from '../src/types'
-import type { Panel } from './helpers/devtools'
+import type { DevtoolsContext, Panel } from './helpers/devtools'
 import { promises as fs } from 'node:fs'
 import { request } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
+import { createKitContext } from '@vitejs/devtools-kit/node'
 import vue from '@vitejs/plugin-vue'
 import { chromium } from 'playwright'
 import stylus from 'stylus'
 import { createLogger, resolveConfig } from 'vite'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDevtoolsSnapshot } from '../src/helpers/devtools'
 import { createOptions } from '../src/helpers/options'
 import VitePluginSvgSpritemap from '../src/index'
-import { newClipboardPage, readClipboard } from './helpers/browser'
+import { newClipboardPage, readClipboard, setVisibility } from './helpers/browser'
 import { byName, fakeContext, fetchSpritemaps, setupDevtools, startPanel } from './helpers/devtools'
 import { getPath } from './helpers/path'
 import { handlerOf, pluginsOf } from './helpers/plugin'
@@ -212,7 +215,7 @@ describe('devtools plugin outside a server', () => {
 describe('devtools panel', () => {
   let panelUrl: string
   let plugins: Panel['plugins']
-  const { ctx, register, update } = fakeContext()
+  const { ctx, settings, register, update } = fakeContext()
 
   beforeAll(async () => {
     const panel = await startPanel({
@@ -236,6 +239,9 @@ describe('devtools panel', () => {
     plugins = panel.plugins
     return () => panel.server.close()
   })
+
+  // The server keeps them from one page to the next
+  beforeEach(() => settings.clear())
 
   it('is hidden until Vite DevTools sets it up', async () => {
     // Vite's own html fallback answers instead
@@ -810,30 +816,274 @@ describe('devtools panel', () => {
     await page.close()
   })
 
-  it('remembers the collapsed sections of each project apart', async () => {
+  it('refuses anything but the settings of the panel', async () => {
+    const patch = async (body: string) => (await fetch(`${panelUrl}settings`, { method: 'PATCH', body })).status
+    const refused = [
+      '',
+      'nope',
+      'null',
+      '"nope"',
+      '["nope"]',
+      '{"nope":1}',
+      '{"toString":1}',
+      '{"collapsed":null}',
+      '{"collapsed":[1]}',
+      '{"bg":"red"}',
+      '{"detailsWidth":"300"}',
+      // One wrong setting refuses the others too
+      '{"size":"l","copy":1}',
+      JSON.stringify({
+        collapsed: [
+          'a'.repeat(70_000),
+        ],
+      }),
+    ]
+    for (const body of refused) {
+      expect([
+        body.slice(0, 40),
+        await patch(body),
+      ]).toEqual([
+        body.slice(0, 40),
+        400,
+      ])
+    }
+    expect(settings.size).toBe(0)
+
+    expect(await patch('{"size":"l","detailsWidth":null}')).toBe(204)
+    // As written by hand, or by another version of the plugin
+    settings.set('collapsed', null)
+    const response = await fetch(`${panelUrl}settings`)
+    expect(response.headers.get('content-type')).toBe('application/json')
+    expect(await response.json()).toEqual({ size: 'l', detailsWidth: null })
+  })
+
+  it('waits for the saved settings before it shows anything', async () => {
+    settings.set('size', 'l')
     const page = await browser.newPage()
-    const spritemaps = await fetchSpritemaps(panelUrl)
-    let root = spritemaps[0].root
-    await page.route('**/api', route => route.fulfill({
-      json: spritemaps.map(spritemap => ({ ...spritemap, root })),
-    }))
-    const sections = page.locator('.sprite-section')
-    const areOpen = () => sections.evaluateAll(all => all.map(section => (section as HTMLDetailsElement).open))
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route('**/settings', async (route) => {
+      await held
+      await route.continue()
+    })
 
+    const icons = page.waitForResponse('**/api')
     await page.goto(panelUrl)
-    await sections.nth(0).locator('summary').click()
-    expect(await areOpen()).toEqual([false, true, true])
-    await page.reload()
-    await expect.poll(areOpen).toEqual([false, true, true])
+    await icons
+    const panel = page.locator('.panel')
+    expect(await panel.count()).toBe(0)
 
-    // Another project on the same port, with the same routes: the browser hands it the same storage
-    root = '/another-project'
-    await page.reload()
-    await expect.poll(areOpen).toEqual([true, true, true])
+    release()
+    await panel.waitFor()
+    expect(await panel.getAttribute('class')).toContain('panel--large')
 
-    root = spritemaps[0].root
+    await page.close()
+  })
+
+  it('saves the changed settings alone, the last value of each', async () => {
+    const page = await browser.newPage()
+    const bodies: unknown[] = []
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route('**/settings', async (route) => {
+      if (route.request().method() === 'PATCH') {
+        bodies.push(route.request().postDataJSON())
+        await held
+      }
+      await route.continue()
+    })
+    await page.goto(panelUrl)
+
+    await page.getByRole('button', { name: 'Settings' }).click()
+    const size = page.getByRole('group', { name: 'Card size' })
+    await size.getByText('Large').click()
+    await expect.poll(() => bodies).toEqual([
+      { size: 'l' },
+    ])
+    // While the first request is still on its way
+    await size.getByText('Small').click()
+    await size.getByText('Medium').click()
+    await page.getByRole('group', { name: 'Background' }).getByTitle('Dark').click()
+    release()
+
+    await expect.poll(() => bodies).toEqual([
+      { size: 'l' },
+      { size: 'm', bg: 'dark' },
+    ])
+    await expect.poll(() => Object.fromEntries(settings)).toEqual({ size: 'm', bg: 'dark' })
+
+    await page.close()
+  })
+
+  it('sends a setting again when the server could not save it', async () => {
+    const page = await browser.newPage()
+    let reachable = false
+    await page.route('**/settings', route => reachable || route.request().method() === 'GET'
+      ? route.continue()
+      : route.abort())
+    await page.goto(panelUrl)
+
+    await page.getByRole('button', { name: 'Settings' }).click()
+    const failed = page.waitForEvent('requestfailed')
+    await page.getByRole('group', { name: 'Card size' }).getByText('Large').click()
+    await failed
+    expect(settings.size).toBe(0)
+
+    reachable = true
+    await page.getByRole('group', { name: 'Background' }).getByTitle('Dark').click()
+    await expect.poll(() => Object.fromEntries(settings)).toEqual({ size: 'l', bg: 'dark' })
+
+    await page.close()
+  })
+
+  it('saves nothing over settings it could not read, until it reads them', async () => {
+    settings.set('size', 's')
+    settings.set('hiddenDetails', ['css'])
+    const page = await browser.newPage()
+    let requests = 0
+    await page.route('**/settings', (route) => {
+      requests++
+      return requests === 1
+        ? route.abort()
+        : route.continue()
+    })
+    await page.goto(panelUrl)
+
+    // The defaults, rather than nothing
+    await page.getByRole('group', { name: 'Background' }).getByTitle('Dark').click()
+    await wait(100)
+    expect(requests).toBe(1)
+    expect(settings.has('bg')).toBe(false)
+
+    await setVisibility(page, 'hidden')
+    await setVisibility(page, 'visible')
+    await expect.poll(() => Object.fromEntries(settings)).toEqual({
+      size: 's',
+      hiddenDetails: ['css'],
+      bg: 'dark',
+    })
+    expect(await page.locator('.panel').getAttribute('class')).toContain('panel--small')
+
+    await page.close()
+  })
+
+  it('follows the settings changed in another panel', async () => {
+    const pages = [await browser.newPage(), await browser.newPage()]
+    for (const page of pages) {
+      const connected = page.waitForResponse('**/events')
+      await page.goto(panelUrl)
+      await connected
+      await page.locator('.sprite-section').first().waitFor()
+    }
+    const areOpen = (page: Page) => page.locator('.sprite-section')
+      .evaluateAll(all => all.map(section => (section as HTMLDetailsElement).open))
+
+    await pages[0].locator('.sprite-section summary').nth(0).click()
+    await expect.poll(() => areOpen(pages[1])).toEqual([false, true, true])
+    await pages[1].locator('.sprite-section summary').nth(1).click()
+    for (const page of pages)
+      await expect.poll(() => areOpen(page)).toEqual([false, false, true])
+    expect(settings.get('collapsed')).toHaveLength(2)
+
+    for (const page of pages)
+      await page.close()
+  })
+
+  it('closes the event stream while its tab is hidden, and catches up after', async () => {
+    const page = await browser.newPage()
+    const requests: string[] = []
+    page.on('request', request => requests.push(request.url().replace(panelUrl, '')))
+    const count = (path: string) => requests.filter(request => request === path).length
+    const connected = page.waitForResponse('**/events')
+    await page.goto(panelUrl)
+    await connected
+    await page.locator('.sprite-section').first().waitFor()
+
+    const closed = page.waitForEvent('requestfailed', request => request.url().endsWith('/events'))
+    await setVisibility(page, 'hidden')
+    await closed
+    settings.set('size', 'l')
+    expect(['events', 'api', 'settings'].map(count)).toEqual([1, 1, 1])
+
+    await setVisibility(page, 'visible')
+    await expect.poll(() => page.locator('.panel').getAttribute('class')).toContain('panel--large')
+    expect(['events', 'api', 'settings'].map(count)).toEqual([2, 2, 2])
+
+    await page.close()
+  })
+
+  it('keeps the formats chosen while the project had Vue', async () => {
+    const formatOrder = [
+      'component',
+      'name',
+      'symbol',
+      'use',
+      'img',
+      'css',
+      'mixin',
+      'import',
+      'importView',
+    ]
+    const hiddenCopyAs = formatOrder.filter(format => format !== 'component')
+    settings.set('copy', 'component')
+    settings.set('formatOrder', formatOrder)
+    settings.set('hiddenCopyAs', hiddenCopyAs)
+    const page = await browser.newPage()
+    await page.goto(panelUrl)
+    await page.getByRole('button', { name: 'Settings' }).click()
+
+    // The project offers none of the formats left in Copy as
+    const copyAs = page.getByRole('group', { name: 'Copy as' })
+    await expect.poll(() => copyAs.locator('label').allTextContents()).toEqual(['Name'])
+    expect(await copyAs.getByRole('radio', { name: 'Name' }).isChecked()).toBe(true)
+    expect(await page.getByRole('checkbox', { name: 'Name in Copy as' }).isDisabled()).toBe(true)
+
+    await page.getByRole('button', { name: 'Move CSS up' }).click()
+    await expect.poll(() => Object.fromEntries(settings)).toEqual({
+      root: getPath('./fixtures/basic'),
+      copy: 'component',
+      hiddenCopyAs,
+      formatOrder: [
+        'component',
+        'name',
+        'symbol',
+        'use',
+        'css',
+        'img',
+        'mixin',
+        'import',
+        'importView',
+      ],
+    })
+
+    await page.close()
+  })
+
+  it('resizes the details, and goes back to the default width', async () => {
+    const page = await browser.newPage()
+    await page.goto(panelUrl)
+
+    const resizer = page.getByRole('separator', { name: 'Resize the details' })
+    const width = async () => (await page.locator('.panel__details').boundingBox())!.width
+    await resizer.waitFor()
+    const initial = await width()
+
+    await resizer.press('ArrowLeft')
+    await expect.poll(width).toBe(initial + 16)
+    await expect.poll(() => settings.get('detailsWidth')).toBe(initial + 16)
     await page.reload()
-    await expect.poll(areOpen).toEqual([false, true, true])
+    await expect.poll(width).toBe(initial + 16)
+
+    await resizer.dblclick()
+    await expect.poll(width).toBe(initial)
+    await expect.poll(() => settings.get('detailsWidth')).toBeNull()
+    await page.reload()
+    await resizer.waitFor()
+    expect(await width()).toBe(initial)
 
     await page.close()
   })
@@ -887,6 +1137,129 @@ describe('devtools panel', () => {
     expect(requests).toBe(2)
 
     await page.close()
+  })
+})
+
+describe('devtools panel, the settings Vite DevTools saves', () => {
+  let dir: string
+
+  beforeAll(async () => {
+    dir = await fs.mkdtemp(join(tmpdir(), 'spritemap-devtools-'))
+    return () => fs.rm(dir, { recursive: true, force: true })
+  })
+
+  /** Opens the panel of a project, with the store of Vite DevTools */
+  async function visit(port: number, root: string) {
+    const { server, url, plugins } = await startPanel({
+      root: getPath(root),
+      server: { port, watch: null },
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')),
+      ],
+    })
+    setupDevtools(plugins, await createKitContext({
+      cwd: dir,
+      mode: 'dev',
+      host: {
+        mountStatic: () => {},
+        resolveOrigin: () => '',
+        getStorageDir: () => dir,
+      },
+    }) as DevtoolsContext)
+    // A context of its own, so nothing the browser stores is left
+    const page = await browser.newPage()
+    await page.goto(url)
+    await page.locator('.sprite-section').waitFor()
+
+    return {
+      collapse: () => page.locator('.sprite-section summary').click(),
+      setSize: async (size: string) => {
+        await page.getByRole('button', { name: 'Settings' }).click()
+        await page.getByRole('group', { name: 'Card size' }).getByText(size).click()
+      },
+      setCopyAs: async (format: string) => {
+        await page.getByRole('button', { name: 'Settings' }).click()
+        await page.getByRole('group', { name: 'Copy as' }).getByText(format).click()
+        await page.keyboard.press('Escape')
+      },
+      setBackground: (background: string) => page.getByRole('group', { name: 'Background' }).getByTitle(background).click(),
+      state: async () => ({
+        copy: await page.locator('.icon-card__copy').first().getAttribute('title'),
+        large: await page.locator('.panel--large').count() === 1,
+        dark: await page.getByRole('radio', { name: 'Dark' }).isChecked(),
+        open: await page.locator('.sprite-section').evaluate(section => (section as HTMLDetailsElement).open),
+      }),
+      close: async () => {
+        await page.close()
+        await server.close()
+      },
+    }
+  }
+
+  /** What every settings file holds, whatever its name */
+  async function savedSettings(): Promise<Record<string, unknown>> {
+    const files = await fs.readdir(join(dir, 'settings'), { recursive: true }).catch(() => [])
+    const contents = await Promise.all(files.filter(file => file.endsWith('.json'))
+      .map(async file => JSON.parse(await fs.readFile(join(dir, 'settings', file), 'utf8'))))
+    return Object.assign({}, ...contents)
+  }
+
+  it('shares the look of the panel between projects, and keeps the rest in each', async () => {
+    const icons = './fixtures/basic'
+    const other = './fixtures/basic/flags'
+
+    // Two servers at once, each with a copy of the settings it read at its start
+    const first = await visit(5210, icons)
+    const second = await visit(5211, other)
+    expect(await first.state()).toEqual({
+      copy: 'Copy name (C)',
+      large: false,
+      dark: false,
+      open: true,
+    })
+    expect(await second.state()).toEqual({
+      copy: 'Copy name (C)',
+      large: false,
+      dark: false,
+      open: true,
+    })
+    await first.setCopyAs('CSS')
+    await first.setSize('Large')
+    await first.collapse()
+    await expect.poll(savedSettings).toEqual({
+      root: getPath('./fixtures/basic'),
+      copy: 'css',
+      size: 'l',
+      collapsed: ['0:/__spritemap'],
+    })
+    await second.setBackground('Dark')
+    await expect.poll(savedSettings).toEqual({
+      root: getPath('./fixtures/basic'),
+      copy: 'css',
+      size: 'l',
+      collapsed: ['0:/__spritemap'],
+      bg: 'dark',
+    })
+    await first.close()
+    await second.close()
+
+    // Each on another port than before
+    const again = await visit(5212, icons)
+    expect(await again.state()).toEqual({
+      copy: 'Copy css (C)',
+      large: true,
+      dark: true,
+      open: false,
+    })
+    await again.close()
+    const otherAgain = await visit(5213, other)
+    expect(await otherAgain.state()).toEqual({
+      copy: 'Copy name (C)',
+      large: true,
+      dark: true,
+      open: true,
+    })
+    await otherAgain.close()
   })
 })
 

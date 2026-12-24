@@ -1,19 +1,14 @@
 import type { CopyFormat } from '../types'
 import { createGlobalState } from '@vueuse/core'
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { DEFAULT_ORDER, detailFormats, HIDDEN_FROM_COPY_AS } from '../utils/formats'
+import { toggled } from '../utils/lists'
 import { useSettings } from './settings'
 import { useSpritemaps } from './spritemaps'
 
-function toggled<T>(list: T[], item: T): T[] {
-  return list.includes(item)
-    ? list.filter(other => other !== item)
-    : [...list, item]
-}
-
 export const useFormats = createGlobalState(() => {
   const { settings } = useSettings()
-  const { spritemaps, loaded } = useSpritemaps()
+  const { spritemaps } = useSpritemaps()
 
   /** Every format, a stored one that no longer exists left out */
   const order = computed(() => [
@@ -27,7 +22,22 @@ export const useFormats = createGlobalState(() => {
   const offered = computed(() => order.value.filter(format =>
     spritemaps.value.some(spritemap => detailFormats(spritemap).includes(format))))
 
-  const copyAsFormats = computed(() => offered.value.filter(inCopyAs))
+  const chosenForCopyAs = computed(() => offered.value.filter(format => !settings.value.hiddenCopyAs.includes(format)))
+
+  /** Never empty: the project may no longer offer any of the formats left, without Vue for one */
+  const copyAsFormats = computed(() => chosenForCopyAs.value.length > 0
+    ? chosenForCopyAs.value
+    : offered.value.slice(0, 1))
+
+  /** The format chosen, or the first one while the project doesn't offer it: the choice itself stays */
+  const copyAs = computed({
+    get: () => copyAsFormats.value.includes(settings.value.copy)
+      ? settings.value.copy
+      : copyAsFormats.value[0] ?? settings.value.copy,
+    set: (format) => {
+      settings.value.copy = format
+    },
+  })
 
   const customized = computed(() => settings.value.formatOrder.length > 0
     || settings.value.hiddenDetails.length > 0
@@ -35,7 +45,7 @@ export const useFormats = createGlobalState(() => {
     || settings.value.hiddenCopyAs.some(format => !HIDDEN_FROM_COPY_AS.includes(format)))
 
   function inCopyAs(format: CopyFormat): boolean {
-    return !settings.value.hiddenCopyAs.includes(format)
+    return copyAsFormats.value.includes(format)
   }
 
   function inDetails(format: CopyFormat): boolean {
@@ -61,20 +71,15 @@ export const useFormats = createGlobalState(() => {
     settings.value.hiddenDetails = toggled(settings.value.hiddenDetails, format)
   }
 
-  /** Swaps a format with its neighbour among the offered ones */
+  /** Swaps a format with its neighbour among the offered ones: the others keep their place */
   function move(format: CopyFormat, offset: -1 | 1): void {
-    const next = [...offered.value]
-    const from = next.indexOf(format)
-    const to = from + offset
-    if (from === -1 || to < 0 || to >= next.length)
+    const neighbour = offered.value[offered.value.indexOf(format) + offset]
+    if (!neighbour)
       return
-    next.splice(to, 0, ...next.splice(from, 1))
-    settings.value.formatOrder = [
-      ...new Set([
-        ...next,
-        ...order.value,
-      ]),
-    ]
+    const next = [...order.value]
+    next[order.value.indexOf(format)] = neighbour
+    next[order.value.indexOf(neighbour)] = format
+    settings.value.formatOrder = next
   }
 
   function reset(): void {
@@ -83,16 +88,10 @@ export const useFormats = createGlobalState(() => {
     settings.value.hiddenDetails = []
   }
 
-  // Copy as follows the formats it still offers
-  watch([loaded, copyAsFormats], () => {
-    const [first] = copyAsFormats.value
-    if (loaded.value && first && !copyAsFormats.value.includes(settings.value.copy))
-      settings.value.copy = first
-  })
-
   return {
     offered,
     copyAsFormats,
+    copyAs,
     customized,
     inCopyAs,
     inDetails,

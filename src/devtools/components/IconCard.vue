@@ -2,6 +2,7 @@
 import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
 import { computed, useId, useTemplateRef } from 'vue'
 import { useEditor } from '../composables/editor'
+import { useFormats } from '../composables/formats'
 import { DETAILS_ID, useSelection } from '../composables/selection'
 import { useSettings } from '../composables/settings'
 import { useToast } from '../composables/toast'
@@ -15,6 +16,7 @@ const props = defineProps<{
 }>()
 
 const { settings } = useSettings()
+const { copyAs } = useFormats()
 const { isSelected, open, close } = useSelection()
 const { openIcon } = useEditor()
 const { copied, copy } = useToast()
@@ -25,7 +27,7 @@ const button = useTemplateRef('button')
 const variables = computed(() => sortedVariables(props.icon))
 const variablesTitle = computed(() => variables.value.map(([name, value]) => `--${name}: ${value}`).join('\n'))
 const selected = computed(() => isSelected(props.spritemap, props.icon))
-const format = computed(() => cardFormat(settings.value.copy, props.spritemap, props.icon))
+const format = computed(() => cardFormat(copyAs.value, props.spritemap, props.icon))
 const formatName = computed(() => FORMATS[format.value].toLowerCase())
 const isCopied = computed(() => copied.value === id)
 

@@ -61,6 +61,18 @@ Less and Stylus leave an icon out of the stylesheet when they [can't hold its id
 <img class="light-only" src="/devtools/settings-light.webp" width="321" alt="The Settings popover: Copy as, Card size, and the list of copy formats with a Copy as and a Details checkbox each">
 <img class="dark-only" src="/devtools/settings-dark.webp" width="321" alt="The Settings popover: Copy as, Card size, and the list of copy formats with a Copy as and a Details checkbox each">
 
+Vite DevTools saves your choices in `~/.vite/devtools`, so they stay when the port of the dev server changes. Some apply to all your projects, the others to the current one:
+
+| Setting | Saved for |
+| --- | --- |
+| Background | All projects |
+| Card size | All projects |
+| Width of the details | All projects |
+| Copy as | Each project |
+| Order of the copy formats | Each project |
+| Formats offered in Copy as and in the details | Each project |
+| Collapsed sections | Each project |
+
 ## Variables and `currentColor`
 
 For an icon that declares [variables](/guide/variables), the details list each one with its default. Type a value to try it in the preview: the Mixin and Component rows follow it, and **Copy CSS** copies your values as custom properties (`--accent: #e11d48;`). With [`variables.spritemap: 'resolve'`](/options/#variables-spritemap), the defaults are baked into the spritemap, so the preview can't show another value.

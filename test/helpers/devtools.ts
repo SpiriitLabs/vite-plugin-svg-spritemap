@@ -6,16 +6,27 @@ import { vi } from 'vitest'
 import { pluginsOf } from './plugin'
 import { startDevServer } from './server'
 
-type DevtoolsContext = Parameters<NonNullable<Plugin['devtools']>['setup']>[0]
+export type DevtoolsContext = Parameters<NonNullable<Plugin['devtools']>['setup']>[0]
 
-/** The part of a Vite DevTools context the plugin uses: the dock it registers */
+/** The part of a Vite DevTools context the plugin uses: the dock it registers, and the settings it saves */
 export function fakeContext() {
+  const settings = new Map<string, unknown>()
+  const store = {
+    get: async (key: string) => settings.get(key),
+    set: async (key: string, value: unknown) => {
+      settings.set(key, value)
+    },
+  }
   const update = vi.fn()
   const register = vi.fn(() => ({ update }))
   return {
     ctx: {
       docks: { register },
+      scope: () => ({
+        settings: { global: store, project: store },
+      }),
     } as unknown as DevtoolsContext,
+    settings,
     register,
     update,
   }

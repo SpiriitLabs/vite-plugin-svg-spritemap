@@ -26,7 +26,7 @@ const SIZE_OPTIONS: SegmentedOption<CardSize>[] = [
 ]
 
 const { settings } = useSettings()
-const { copyAsFormats } = useFormats()
+const { copyAsFormats, copyAs } = useFormats()
 
 const id = useId()
 
@@ -49,7 +49,7 @@ const copyOptions = computed<SegmentedOption<CopyFormat>[]>(() => copyAsFormats.
     </button>
 
     <div :id class="panel-settings__popover" popover>
-      <UiSegmented v-model="settings.copy" stacked legend="Copy as" :options="copyOptions" />
+      <UiSegmented v-model="copyAs" stacked legend="Copy as" :options="copyOptions" />
       <UiSegmented v-model="settings.size" stacked legend="Card size" :options="SIZE_OPTIONS" />
       <FormatList />
     </div>

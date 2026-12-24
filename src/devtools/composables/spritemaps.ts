@@ -1,6 +1,7 @@
 import type { DevtoolsSpritemap } from '@/helpers/devtools'
-import { createGlobalState, useEventListener, useEventSource, useFetch } from '@vueuse/core'
+import { createGlobalState, useEventListener, useFetch } from '@vueuse/core'
 import { computed, ref } from 'vue'
+import { useEvents } from './events'
 
 export const useSpritemaps = createGlobalState(() => {
   // A newer request aborts the one before it, so a late answer never rolls the list back
@@ -14,16 +15,9 @@ export const useSpritemaps = createGlobalState(() => {
   })
 
   // Every message reads the same, so the event is listened to rather than its data watched
-  const { eventSource } = useEventSource('events')
+  const { eventSource, onReopen } = useEvents()
   useEventListener(eventSource, 'message', () => execute())
-
-  // A stream that opens again may have missed a change, or reached another server
-  let opened = false
-  useEventListener(eventSource, 'open', () => {
-    if (opened)
-      execute()
-    opened = true
-  })
+  onReopen(() => execute())
 
   return { spritemaps, loaded, failed }
 })

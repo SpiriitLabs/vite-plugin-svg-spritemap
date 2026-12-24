@@ -14,7 +14,7 @@ export function useDetailsWidth(details: MaybeComputedElementRef) {
   const max = computed(() => Math.max(MIN_WIDTH, Math.round(frameWidth.value * 0.6)))
 
   /** No width keeps the default one, which follows the frame */
-  const width = computed(() => settings.value.detailsWidth == null
+  const width = computed(() => settings.value.detailsWidth === null
     ? undefined
     : Math.min(Math.max(settings.value.detailsWidth, MIN_WIDTH), max.value))
 
@@ -25,7 +25,7 @@ export function useDetailsWidth(details: MaybeComputedElementRef) {
   }
 
   function reset(): void {
-    settings.value.detailsWidth = undefined
+    settings.value.detailsWidth = null
   }
 
   return {

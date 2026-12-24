@@ -1,5 +1,5 @@
 import type {} from '@vitejs/devtools-kit'
-import type { ServerResponse } from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Logger, Plugin } from 'vite'
 import type { DevtoolsSpritemap } from '@/helpers/devtools'
 import type { Shared } from '@/types'
@@ -7,6 +7,7 @@ import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { hasVuePlugin } from '@plugins/vue'
 import { createDevtoolsSnapshot } from '@/helpers/devtools'
+import { createSettings } from '@/helpers/devtoolsSettings'
 import { log } from '@/helpers/log'
 
 export const DEVTOOLS_DOCK_ID = 'vite-plugin-svg-spritemap'
@@ -37,6 +38,8 @@ const filterQuery = /[?#].*$/
 // Vite calls `hotUpdate` once per environment for a single change: the panel is
 // told once they have all settled
 const NOTIFY_DELAY = 50
+// The most a browser sends in a request it keeps alive, as the panel does
+const MAX_BODY = 64 * 1024
 
 const assets: Record<string, { file: string, type: string }> = {
   '/': { file: 'index.html', type: 'text/html' },
@@ -44,12 +47,21 @@ const assets: Record<string, { file: string, type: string }> = {
   '/panel.css': { file: 'panel.css', type: 'text/css' },
 }
 
+/** Rejects when the body is not JSON, which one cut at the limit no longer is */
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  let body = ''
+  for await (const chunk of req.setEncoding('utf8'))
+    body = (body + chunk).slice(0, MAX_BODY)
+  return JSON.parse(body)
+}
+
 export default function DevtoolsPlugin(shared: Shared): Plugin {
   let root = ''
   let base = '/'
   let vue = false
   let logger: Logger
-  let enabled = false
+  /** Set once the dock is registered */
+  let settings: ReturnType<typeof createSettings> | undefined
   let dock: { update: (patch: { badge: string }) => void } | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   const clients = new Set<ServerResponse>()
@@ -65,6 +77,10 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
 
   function badge(): string {
     return String(snapshots().reduce((count, { icons }) => count + icons.length, 0))
+  }
+
+  function send(event: string, data: string): void {
+    clients.forEach(res => res.write(`event: ${event}\ndata: ${data}\n\n`))
   }
 
   function notify(): void {
@@ -93,6 +109,7 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
 
         // Vite DevTools fails its own start on a setup that throws, and its kit is still 0.x
         try {
+          const saved = createSettings(ctx, DEVTOOLS_DOCK_ID, root)
           dock = ctx.docks.register({
             id: DEVTOOLS_DOCK_ID,
             title: 'SVG Spritemap',
@@ -103,7 +120,7 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
             url: `${base}${DEVTOOLS_ROUTE}/`,
             badge: badge(),
           })
-          enabled = true
+          settings = saved
         }
         catch (error) {
           log({ level: 'warn', message: `The Vite DevTools panel could not be registered and stays off: ${error}`, logger })
@@ -115,17 +132,44 @@ export default function DevtoolsPlugin(shared: Shared): Plugin {
         return
 
       server.middlewares.use(`${base}${DEVTOOLS_ROUTE}`, async (req, res, next) => {
-        if (!enabled || (req.method !== 'GET' && req.method !== 'HEAD'))
+        if (!settings)
           return next()
 
         // req.url is always set on server requests
         /* v8 ignore next -- @preserve */
         const path = (req.url || '/').replace(filterQuery, '')
 
+        // Not a POST, which another site could send without the CORS check of Vite
+        if (path === '/settings' && req.method === 'PATCH') {
+          try {
+            const changes = await readBody(req)
+            await settings.save(changes)
+            send('settings', JSON.stringify(changes))
+            res.statusCode = 204
+          }
+          catch {
+            res.statusCode = 400
+          }
+          res.end()
+          return
+        }
+
+        if (req.method !== 'GET' && req.method !== 'HEAD')
+          return next()
+
         if (path === '/api') {
           res.setHeader('Content-Type', 'application/json')
           res.setHeader('Cache-Control', 'no-cache')
           res.end(JSON.stringify(snapshots()))
+          return
+        }
+
+        if (path === '/settings') {
+          await settings.read().then((saved) => {
+            res.setHeader('Content-Type', 'application/json')
+            res.setHeader('Cache-Control', 'no-cache')
+            res.end(JSON.stringify(saved))
+          }, next)
           return
         }
 

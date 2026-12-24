@@ -13,3 +13,11 @@ export async function readClipboard(page: Page): Promise<string> {
   // The Windows clipboard turns \n into \r\n
   return text.replaceAll('\r\n', '\n')
 }
+
+/** Hides the tab of a page, or shows it again, as far as the page can tell */
+export async function setVisibility(page: Page, state: DocumentVisibilityState): Promise<void> {
+  await page.evaluate((state) => {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, state)
+}
