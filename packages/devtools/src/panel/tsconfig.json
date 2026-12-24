@@ -5,10 +5,10 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "paths": {
-      "@/*": ["../*"],
-      "@core/*": ["../core/*"],
-      "@helpers/*": ["../helpers/*"],
-      "@plugins/*": ["../plugins/*"]
+      "@/*": ["../../../plugin/src/*"],
+      "@core/*": ["../../../plugin/src/core/*"],
+      "@helpers/*": ["../../../plugin/src/helpers/*"],
+      "@plugins/*": ["../../../plugin/src/plugins/*"]
     },
     "types": ["vite/client", "node"],
     "strict": true,

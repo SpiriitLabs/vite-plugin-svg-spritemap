@@ -1,45 +1,9 @@
-import type { Shared, StylesLang } from '@/types'
+import type { DevtoolsSpritemap } from '@/helpers/devtoolsContract'
+import type { Shared } from '@/types'
 import { relative } from 'node:path'
 import { normalizePath } from 'vite'
 import { isStylesKey } from '@/helpers/escape'
 import { resolvesSpritemap, usesCurrentColor } from '@/helpers/variables'
-
-export interface DevtoolsIcon {
-  id: string
-  symbolId: string
-  /** From the Vite root, or absolute when it is on another Windows drive */
-  file: string
-  width: number
-  height: number
-  viewBox: number[]
-  variables?: Record<string, string>
-  /** Set when the icon paints with `currentColor`, so the panel offers a color to try */
-  currentColor?: true
-  /** Set when the stylesheet leaves the icon out, its language being unable to hold the id: the mixin has nothing to look up */
-  noMixin?: true
-}
-
-export interface DevtoolsSpritemap {
-  /** Tells it apart from the others: two instances can share a name, and even a route */
-  id: string
-  name: string
-  /** The Vite root, which the `file` of an icon starts from */
-  root: string
-  /** The route as written in the user's code */
-  route: string
-  /** Where the dev server serves the current spritemap */
-  href: string
-  prefix: string
-  /** Whether the served spritemap keeps each `var()`, so a `<use>` can be themed live */
-  themable: boolean
-  /** Whether an icon can be shown through its `-view` fragment */
-  view: boolean
-  /** The mixin of the generated stylesheet, when there is one to call */
-  mixin?: { lang: Exclude<StylesLang, 'css'>, name: string }
-  /** Set when `@vitejs/plugin-vue` is in the config, so an icon loads as a component (`*.svg?use`) */
-  vue?: true
-  icons: DevtoolsIcon[]
-}
 
 /** What the DevTools panel shows for one instance */
 export function createDevtoolsSnapshot(shared: Shared, root: string, vue: boolean): DevtoolsSpritemap {

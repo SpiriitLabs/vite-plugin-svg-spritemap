@@ -1,4 +1,4 @@
-import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
+import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtoolsContract'
 import { openInEditor } from '../utils/editor'
 import { resolveFile } from '../utils/files'
 import { useToast } from './toast'

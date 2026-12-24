@@ -275,3 +275,11 @@ describe('createOptions variables', () => {
     expect(logs.warn.filter(warning => warning.includes('Duplicate styles name'))).toEqual([])
   })
 })
+
+describe('createOptions devtools', () => {
+  it('lists the spritemap in the panel unless told not to', () => {
+    expect(createOptions().options.devtools).toBe(true)
+    expect(createOptions({ devtools: true }).options.devtools).toBe(true)
+    expect(createOptions({ devtools: false }).options.devtools).toBe(false)
+  })
+})

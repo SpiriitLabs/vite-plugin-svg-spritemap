@@ -1,4 +1,4 @@
-import type { DevtoolsSpritemap } from '@/helpers/devtools'
+import type { DevtoolsSpritemap } from '@/helpers/devtoolsContract'
 import { createGlobalState, useEventListener, useFetch } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import { useEvents } from './events'

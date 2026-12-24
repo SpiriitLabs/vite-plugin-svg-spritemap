@@ -23,7 +23,7 @@ This Vite plugin packs your SVG files into a single SVG [spritemap](https://css-
 - 🎨 Theme an icon per usage with [variables](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/variables)
 - 🛡️ Generate [TypeScript types](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/options/#types) for your icon names
 - 🔥 HMR support
-- 🧰 Browse and copy every icon from [Vite DevTools](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/devtools)
+- 🧰 Browse and copy every icon from [Vite DevTools](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/devtools), with an optional panel
 - ⚙️ Optimize your SVGs with SVGO or OXVG
 
 ## 📦 Install

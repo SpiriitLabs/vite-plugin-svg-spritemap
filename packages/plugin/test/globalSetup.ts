@@ -9,8 +9,8 @@ import { getPath } from './helpers/path'
 export async function setup() {
   await mkdir(getPath('./fixtures/basic/styles'), { recursive: true })
   await writeFile(getPath('./fixtures/basic/styles/spritemap.css'), '', { flag: 'a' })
-  // The devtools plugin serves the built panel, which the tests must not depend on `pnpm build` for
+  // The DevTools package serves the built panel, which its tests must not depend on `pnpm build` for
   await build({
-    configFile: getPath('../src/devtools/vite.config.ts'),
+    configFile: getPath('../../devtools/src/panel/vite.config.ts'),
   })
 }

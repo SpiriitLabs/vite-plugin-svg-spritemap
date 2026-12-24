@@ -1,7 +1,7 @@
 {
   "name": "@spiriit/vite-plugin-svg-spritemap",
   "type": "module",
-  "version": "7.3.1",
+  "version": "7.4.0",
   "description": "Generates symbol-based SVG spritemap from all .svg files in a directory",
   "author": "Spiriit",
   "license": "MIT",
@@ -47,8 +47,7 @@
   "scripts": {
     "build": "tsdown",
     "build:watch": "tsdown --watch",
-    "build:devtools:watch": "vite build --watch -c src/devtools/vite.config.ts",
-    "typecheck": "tsc --noEmit --skipLibCheck && tsc -p tsconfig.test.json && vue-tsc --noEmit -p src/devtools",
+    "typecheck": "tsc --noEmit --skipLibCheck && tsc -p tsconfig.test.json",
     "prepack": "cp ../../README.md README.md",
     "prepublishOnly": "pnpm build",
     "attw": "pnpm -s dlx @arethetypeswrong/cli --profile node16 --ignore-rules cjs-resolves-to-esm --pack ."
@@ -84,7 +83,6 @@
     "@types/stylus": "catalog:",
     "@vitejs/devtools-kit": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
-    "@vueuse/core": "catalog:",
     "kolorist": "catalog:",
     "less": "catalog:",
     "playwright": "catalog:",
@@ -97,7 +95,6 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
-    "vue": "catalog:",
-    "vue-tsc": "catalog:"
+    "vue": "catalog:"
   }
 }

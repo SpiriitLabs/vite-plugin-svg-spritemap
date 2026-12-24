@@ -26,15 +26,17 @@ jobs:
           cache: pnpm
           registry-url: https://registry.npmjs.org
 
-      - name: Check the tag matches package.json
+      - name: Check the tag matches both packages
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          VERSION="v$(node -p "require('./packages/plugin/package.json').version")"
-          if [ "$TAG" != "$VERSION" ]; then
-            echo "::error::Release tag $TAG does not match package.json version $VERSION"
-            exit 1
-          fi
+          for DIR in packages/plugin packages/devtools; do
+            VERSION="v$(node -p "require('./$DIR/package.json').version")"
+            if [ "$TAG" != "$VERSION" ]; then
+              echo "::error::Release tag $TAG does not match version $VERSION of $DIR"
+              exit 1
+            fi
+          done
 
       - name: Install
         run: pnpm install
@@ -45,13 +47,26 @@ jobs:
       - name: Check types
         run: pnpm attw
 
-      # pnpm pack rewrites the catalog: dependencies, npm stages through OIDC with provenance
+      # pnpm pack rewrites the catalog: and workspace: dependencies, npm stages through OIDC with provenance
       - name: Pack
-        run: pnpm --filter @spiriit/vite-plugin-svg-spritemap pack --pack-destination "$GITHUB_WORKSPACE"
+        run: pnpm --filter "./packages/*" pack --pack-destination "$GITHUB_WORKSPACE"
 
       - name: Update npm
         run: npm install -g npm@latest
 
-      # a maintainer approves the staged version on npmjs.com (or `npm stage approve`) to publish it
+      # A maintainer approves the staged versions on npmjs.com (or `npm stage approve`) to publish them,
+      # the DevTools package first: the plugin suggests it, so it goes first here too.
+      # npm only trusts this workflow for a package that exists: the first version of one is published
+      # by hand, and skipped here
       - name: Stage
-        run: npm stage publish ./*.tgz --provenance --access public
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${TAG#v}"
+          for NAME in vite-devtools-svg-spritemap vite-plugin-svg-spritemap; do
+            if npm view "@spiriit/$NAME@$VERSION" version > /dev/null 2>&1; then
+              echo "::notice::@spiriit/$NAME@$VERSION is already on npm, skipped"
+            else
+              npm stage publish "./spiriit-$NAME-$VERSION.tgz" --provenance --access public
+            fi
+          done

@@ -41,6 +41,10 @@ try {
 
   assert.match(await readFile(styles, 'utf8'), /\$sprites:/)
 
+  // Nothing but Vite DevTools loads it: a syntax this Node lacks would go unseen
+  const { createPanel } = await import(new URL('../../devtools/dist/index.mjs', import.meta.url))
+  assert.equal(typeof createPanel, 'function')
+
   console.log(`smoke ok: node ${process.version}, vite ${version}`)
 }
 finally {

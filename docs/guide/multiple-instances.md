@@ -53,3 +53,7 @@ VitePluginSvgSpritemap('./src/flags/*.svg', {
 ```
 
 If you only read sizes or data URIs from one of the instances, set its [`styles.include`](/options/styles#styles-include) to `['data']` to leave its mixin out of the output.
+
+## Vite DevTools
+
+The [DevTools panel](/guide/devtools) lists every instance, each in its own section. Set [`devtools`](/options/#devtools) to `false` on an instance to leave it out.

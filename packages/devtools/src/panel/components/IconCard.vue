@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
+import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtoolsContract'
 import { computed, useId, useTemplateRef } from 'vue'
 import { useEditor } from '../composables/editor'
 import { useFormats } from '../composables/formats'

@@ -7,11 +7,24 @@ With [Vite DevTools](https://devtools.vite.dev/guide/) enabled, the plugin adds 
 
 ## Setup
 
-Vite DevTools needs Vite 8.3 or later. Install it and enable it in your Vite config; the plugin needs no option of its own:
+Vite DevTools needs Vite 8.3 or later. Install it along with the panel, which is a package of its own so that only the projects that use it download it:
 
-```bash
-pnpm add -D @vitejs/devtools
+::: code-group
+```bash [npm]
+npm i -D @vitejs/devtools @spiriit/vite-devtools-svg-spritemap
 ```
+```bash [yarn]
+yarn add -D @vitejs/devtools @spiriit/vite-devtools-svg-spritemap
+```
+```bash [pnpm]
+pnpm add -D @vitejs/devtools @spiriit/vite-devtools-svg-spritemap
+```
+```bash [Bun]
+bun add -D @vitejs/devtools @spiriit/vite-devtools-svg-spritemap
+```
+:::
+
+Then enable DevTools in your Vite config. The plugin finds the panel by itself, so there is nothing to add for it:
 
 ```ts
 // vite.config.js / vite.config.ts
@@ -30,6 +43,12 @@ export default defineConfig({
 ```
 
 Without DevTools, or with Vite 7, nothing changes.
+
+::: tip Install the panel from the dock
+When the panel is missing, `@vitejs/devtools` 0.9.2 or later shows an **SVG Spritemap** entry that installs it for you. Restart the dev server afterwards. DevTools also tells you to add the package to your Vite config: this one doesn't need it.
+:::
+
+To turn the panel off, or to leave a spritemap out of it, set the [`devtools`](/options/#devtools) option to `false`.
 
 ## Using the panel
 

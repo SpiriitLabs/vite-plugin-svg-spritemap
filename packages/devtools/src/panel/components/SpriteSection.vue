@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
+import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtoolsContract'
 import { computed, ref, watch } from 'vue'
 import { useSettings } from '../composables/settings'
 import IconCard from './IconCard.vue'

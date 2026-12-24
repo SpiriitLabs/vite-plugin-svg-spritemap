@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "@spiriit/vite-devtools-svg-spritemap": "workspace:*",
     "@spiriit/vite-plugin-svg-spritemap": "workspace:*",
     "@vitejs/devtools": "catalog:",
     "autoprefixer": "catalog:",

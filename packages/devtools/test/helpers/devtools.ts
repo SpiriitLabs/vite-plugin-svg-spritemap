@@ -1,10 +1,10 @@
 import type {} from '@vitejs/devtools-kit'
 import type { Locator, Page } from 'playwright'
 import type { InlineConfig, Plugin, ViteDevServer } from 'vite'
-import type { DevtoolsSpritemap } from '../../src/helpers/devtools'
+import type { DevtoolsSpritemap } from '../../../plugin/src/helpers/devtoolsContract'
 import { vi } from 'vitest'
-import { pluginsOf } from './plugin'
-import { startDevServer } from './server'
+import { pluginsOf } from '../../../plugin/test/helpers/plugin'
+import { startDevServer } from '../../../plugin/test/helpers/server'
 
 export type DevtoolsContext = Parameters<NonNullable<Plugin['devtools']>['setup']>[0]
 
@@ -32,8 +32,10 @@ export function fakeContext() {
   }
 }
 
-export function setupDevtools(plugins: readonly Plugin[], ctx = fakeContext().ctx): void {
-  plugins.forEach(plugin => plugin.devtools!.setup(ctx))
+/** One after the other, as Vite DevTools does */
+export async function setupDevtools(plugins: readonly Plugin[], ctx = fakeContext().ctx): Promise<void> {
+  for (const plugin of plugins)
+    await plugin.devtools!.setup(ctx)
 }
 
 export interface Panel {

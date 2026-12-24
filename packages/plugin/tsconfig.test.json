@@ -8,5 +8,5 @@
     "isolatedDeclarations": false
   },
   "include": ["src", "test"],
-  "exclude": ["node_modules", "test/fixtures", "src/devtools"]
+  "exclude": ["node_modules", "test/fixtures"]
 }

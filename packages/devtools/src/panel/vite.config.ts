@@ -2,7 +2,7 @@ import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
-// The DevTools panel. Fixed file names: the devtools plugin serves these three files by name
+// The DevTools panel. Fixed file names: `createPanel()` serves these three files by name
 export default defineConfig({
   root: import.meta.dirname,
   base: './',
@@ -12,11 +12,11 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': resolve(import.meta.dirname, '..'),
+      '@': resolve(import.meta.dirname, '../../../plugin/src'),
     },
   },
   build: {
-    outDir: resolve(import.meta.dirname, '../../dist/devtools'),
+    outDir: resolve(import.meta.dirname, '../../dist/panel'),
     emptyOutDir: true,
     modulePreload: false,
     cssCodeSplit: false,

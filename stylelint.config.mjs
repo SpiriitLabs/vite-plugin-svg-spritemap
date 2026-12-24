@@ -69,17 +69,17 @@ export default {
         ignoreFunctions: false,
         disableFix: true,
         // eslint-disable-next-line no-template-curly-in-string -- Stylelint fills in these placeholders
-        message: 'Expected a token for "${value}" of "${property}": add one to packages/plugin/src/devtools/styles/_tokens.scss',
+        message: 'Expected a token for "${value}" of "${property}": add one to packages/devtools/src/panel/styles/_tokens.scss',
       },
     ],
     // No literal colour anywhere, shorthands and gradients included: the token file is the one place that holds them
     'color-no-hex': [
       true,
-      { message: 'Expected a colour token instead of a literal colour: add one to packages/plugin/src/devtools/styles/_tokens.scss' },
+      { message: 'Expected a colour token instead of a literal colour: add one to packages/devtools/src/panel/styles/_tokens.scss' },
     ],
     'color-named': [
       'never',
-      { message: 'Expected a colour token instead of a named colour: add one to packages/plugin/src/devtools/styles/_tokens.scss' },
+      { message: 'Expected a colour token instead of a named colour: add one to packages/devtools/src/panel/styles/_tokens.scss' },
     ],
     'function-disallowed-list': [
       [
@@ -130,7 +130,7 @@ export default {
   },
   overrides: [
     {
-      files: ['packages/plugin/src/devtools/styles/_tokens.scss'],
+      files: ['packages/devtools/src/panel/styles/_tokens.scss'],
       rules: { 'color-no-hex': null, 'color-named': null, 'function-disallowed-list': null },
     },
   ],

@@ -1,5 +1,5 @@
 import type { VariableEntry } from '../types'
-import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
+import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtoolsContract'
 import { createGlobalState } from '@vueuse/core'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { sortedVariables } from '../utils/formats'

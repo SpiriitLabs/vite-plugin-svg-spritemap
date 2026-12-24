@@ -78,6 +78,7 @@ export default {
       idify: (name, svg) => `icon-${name}-cheese`,
       injectSvgOnDev: true,
       gutter: 0,
+      devtools: true,
     })
   ]
 }
@@ -431,3 +432,12 @@ On build, every reference to this route is rewritten to the URL of the emitted f
 - **Default:** `0`
 
 The space, in pixels, between two sprites in the spritemap. It helps prevent an icon from bleeding into its neighbor when it is displayed through a [fragment](/options/output#output-view).
+
+## devtools
+
+- **Type:** `boolean`
+- **Default:** `true`
+
+Lists this spritemap in the [Vite DevTools panel](/guide/devtools), when your project has the `@spiriit/vite-devtools-svg-spritemap` package. When it doesn't, Vite DevTools offers to install it.
+
+Set it to `false` to leave the spritemap out. When every instance is out, there is no panel and no offer to install it.

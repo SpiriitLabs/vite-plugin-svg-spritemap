@@ -244,6 +244,7 @@ export function createOptions(options: UserOptions = {}): { options: Options, lo
     route,
     gutter,
     variables,
+    devtools: options.devtools ?? true,
   } satisfies Options
 
   return {

@@ -1,5 +1,5 @@
 import type { CopyFormat, VariableEntry } from '../types'
-import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtools'
+import type { DevtoolsIcon, DevtoolsSpritemap } from '@/helpers/devtoolsContract'
 import { escapeHtmlAttribute, quote, quoteStylus } from '@/helpers/escape'
 import { resolveFile } from './files'
 

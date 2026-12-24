@@ -156,6 +156,13 @@ export interface UserOptions {
    * @default { spritemap: 'preserve' }
    */
   variables?: boolean | Partial<OptionsVariables>
+  /**
+   * List this spritemap in the Vite DevTools panel, which `@spiriit/vite-devtools-svg-spritemap`
+   * brings. When that package is missing, Vite DevTools offers to install it. Set to false to
+   * leave this spritemap out: with every instance out, there is no panel and no offer.
+   * @default true
+   */
+  devtools?: boolean
 }
 
 export interface TypesConfig {
@@ -325,6 +332,7 @@ export interface Options {
   route: OptionsRoute
   gutter: number
   variables: OptionsVariables | false
+  devtools: boolean
 }
 
 export interface SvgMapObject {

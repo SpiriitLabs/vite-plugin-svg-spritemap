@@ -1,3 +1,4 @@
+import type { DevtoolsContext, DevtoolsStore } from '@/helpers/devtoolsContract'
 import { hashContent } from '@/helpers/hash'
 
 export type CopyFormat = 'name' | 'symbol' | 'use' | 'img' | 'css' | 'mixin' | 'import' | 'component' | 'importView'
@@ -24,16 +25,6 @@ export interface ProjectSettings {
 }
 
 export type DevtoolsSettings = GlobalSettings & ProjectSettings
-
-interface Store {
-  get: (key: string) => Promise<unknown>
-  set: (key: string, value: unknown) => Promise<void>
-}
-
-/** The part of a Vite DevTools context that saves settings on disk */
-export interface SettingsContext {
-  scope: (id: string) => { settings: { global: Store, project: Store } }
-}
 
 type Check = (value: unknown) => boolean
 
@@ -63,12 +54,12 @@ const checks = new Map<string, Check>(Object.entries({
  * @param id - The folder that holds them
  * @param root - The Vite root, which tells the projects apart
  */
-export function createSettings(context: SettingsContext, id: string, root: string) {
+export function createSettings(context: Pick<DevtoolsContext, 'scope'>, id: string, root: string) {
   const project = `${id}/${hashContent(root)}`
 
   // One file for each: a store is read once and written whole, over what another dev server saved since.
   // The project is in the path as well: the kit keeps its `project` scope in the same folder as `global`
-  function storeOf(key: string): Store {
+  function storeOf(key: string): DevtoolsStore {
     return key in projectChecks
       ? context.scope(`${project}/${key}`).settings.project
       : context.scope(`${id}/${key}`).settings.global

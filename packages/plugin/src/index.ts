@@ -52,6 +52,10 @@ export default function VitePluginSvgSpritemap(
     BuildPlugin(shared),
     DevPlugin(shared),
     VuePlugin(shared),
-    DevtoolsPlugin(shared),
+    ...(_options.devtools
+      ? [
+          DevtoolsPlugin(shared),
+        ]
+      : []),
   ]
 }

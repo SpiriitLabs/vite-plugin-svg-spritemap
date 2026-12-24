@@ -1,5 +1,5 @@
 import type { Settings } from '../types'
-import type { DevtoolsSpritemap } from '@/helpers/devtools'
+import type { DevtoolsSpritemap } from '@/helpers/devtoolsContract'
 import { createGlobalState, useEventListener, useFetch } from '@vueuse/core'
 import { ref, watch } from 'vue'
 import { HIDDEN_FROM_COPY_AS } from '../utils/formats'

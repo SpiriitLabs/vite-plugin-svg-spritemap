@@ -1,8 +1,5 @@
 import type { Browser, Page } from 'playwright'
-import type { ResolvedConfig } from 'vite'
-import type { SVGManager } from '../src/core/svgManager'
-import type { DevtoolsSpritemap } from '../src/helpers/devtools'
-import type { Shared, UserOptions } from '../src/types'
+import type { DevtoolsSpritemap } from '../../plugin/src/helpers/devtoolsContract'
 import type { DevtoolsContext, Panel } from './helpers/devtools'
 import { promises as fs } from 'node:fs'
 import { request } from 'node:http'
@@ -13,15 +10,19 @@ import { createKitContext } from '@vitejs/devtools-kit/node'
 import vue from '@vitejs/plugin-vue'
 import { chromium } from 'playwright'
 import stylus from 'stylus'
-import { createLogger, resolveConfig } from 'vite'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createDevtoolsSnapshot } from '../src/helpers/devtools'
-import { createOptions } from '../src/helpers/options'
-import VitePluginSvgSpritemap from '../src/index'
-import { newClipboardPage, readClipboard, setVisibility } from './helpers/browser'
+import VitePluginSvgSpritemap from '../../plugin/src/index'
+import { newClipboardPage, readClipboard, setVisibility } from '../../plugin/test/helpers/browser'
+import { getPath } from '../../plugin/test/helpers/path'
+import { handlerOf } from '../../plugin/test/helpers/plugin'
+import SvgSpritemapDevtools from '../src/index'
 import { byName, fakeContext, fetchSpritemaps, setupDevtools, startPanel } from './helpers/devtools'
-import { getPath } from './helpers/path'
-import { handlerOf, pluginsOf } from './helpers/plugin'
+
+// The plugin would load the built package from the project: test the source
+vi.mock('../../plugin/src/helpers/devtoolsPackage', async importOriginal => ({
+  ...await importOriginal<object>(),
+  loadPanel: async () => (await import('../src/index')).createPanel,
+}))
 
 const FORMATS = [
   'Name',
@@ -36,180 +37,6 @@ let browser: Browser
 beforeAll(async () => {
   browser = await chromium.launch()
   return () => browser.close()
-})
-
-describe('createDevtoolsSnapshot', () => {
-  it('lists no icon before the manager exists', () => {
-    const shared: Shared = {
-      svgManager: null,
-      options: createOptions({
-        route: { name: 'icons', url: '/__icons' },
-      }).options,
-      routeUrl: '/__icons',
-      routeUrlBase: '/base/__icons',
-      instances: [],
-      routeNames: [],
-    }
-    shared.instances.push(shared)
-
-    expect(createDevtoolsSnapshot(shared, '/', false)).toEqual({
-      id: '0:/__icons',
-      name: 'icons',
-      root: '/',
-      route: '/__icons',
-      href: '/base/__icons',
-      prefix: 'sprite-',
-      themable: true,
-      view: true,
-      icons: [],
-    })
-
-    shared.options = createOptions({
-      variables: { spritemap: 'resolve' },
-    }).options
-    expect(createDevtoolsSnapshot(shared, '/', false).themable).toBe(false)
-  })
-
-  it('tells whether fragments, a mixin and Vue components are available', () => {
-    const snapshot = (options: UserOptions, vue = false): DevtoolsSpritemap => createDevtoolsSnapshot({
-      svgManager: null,
-      options: createOptions(options).options,
-      routeUrl: '/__spritemap',
-      routeUrlBase: '/__spritemap',
-      instances: [],
-      routeNames: [],
-    }, '/', vue)
-
-    expect(snapshot({}, true).vue).toBe(true)
-    expect('vue' in snapshot({})).toBe(false)
-    // Without an output, the Vue plugin has no symbol to point at
-    expect('vue' in snapshot({ output: false }, true)).toBe(false)
-
-    expect(snapshot({ output: false }).view).toBe(false)
-    expect(snapshot({
-      output: { view: false },
-    }).view).toBe(false)
-    expect(snapshot({
-      output: { use: false },
-    }).view).toBe(false)
-
-    expect(snapshot({ styles: 'sprites.scss' }).mixin).toEqual({ lang: 'scss', name: 'sprite' })
-    expect(snapshot({
-      styles: {
-        filename: 'sprites.less',
-        names: { mixin: 'icon' },
-      },
-    }).mixin).toEqual({ lang: 'less', name: 'icon' })
-    expect(snapshot({
-      styles: {
-        filename: 'sprites.styl',
-        include: ['mixin'],
-      },
-    }).mixin).toEqual({ lang: 'styl', name: 'sprite' })
-    expect('mixin' in snapshot({ styles: 'sprites.css' })).toBe(false)
-    expect('mixin' in snapshot({
-      styles: {
-        filename: 'sprites.scss',
-        include: ['data'],
-      },
-    })).toBe(false)
-    expect('mixin' in snapshot({
-      styles: { filename: 'sprites.scss', include: false },
-    })).toBe(false)
-  })
-})
-
-describe('createDevtoolsSnapshot, mixin', () => {
-  it('flags the icons the stylesheet of the mixin leaves out', () => {
-    const ids = ['ok', 'a.b', `it's "x"`]
-    const svgs = new Map(ids.map(id => [
-      `/icons/${id}.svg`,
-      {
-        id,
-        filePath: `/icons/${id}.svg`,
-        width: 1,
-        height: 1,
-        viewBox: [0, 0, 1, 1],
-        source: '<svg/>',
-      },
-    ]))
-    const flagged = (styles: UserOptions['styles']): string[] => createDevtoolsSnapshot({
-      svgManager: { svgs, hash: 'abc' } as unknown as SVGManager,
-      options: createOptions({ styles }).options,
-      routeUrl: '/__spritemap',
-      routeUrlBase: '/__spritemap',
-      instances: [],
-      routeNames: [],
-    }, '/', false).icons.filter(icon => icon.noMixin).map(icon => icon.id)
-
-    expect(flagged('sprites.less')).toEqual(['a.b', `it's "x"`])
-    expect(flagged('sprites.styl')).toEqual([`it's "x"`])
-    expect(flagged('sprites.scss')).toEqual([])
-    // Without a mixin, there is no call to keep an icon out of
-    expect(flagged('sprites.css')).toEqual([])
-    expect(flagged({
-      filename: 'sprites.less',
-      include: ['data'],
-    })).toEqual([])
-    expect(flagged(false)).toEqual([])
-  })
-})
-
-describe('devtools plugin outside a server', () => {
-  it('serves the panel alone when the config exposes no plugins', () => {
-    const [plugin] = pluginsOf(VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')), 'devtools')
-    handlerOf(plugin.configResolved).call({}, {
-      root: getPath('./fixtures/basic'),
-      base: '/',
-      plugins: [],
-    } as unknown as ResolvedConfig)
-
-    const { ctx, register } = fakeContext()
-    setupDevtools([plugin], ctx)
-    expect(register).toHaveBeenCalledOnce()
-  })
-
-  it('serves the panel when an older copy of the plugin comes first', async () => {
-    const older = {
-      name: 'vite-plugin-svg-spritemap:common',
-      api: { routeName: 'icons' },
-    }
-    const { plugins } = await resolveConfig({
-      configFile: false,
-      root: getPath('./fixtures/basic'),
-      logLevel: 'silent',
-      plugins: [
-        older,
-        VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')),
-      ],
-    }, 'serve')
-
-    const { ctx, register } = fakeContext()
-    setupDevtools(pluginsOf(plugins, 'devtools'), ctx)
-    expect(register).toHaveBeenCalledOnce()
-    expect(register).toHaveBeenCalledWith(expect.objectContaining({ badge: '0' }))
-  })
-
-  it('warns and stays off when the dock cannot be registered', () => {
-    const [plugin] = pluginsOf(VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')), 'devtools')
-    const logger = createLogger('silent')
-    const warn = vi.spyOn(logger, 'warn')
-    handlerOf(plugin.configResolved).call({}, {
-      root: getPath('./fixtures/basic'),
-      base: '/',
-      plugins: [],
-      logger,
-    } as unknown as ResolvedConfig)
-
-    const { ctx, register } = fakeContext()
-    register.mockImplementation(() => {
-      throw new Error('docks.register is not a function')
-    })
-    // Vite DevTools turns a setup that throws into a failed start of its own
-    expect(() => setupDevtools([plugin], ctx)).not.toThrow()
-    expect(warn).toHaveBeenCalledOnce()
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('could not be registered and stays off: Error: docks.register is not a function'))
-  })
 })
 
 describe('devtools panel', () => {
@@ -248,9 +75,9 @@ describe('devtools panel', () => {
     expect((await fetch(`${panelUrl}api`)).headers.get('content-type')).toBe('text/html')
   })
 
-  it('registers a single dock entry for every instance', () => {
+  it('registers a single dock entry for every instance', async () => {
     expect(plugins).toHaveLength(3)
-    setupDevtools(plugins, ctx)
+    await setupDevtools(plugins, ctx)
 
     expect(register).toHaveBeenCalledOnce()
     expect(register).toHaveBeenCalledWith({
@@ -1157,7 +984,7 @@ describe('devtools panel, the settings Vite DevTools saves', () => {
         VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/*.svg')),
       ],
     })
-    setupDevtools(plugins, await createKitContext({
+    await setupDevtools(plugins, await createKitContext({
       cwd: dir,
       mode: 'dev',
       host: {
@@ -1290,7 +1117,8 @@ describe('devtools panel, a change in the last instance', () => {
     })
     try {
       const { ctx, update } = fakeContext()
-      setupDevtools(plugins, ctx)
+      await setupDevtools(plugins, ctx)
+      await Promise.all(plugins.map(plugin => handlerOf(plugin.buildStart).call({})))
       await vi.waitFor(() => expect(update).toHaveBeenLastCalledWith({ badge: '1' }))
       update.mockClear()
 
@@ -1325,7 +1153,7 @@ describe('devtools panel, spritemaps sharing a name', () => {
         }),
       ],
     })
-    setupDevtools(panel.plugins)
+    await setupDevtools(panel.plugins)
     panelUrl = panel.url
     return () => panel.server.close()
   })
@@ -1364,7 +1192,7 @@ describe('devtools panel, icons sharing an id', () => {
         }),
       ],
     })
-    setupDevtools(panel.plugins)
+    await setupDevtools(panel.plugins)
     panelUrl = panel.url
     return () => panel.server.close()
   })
@@ -1397,7 +1225,7 @@ describe('devtools panel, an icon the stylesheet leaves out', () => {
         }),
       ],
     })
-    setupDevtools(panel.plugins)
+    await setupDevtools(panel.plugins)
     panelUrl = panel.url
     return () => panel.server.close()
   })
@@ -1450,7 +1278,7 @@ describe('devtools panel, an id to escape', () => {
         }),
       ],
     })
-    setupDevtools(panel.plugins)
+    await setupDevtools(panel.plugins)
     panelUrl = panel.url
     return () => panel.server.close()
   })
@@ -1495,7 +1323,7 @@ describe('devtools panel, a Stylus mixin', () => {
         ], { styles: stylesheet }),
       ],
     })
-    setupDevtools(panel.plugins)
+    await setupDevtools(panel.plugins)
     panelUrl = panel.url
     return () => panel.server.close()
   })
@@ -1538,7 +1366,7 @@ describe('devtools panel, currentColor', () => {
         VitePluginSvgSpritemap(getPath('./fixtures/basic/current-color/*.svg')),
       ],
     })
-    setupDevtools(panel.plugins)
+    await setupDevtools(panel.plugins)
     panelUrl = panel.url
     return () => panel.server.close()
   })
@@ -1647,7 +1475,7 @@ describe('devtools panel, Vue', () => {
         ]),
       ],
     })
-    setupDevtools(panel.plugins)
+    await setupDevtools(panel.plugins)
     return () => panel.server.close()
   })
 
@@ -1699,5 +1527,11 @@ describe('devtools panel, Vue', () => {
     }
 
     await page.context().close()
+  })
+})
+
+describe('the default export', () => {
+  it('can be added to the config, as Vite DevTools asks, and changes nothing', () => {
+    expect(SvgSpritemapDevtools()).toEqual({ name: 'vite-devtools-svg-spritemap' })
   })
 })

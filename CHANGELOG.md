@@ -1,6 +1,8 @@
 # Changelog
 
-All notable changes to `@spiriit/vite-plugin-svg-spritemap` are documented here.
+All notable changes to `@spiriit/vite-plugin-svg-spritemap` are documented here,
+along with those of its DevTools panel, `@spiriit/vite-devtools-svg-spritemap`,
+which shares its versions from 7.4.0.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -21,10 +23,17 @@ so early releases summarise the most user-facing changes rather than every commi
   generated mixin, or its Vue component and `?use` / `?view` imports. The
   details of an icon list its [variables](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/variables)
   with their defaults: type a value to try it in the preview, and a color for
-  an icon that paints with `currentColor`. The plugin needs no option for it,
-  and nothing changes without DevTools or with Vite 7. See the
+  an icon that paints with `currentColor`. The panel is a package of its own,
+  `@spiriit/vite-devtools-svg-spritemap`, so only the projects that use it
+  download it. The plugin loads it when it is installed, with nothing to add to
+  the Vite config. When it is missing, the dock offers to install it
+  (`@vitejs/devtools` 0.9.2 or later). Nothing changes without DevTools or with
+  Vite 7. See the
   [Vite DevTools guide](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/devtools)
   ([#151]).
+- The `devtools` option: set it to `false` to leave a spritemap out of the
+  DevTools panel. With every instance out, there is no panel and no offer to
+  install it.
 
 ### Fixed
 
