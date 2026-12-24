@@ -113,7 +113,7 @@ jobs:
         if: failure()
         with:
           name: test-project-${{ matrix.os }}-${{ matrix.node_version }}
-          path: test/fixtures
+          path: packages/plugin/test/fixtures
 
   # vitest, tsdown and pnpm refuse the oldest Node versions `engines` accepts, so
   # those only build a fixture through the built plugin with plain `node`
@@ -155,7 +155,7 @@ jobs:
           node-version: ${{ matrix.node_version }}
 
       - name: Smoke
-        run: node scripts/smoke.mjs
+        run: node packages/plugin/scripts/smoke.mjs
 
   coverage:
     runs-on: ubuntu-latest

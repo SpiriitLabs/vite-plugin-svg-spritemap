@@ -30,7 +30,7 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          VERSION="v$(node -p "require('./package.json').version")"
+          VERSION="v$(node -p "require('./packages/plugin/package.json').version")"
           if [ "$TAG" != "$VERSION" ]; then
             echo "::error::Release tag $TAG does not match package.json version $VERSION"
             exit 1
@@ -47,7 +47,7 @@ jobs:
 
       # pnpm pack rewrites the catalog: dependencies, npm stages through OIDC with provenance
       - name: Pack
-        run: pnpm pack
+        run: pnpm --filter @spiriit/vite-plugin-svg-spritemap pack --pack-destination "$GITHUB_WORKSPACE"
 
       - name: Update npm
         run: npm install -g npm@latest

@@ -30,9 +30,7 @@
     "node_modules",
     "test",
     "dist",
-    "demo",
     "src/devtools",
-    "tsdown.config.ts",
-    "vitest.config.ts"
+    "tsdown.config.ts"
   ]
 }
