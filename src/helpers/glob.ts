@@ -8,6 +8,7 @@ const NEGATED = /^!(?!\()/
 /** The backslashes that separate the folders of a Windows path, rather than escape a character of the glob */
 const SEPARATORS = /\\(?![()[\]{}!+@])/g
 const ESCAPES = /\\/g
+const TRAILING_SLASH = /\/$/
 
 /**
  * Test absolute file paths against globs, where a leading `!` excludes. The matcher is the
@@ -20,7 +21,11 @@ const ESCAPES = /\\/g
 export function createGlobFilter(glob: Glob, root: string, { dot = false }: { dot?: boolean } = {}): (file: string) => boolean {
   const base = escapePath(normalizePath(root))
   const resolve = (pattern: string): string => {
-    const path = pattern.replace(SEPARATORS, '/')
+    const given = pattern.replace(SEPARATORS, '/').replace(TRAILING_SLASH, '')
+    // tinyglobby reads a folder as everything it holds
+    const path = given.endsWith('*')
+      ? given
+      : `${given}/**`
     return isAbsolute(path.replace(ESCAPES, ''))
       ? posix.normalize(path)
       : posix.join(base, path)

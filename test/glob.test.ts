@@ -60,6 +60,16 @@ describe('createGlobFilter', () => {
       ['icons/a.svg'],
     ],
     [
+      'a folder, for all it holds',
+      './icons/ui/',
+      ['icons/ui/f.svg'],
+    ],
+    [
+      'a negated folder',
+      ['icons/*/*.svg', '!icons/ui', '!./icons/\\[id\\]/'],
+      ['icons/(ui)/c.svg', 'icons/{x}/e.svg'],
+    ],
+    [
       'nothing but a negated glob',
       ['!icons/*.svg'],
       [],
