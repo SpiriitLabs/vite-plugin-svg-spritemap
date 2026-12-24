@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["DOM", "ES2022"],
+    "rootDir": "..",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@/*": ["../plugin/src/*"],
+      "@core/*": ["../plugin/src/core/*"],
+      "@helpers/*": ["../plugin/src/helpers/*"],
+      "@plugins/*": ["../plugin/src/plugins/*"]
+    },
+    "types": ["vite/client", "node"],
+    "strict": true,
+    "declaration": true,
+    "esModuleInterop": true,
+    "isolatedDeclarations": true,
+    "skipLibCheck": true
+  },
+  "include": ["src"],
+  "exclude": ["src/panel"]
+}

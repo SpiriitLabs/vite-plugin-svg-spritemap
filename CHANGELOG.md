@@ -1,12 +1,77 @@
 # Changelog
 
-All notable changes to `@spiriit/vite-plugin-svg-spritemap` are documented here.
+All notable changes to `@spiriit/vite-plugin-svg-spritemap` are documented here,
+along with those of its DevTools panel, `@spiriit/vite-devtools-svg-spritemap`,
+which shares its versions from 7.4.0.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Entries prior to this file were reconstructed from git tags and commit history,
 so early releases summarise the most user-facing changes rather than every commit.
+
+## [7.4.0] - Unreleased
+
+### Added
+
+- A panel in [Vite DevTools](https://devtools.vite.dev/guide/). With DevTools
+  enabled (Vite 8.3 or later), the dock gets an **SVG Spritemap** entry that
+  lists every icon of every spritemap, updated live as svg files change. You
+  can search the icons, preview them on a light, dark or checkerboard
+  background, open the source file in your editor, and copy an icon as its
+  name, its symbol id, a `<use>`, an `<img>`, a CSS `url()`, the call of the
+  generated mixin, or its Vue component and `?use` / `?view` imports. The
+  details of an icon list its [variables](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/variables)
+  with their defaults: type a value to try it in the preview, and a color for
+  an icon that paints with `currentColor`. The panel is a package of its own,
+  `@spiriit/vite-devtools-svg-spritemap`, so only the projects that use it
+  download it. The plugin loads it when it is installed, with nothing to add to
+  the Vite config. When it is missing, the dock offers to install it
+  (`@vitejs/devtools` 0.9.2 or later). Nothing changes without DevTools or with
+  Vite 7. See the
+  [Vite DevTools guide](https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/devtools)
+  ([#151]).
+- The `devtools` option: set it to `false` to leave a spritemap out of the
+  DevTools panel. With every instance out, there is no panel and no offer to
+  install it.
+
+### Fixed
+
+- `styles.lang` was documented but ignored: the language always came from the
+  extension of `styles.filename`, so `{ filename: 'sprites.txt', lang: 'scss' }`
+  wrote CSS. An explicit `lang` now wins, and the extension is only the default.
+  A `styles` object without a `filename`, which turned styles off silently, now
+  warns ([#157]).
+- With several instances using `injectSvgOnDev`, the page held one injected
+  spritemap, and an icon change in one instance replaced the spritemap another
+  one injected, or emptied it when that instance didn't inject. Each instance
+  now injects its own, in a `<div>` of its own, and only its own icon changes
+  update it. The first one keeps the `vite-plugin-svg-spritemap` id, and the
+  others add their `route.name`: `vite-plugin-svg-spritemap-flags`. Reloading
+  the page after an icon change also injects the current spritemap, not the one
+  from the first load ([#155]).
+- The order of the icons in the spritemap and the generated stylesheet followed
+  the locale Node ran with: with a Czech locale, `chevron.svg` came after
+  `home.svg`, so the same icons gave a different file and hash on another
+  machine. Icons are now always sorted with the English collation, the order
+  most projects already had ([#156]).
+- Two icons with the same id, such as `icons/a/arrow.svg` and
+  `icons/b/arrow.svg`, both went into the spritemap, and the generated SCSS no
+  longer compiled (`Duplicate key.`). Only the first by path is now kept in the
+  spritemap, the stylesheet and the types, on every run, and the warning names
+  every file that claims the id. In dev, when that file is deleted, the next one
+  by path takes its place ([#159]).
+- `?use` and `?view` imports were left to Vite, which returned the svg as a
+  plain asset, when `@vitejs/plugin-vue` sat three arrays deep inside
+  `plugins` or behind a promise. Both shapes are valid Vite config, and the
+  plugin now finds `vite:vue` in the resolved config, as Vite does ([#161]).
+- Editing an icon stopped the dev server with `document is not defined` when a
+  component rendered on the server imported the HMR client, as a SvelteKit app
+  has to. With `injectSvgOnDev`, the import itself failed. The server now gets an
+  empty module ([#172]).
+- In dev, an icon added to the project could stay out of the spritemap until the
+  next restart: the plugin sometimes read the file just after it was created,
+  still empty, and skipped it. It now waits for the content.
 
 ## [7.3.1] - 2026-12-15
 
@@ -575,6 +640,7 @@ so early releases summarise the most user-facing changes rather than every commi
   matched by a glob, with optional SVGO optimization, stylesheet generation, and
   HMR in dev.
 
+[7.4.0]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.3.1...HEAD
 [7.3.1]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.3.0...v7.3.1
 [7.3.0]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.2.0...v7.3.0
 [7.2.0]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/compare/v7.1.1...v7.2.0
@@ -667,5 +733,12 @@ so early releases summarise the most user-facing changes rather than every commi
 [#146]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/146
 [#148]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/148
 [#149]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/149
+[#151]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/151
+[#155]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/155
+[#156]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/156
+[#157]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/157
+[#159]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/159
+[#161]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/161
+[#172]: https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues/172
 [oxvg#264]: https://github.com/noahbald/oxvg/issues/264
 [svg-spritemap-webpack-plugin]: https://github.com/cascornelissen/svg-spritemap-webpack-plugin/blob/master/docs/variables.md

@@ -1,0 +1,64 @@
+{
+  "name": "@spiriit/vite-devtools-svg-spritemap",
+  "type": "module",
+  "version": "7.4.0",
+  "description": "The Vite DevTools panel of @spiriit/vite-plugin-svg-spritemap",
+  "author": "Spiriit",
+  "license": "MIT",
+  "homepage": "https://spiriitlabs.github.io/vite-plugin-svg-spritemap/guide/devtools",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SpiriitLabs/vite-plugin-svg-spritemap",
+    "directory": "packages/devtools"
+  },
+  "bugs": "https://github.com/SpiriitLabs/vite-plugin-svg-spritemap/issues",
+  "keywords": [
+    "svg",
+    "sprites",
+    "spritemap",
+    "icons",
+    "vite",
+    "vite-devtools",
+    "devtools"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "build:watch": "vite build --watch -c src/panel/vite.config.ts",
+    "typecheck": "tsc --noEmit --skipLibCheck && tsc -p tsconfig.test.json && vue-tsc --noEmit -p src/panel",
+    "prepublishOnly": "pnpm build",
+    "attw": "pnpm -s dlx @arethetypeswrong/cli --profile node16 --ignore-rules cjs-resolves-to-esm --pack ."
+  },
+  "peerDependencies": {
+    "@spiriit/vite-plugin-svg-spritemap": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/stylus": "catalog:",
+    "@vitejs/devtools-kit": "catalog:",
+    "@vitejs/plugin-vue": "catalog:",
+    "@vueuse/core": "catalog:",
+    "playwright": "catalog:",
+    "sass": "catalog:",
+    "stylus": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "vue": "catalog:",
+    "vue-tsc": "catalog:"
+  }
+}

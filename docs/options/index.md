@@ -13,6 +13,12 @@ export default {
 }
 ```
 
+In an array, a glob starting with `!` leaves out the files it matches, at startup and when the dev server sees a file being added or changed. To leave out a whole folder, end the glob with `/**`: `!./src/icons/legacy/**`.
+
+```ts
+VitePluginSvgSpritemap(['./src/icons/*.svg', '!./src/icons/legacy-*.svg'])
+```
+
 The second argument is an object of options. All of them are optional. The example below shows every option, and each one is described further down.
 
 ```ts
@@ -72,6 +78,7 @@ export default {
       idify: (name, svg) => `icon-${name}-cheese`,
       injectSvgOnDev: true,
       gutter: 0,
+      devtools: true,
     })
   ]
 }
@@ -119,7 +126,7 @@ See [Styles options](/options/styles).
 
 ## types
 
-- **Type:** `false | string | { filename: string, groups?: Record<string, Glob> }`
+- **Type:** `false | string | { filename: string, groups?: Record<string, string | string[]> }`
 - **Default:** `false`
 
 Generates a TypeScript file with the names of your icons. You can then type the props of your components with it, and TypeScript catches an icon name that doesn't exist.
@@ -172,9 +179,10 @@ Pass an object to split your icons into named types, next to the global `Icons` 
 - **`filename`**: where the file is written, like the string form above.
 - **`groups`** (optional): an object whose keys are type names and whose values are globs. Each glob is matched against the **file paths** of the icons. The ids of the matching icons become a union type named after the key.
 
-Two things to know about groups:
+Three things to know about groups:
 
 - A group that matches no icon is typed `never`.
+- Like the first argument, a group can be an array whose globs starting with `!` leave icons out: `['src/icons/ui/*.svg', '!src/icons/ui/legacy-*.svg']`.
 - A group named `Icons`, `Prefix` or `IconsPrefixed` is skipped, with a warning.
 
 ::: details Example
@@ -338,6 +346,8 @@ bun add -D @oxvg/napi
 
 Injects the spritemap into the `<body>` of the page in dev. It is useful to work around CORS issues with a [backend](/guide/backend-integration).
 
+The spritemap goes in a hidden `<div>` with the id `vite-plugin-svg-spritemap`. With [multiple instances](/guide/multiple-instances#injectsvgondev), each instance that sets the option injects its own `<div>`: the first one keeps that id, and the others add their [`route.name`](#route) to it.
+
 ::: warning The `<style>` element of an icon becomes a stylesheet of your page
 With this option, the spritemap is part of your page. A `<style>` element in one of your icons then styles the whole page: it restyles anything its selectors match, such as the `.cls-1` or `.st0` an editor exports.
 
@@ -367,7 +377,7 @@ VitePluginSvgSpritemap('./src/icons/**/*.svg', {
 })
 ```
 
-When two icons end up with the same id, the plugin warns.
+When two icons end up with the same id, the plugin warns and names every file that claims it. Only one of them is kept in the spritemap, the stylesheet and the types: the first by path, so `icons/a/arrow.svg` wins over `icons/b/arrow.svg` on every run. In dev, when that file is deleted, the next one by path takes its place.
 
 ### Special characters in an id
 
@@ -422,3 +432,12 @@ On build, every reference to this route is rewritten to the URL of the emitted f
 - **Default:** `0`
 
 The space, in pixels, between two sprites in the spritemap. It helps prevent an icon from bleeding into its neighbor when it is displayed through a [fragment](/options/output#output-view).
+
+## devtools
+
+- **Type:** `boolean`
+- **Default:** `true`
+
+Lists this spritemap in the [Vite DevTools panel](/guide/devtools), when your project has the `@spiriit/vite-devtools-svg-spritemap` package. When it doesn't, Vite DevTools offers to install it.
+
+Set it to `false` to leave the spritemap out. When every instance is out, there is no panel and no offer to install it.

@@ -7,9 +7,10 @@ coverage
 .svelte-kit
 demo/server/public
 .nitro
-test/fixtures/basic/types/*
-test/fixtures/basic/styles/*
-!test/fixtures/basic/styles/.gitkeep
+packages/plugin/test/fixtures/basic/types/*
+packages/plugin/test/fixtures/basic/styles/*
+packages/plugin/test/fixtures/basic/hmr-instances
+!packages/plugin/test/fixtures/basic/styles/.gitkeep
 demo/_fixtures/scss/spritemap.scss
 demo/_fixtures/scss/spritemap-flags.scss
 demo/_fixtures/less/spritemap.less
@@ -17,3 +18,5 @@ demo/_fixtures/stylus/spritemap.styl
 demo/_fixtures/css/spritemap.css
 docs/.vitepress/cache
 .tsup
+# copied from the root when the package is packed
+packages/plugin/README.md

@@ -1,0 +1,210 @@
+// Tools only: nothing here may output CSS
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:math';
+@use 'sass:meta';
+
+$rem-base: 16px;
+
+// Media queries resolve em against the browser's initial font size, never `html { font-size }`
+$breakpoint-base: 16px;
+
+// The panel lives in a DevTools frame, narrower than a page: medium gives the toolbar one row (640px),
+// large gives the details their column (720px)
+$breakpoints: (
+  small: 0,
+  medium: 40em,
+  large: 45em,
+);
+
+/// `strip-unit(16px)` -> `16`
+@function strip-unit($value) {
+  @if meta.type-of($value) != 'number' {
+    @error 'strip-unit(): expected a number, got `#{$value}`.';
+  }
+
+  @return math.div($value, $value * 0 + 1);
+}
+
+@function _to-rem($value, $base) {
+  @if meta.type-of($value) != 'number' {
+    @error 'rem-calc(): expected a number, got `#{$value}`.';
+  }
+
+  @if math.unit($value) == 'rem' {
+    @return $value;
+  }
+
+  @if math.unit($value) == 'em' {
+    @return strip-unit($value) * 1rem;
+  }
+
+  $rem: math.div(strip-unit($value), strip-unit($base)) * 1rem;
+
+  @if strip-unit($rem) == 0 {
+    @return 0;
+  }
+
+  @return $rem;
+}
+
+/// `rem-calc(16)` -> `1rem`, `rem-calc(0 20 20)` -> `0 1.25rem 1.25rem`
+@function rem-calc($values, $base: $rem-base) {
+  @if list.length($values) == 1 {
+    @return _to-rem($values, $base);
+  }
+
+  $out: ();
+
+  @each $value in $values {
+    $out: list.append($out, _to-rem($value, $base));
+  }
+
+  @return $out;
+}
+
+@function _to-em($value) {
+  @if $value == 0 {
+    @return 0;
+  }
+
+  @if meta.type-of($value) != 'number' {
+    @error 'breakpoint(): expected a number, got `#{$value}`.';
+  }
+
+  @if math.is-unitless($value) {
+    $value: $value * 1px;
+  }
+
+  @if math.compatible($value, 1px) {
+    @return math.div($value, $breakpoint-base) * 1em;
+  }
+
+  @return $value;
+}
+
+@function _lookup($name) {
+  @if not map.has-key($breakpoints, $name) {
+    @error 'breakpoint(): `#{$name}` is not a breakpoint. Available: #{map.keys($breakpoints)}.';
+  }
+
+  @return map.get($breakpoints, $name);
+}
+
+@function _next($name) {
+  $names: map.keys($breakpoints);
+  $i: list.index($names, $name);
+
+  @if not $i {
+    @error 'breakpoint(): `#{$name}` is not a breakpoint. Available: #{$names}.';
+  }
+
+  @if $i >= list.length($names) {
+    @return null;
+  }
+
+  @return _lookup(list.nth($names, $i + 1));
+}
+
+// Null rather than 0, since 0 is truthy in Sass and would emit `(width >= 0)`
+@function _min($value) {
+  $resolved: $value;
+
+  @if meta.type-of($value) != 'number' {
+    $resolved: _lookup($value);
+  }
+
+  @if $resolved == 0 {
+    @return null;
+  }
+
+  @return _to-em($resolved);
+}
+
+// For a name this is the next breakpoint, so `medium down` means "medium and below"
+@function _max($value) {
+  @if meta.type-of($value) == 'number' {
+    @return _to-em($value);
+  }
+
+  $next: _next($value);
+
+  @if not $next {
+    @return null;
+  }
+
+  @return _to-em($next);
+}
+
+@function _condition($min, $max) {
+  @if $min and $max {
+    @return '(width >= #{$min}) and (width < #{$max})';
+  }
+
+  @if $min {
+    @return '(width >= #{$min})';
+  }
+
+  @if $max {
+    @return '(width < #{$max})';
+  }
+
+  @return null;
+}
+
+/// @include breakpoint(medium)         // width >= 32.5em
+/// @include breakpoint(medium down)    // width < 48em (medium and below)
+/// @include breakpoint(medium only)    // just the medium range
+/// @include breakpoint(medium, large)  // medium through large
+/// @include breakpoint(1350px)         // raw values work too
+@mixin breakpoint($query, $to: null) {
+  $min: null;
+  $max: null;
+
+  @if $to {
+    $min: _min($query);
+    $max: _max($to);
+  } @else {
+    $name: $query;
+    $dir: up;
+
+    @if meta.type-of($query) == 'list' {
+      $name: list.nth($query, 1);
+
+      @if list.length($query) > 1 {
+        $dir: list.nth($query, 2);
+      }
+    }
+
+    @if $dir != up and $dir != down and $dir != only {
+      @error 'breakpoint(): unknown direction `#{$dir}`. Use `up`, `down` or `only`.';
+    }
+
+    @if $dir == up or $dir == only {
+      $min: _min($name);
+    }
+
+    @if $dir == down or $dir == only {
+      $max: _max($name);
+    }
+  }
+
+  $condition: _condition($min, $max);
+
+  @if not $condition {
+    @content;
+  } @else {
+    @media #{$condition} {
+      @content;
+    }
+  }
+}
+
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}

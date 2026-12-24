@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "noEmit": true,
+    "isolatedDeclarations": false
+  },
+  "include": ["src", "test"]
+}

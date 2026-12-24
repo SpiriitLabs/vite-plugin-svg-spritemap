@@ -1,0 +1,47 @@
+@use 'api' as *;
+
+:root {
+  // Vite DevTools UI (@vitejs/devtools-ui)
+  --primary: light-dark(#5e74df, #b5c2fe);
+  --primary-soft: light-dark(#6b84fd1a, #6b84fd26);
+  --bg-base: light-dark(#fff, #111);
+  --bg-secondary: light-dark(#eee, #222);
+  --bg-active: #8881;
+  --border: #8882;
+  --text: light-dark(#262626, #e5e5e5);
+  --text-muted: light-dark(#737373, #a3a3a3);
+  --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  --radius: #{rem-calc(6)};
+  --radius-full: 9999px;
+
+  // Not defined by Vite DevTools
+  --bg-toolbar: light-dark(#ffffffd9, #050505cc);
+  --border-strong: #8886;
+  --scrollbar: #8884;
+  --warning-bg: light-dark(#fef3c7, #422006);
+  --warning-text: light-dark(#92400e, #fcd34d);
+  --error-border: #f871714d;
+  --error-text: light-dark(#dc2626, #f87171);
+
+  // Vitesse, the theme of Vite DevTools, darkened where needed for a 4.5:1 contrast
+  --syntax-string: light-dark(#a0584a, #c98a7d);
+  --syntax-keyword: light-dark(#1e754f, #4d9375);
+  --syntax-attr: light-dark(#85731a, #bd976a);
+  --syntax-fn: light-dark(#4f7a33, #80a665);
+
+  // The preview backgrounds keep their colours whatever the theme
+  --preview-light: #fff;
+  --preview-light-text: #262626;
+  --preview-dark: #111;
+  --preview-dark-text: #e5e5e5;
+  --preview-checker: #ddd;
+
+  --shadow-smooth: 0 #{rem-calc(8)} #{rem-calc(24)} #0002;
+  --shadow-soft: 0 #{rem-calc(4)} #{rem-calc(16)} #0002;
+  --shadow-hard: 0 #{rem-calc(1)} #{rem-calc(3)} #0002;
+  --shadow-details-sheet: 0 #{rem-calc(-8)} #{rem-calc(24)} #0003;
+
+  --z-index-sticky: 10;
+  --z-index-sheet: 20;
+}

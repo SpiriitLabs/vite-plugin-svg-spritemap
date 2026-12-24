@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    /* Enables emit interoperability between CommonJS and ES Modules via creation of namespace objects for all imports. Implies 'allowSyntheticDefaultImports'. */
+    "lib": ["DOM", "ES2015.Promise"],
+    /* Redirect output structure to the directory. */
+    "rootDir": "./src",
+    /* Specify ECMAScript target version: 'ES3' (default), 'ES5', 'ES2015', 'ES2016', 'ES2017', 'ES2018', 'ES2019' or 'ESNEXT'. */
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@core/*": ["./src/core/*"],
+      "@helpers/*": ["./src/helpers/*"],
+      "@plugins/*": ["./src/plugins/*"]
+    },
+    /* Specify the root directory of input files. Use to control the output directory structure with --outDir. */
+    "strict": true,
+    "strictNullChecks": true,
+    /* Enable all strict type-checking options. */
+    "noImplicitAny": true,
+    "noImplicitThis": true,
+    "declaration": true,
+    /* Raise error on expressions and declarations with an implied 'any' type. */
+    "esModuleInterop": true,
+    "isolatedDeclarations": true,
+    "skipLibCheck": true
+  },
+  "exclude": [
+    "node_modules",
+    "test",
+    "dist",
+    "tsdown.config.ts"
+  ]
+}
