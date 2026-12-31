@@ -73,7 +73,11 @@ describe('icon patterns in dev', () => {
       'directory',
       ['{svg,flags}/*.svg', '!flags/**', '!svg/vite.svg'],
     ],
-  ])('keeps the %s negated pattern as the first scan does', async (_label, pattern) => {
+    [
+      'empty',
+      ['', 'svg/*.svg', '!svg/vite.svg'],
+    ],
+  ])('reads the %s pattern as the first scan does', async (_label, pattern) => {
     const dev = await devPlugin(pattern)
     expect(await spritemapOf(dev)).not.toContain('id="sprite-vite"')
 

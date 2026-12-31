@@ -2,10 +2,13 @@ import type { Glob } from '../src/types'
 import { promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import process from 'node:process'
 import { glob } from 'tinyglobby'
 import { normalizePath } from 'vite'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createGlobFilter } from '../src/helpers/glob'
+
+const onWindows = process.platform === 'win32'
 
 const FILES = [
   'icons/a.svg',
@@ -19,6 +22,15 @@ const FILES = [
   '.brand/i.svg',
   '.brand/.draft/j.svg',
   'other/g.svg',
+  // Windows refuses these characters in a file name
+  ...(onWindows
+    ? []
+    : [
+        'posix/a?.svg',
+        'posix/ab.svg',
+        'posix/b*.svg',
+        'posix/c|d.svg',
+      ]),
 ]
 
 describe('createGlobFilter', () => {
@@ -114,7 +126,50 @@ describe('createGlobFilter', () => {
       'icons/.*.svg',
       ['icons/.hidden.svg'],
     ],
+    [
+      'an empty glob',
+      '',
+      [],
+    ],
+    [
+      'an empty glob among others',
+      ['', 'icons/*.svg'],
+      ['icons/a.svg', 'icons/legacy-b.svg'],
+    ],
+    [
+      'an empty negated glob',
+      ['icons/*.svg', '!'],
+      ['icons/a.svg', 'icons/legacy-b.svg'],
+    ],
   ])('keeps the files the first scan does with %s', (_label, pattern, expected) => expectSameAsScan(pattern, expected))
+
+  it.skipIf(onWindows).each<[string, Glob, string[]]>([
+    [
+      'an escaped question mark',
+      'posix/a\\?.svg',
+      ['posix/a?.svg'],
+    ],
+    [
+      'an escaped star',
+      'posix/b\\*.svg',
+      ['posix/b*.svg'],
+    ],
+    [
+      'an escaped pipe',
+      'posix/c\\|d.svg',
+      ['posix/c|d.svg'],
+    ],
+    [
+      'a negated escaped question mark',
+      ['posix/a*.svg', '!posix/a\\?.svg'],
+      ['posix/ab.svg'],
+    ],
+    [
+      'the separators of a Windows path',
+      'icons\\ui\\*.svg',
+      [],
+    ],
+  ])('keeps the files the first scan does with %s, outside Windows', (_label, pattern, expected) => expectSameAsScan(pattern, expected))
 
   it('matches hidden files too when asked', () => {
     const isMatch = createGlobFilter('icons/**/*.svg', root, { dot: true })
@@ -122,7 +177,14 @@ describe('createGlobFilter', () => {
     expect(isMatch(`${root}/icons/.draft/h.svg`)).toBe(true)
   })
 
-  it('reads the separators of a Windows path', () => {
-    expect(createGlobFilter('icons\\ui\\*.svg', root)(`${root}/icons/ui/f.svg`)).toBe(true)
+  it('reads the separators of a Windows path on Windows', () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+    try {
+      expect(createGlobFilter('icons\\ui\\*.svg', root)(`${root}/icons/ui/f.svg`)).toBe(true)
+      expect(createGlobFilter('icons\\\\(ui\\)\\*.svg', root)(`${root}/icons/(ui)/c.svg`)).toBe(true)
+    }
+    finally {
+      platform.mockRestore()
+    }
   })
 })

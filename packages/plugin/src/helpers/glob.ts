@@ -1,11 +1,12 @@
 import type { Glob } from '@/types'
 import { isAbsolute, posix } from 'node:path'
+import process from 'node:process'
 import picomatch from 'picomatch'
 import { escapePath } from 'tinyglobby'
 import { normalizePath } from 'vite'
 
 const NEGATED = /^!(?!\()/
-/** The backslashes that separate the folders of a Windows path, rather than escape a character of the glob */
+/** The backslashes that separate the folders of a Windows path, rather than escape a character of the glob: elsewhere, each one escapes */
 const SEPARATORS = /\\(?![()[\]{}!+@])/g
 const ESCAPES = /\\/g
 const TRAILING_SLASH = /\/$/
@@ -21,7 +22,10 @@ const TRAILING_SLASH = /\/$/
 export function createGlobFilter(glob: Glob, root: string, { dot = false }: { dot?: boolean } = {}): (file: string) => boolean {
   const base = escapePath(normalizePath(root))
   const resolve = (pattern: string): string => {
-    const given = pattern.replace(SEPARATORS, '/').replace(TRAILING_SLASH, '')
+    const slashed = process.platform === 'win32'
+      ? pattern.replace(SEPARATORS, '/')
+      : pattern
+    const given = slashed.replace(TRAILING_SLASH, '')
     // tinyglobby reads a folder as everything it holds
     const path = given.endsWith('*')
       ? given
@@ -31,7 +35,8 @@ export function createGlobFilter(glob: Glob, root: string, { dot = false }: { do
       : posix.join(base, path)
   }
 
-  const patterns = [glob].flat()
+  // tinyglobby skips an empty pattern, which would match everything here
+  const patterns = [glob].flat().filter(pattern => pattern && pattern !== '!')
   return picomatch(patterns.filter(pattern => !NEGATED.test(pattern)).map(resolve), {
     dot,
     ignore: patterns.filter(pattern => NEGATED.test(pattern)).map(pattern => resolve(pattern.slice(1))),
