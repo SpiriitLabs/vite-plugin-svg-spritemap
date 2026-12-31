@@ -9,6 +9,7 @@
     "preview": "nuxt preview"
   },
   "devDependencies": {
+    "@nuxt/devtools": "catalog:",
     "@spiriit/vite-plugin-svg-spritemap": "workspace:*",
     "nuxt": "catalog:",
     "sass": "catalog:",

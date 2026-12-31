@@ -2,26 +2,26 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
-const root = fileURLToPath(new URL('.', import.meta.url))
+const src = fileURLToPath(new URL('./packages/plugin/src', import.meta.url))
 
 export default defineConfig({
   resolve: {
     alias: [
       {
         find: '@',
-        replacement: resolve(root, 'src'),
+        replacement: src,
       },
       {
         find: /^@core\/(.*)$/,
-        replacement: resolve(root, 'src/core/$1'),
+        replacement: resolve(src, 'core/$1'),
       },
       {
         find: /^@helpers\/(.*)$/,
-        replacement: resolve(root, 'src/helpers/$1'),
+        replacement: resolve(src, 'helpers/$1'),
       },
       {
         find: /^@plugins\/(.*)$/,
-        replacement: resolve(root, 'src/plugins/$1'),
+        replacement: resolve(src, 'plugins/$1'),
       },
     ],
   },
@@ -29,14 +29,15 @@ export default defineConfig({
     testTimeout: 15000,
     // browser and dev server launches in `beforeAll` exceed the 10s default
     hookTimeout: 15000,
-    globalSetup: ['./test/globalSetup.ts'],
+    globalSetup: ['./packages/plugin/test/globalSetup.ts'],
     coverage: {
-      include: ['src/**'],
+      include: ['packages/*/src/**'],
       exclude: [
-        'src/types.ts',
-        'src/client.d.ts',
-        'src/env.d.ts',
-        'src/events.d.ts',
+        'packages/plugin/src/types.ts',
+        'packages/plugin/src/client.d.ts',
+        'packages/plugin/src/env.d.ts',
+        'packages/plugin/src/events.d.ts',
+        'packages/devtools/src/panel/**',
       ],
       reporter: ['lcov', 'text'],
       thresholds: {

@@ -17,7 +17,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    name: 'Build: node-24, ubuntu-latest'
+    name: 'Build: node-26, ubuntu-latest'
 
     steps:
       - uses: actions/checkout@v4
@@ -26,10 +26,10 @@ jobs:
 
       - uses: pnpm/action-setup@v4
 
-      - name: Set node version to 24
+      - name: Set node version to 26
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Install
@@ -48,24 +48,24 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest]
-        node_version: [22, 24]
+        node_version: [22, 24, 26]
         # a base key, so an include setting it adds a job instead of merging into one
         override: ['']
         include:
           # Active LTS + other OS
           - os: macos-latest
-            node_version: 24
+            node_version: 26
           - os: windows-latest
-            node_version: 24
+            node_version: 26
           # The other declared peer versions, the catalog pinning the latest
           - os: ubuntu-latest
-            node_version: 24
+            node_version: 26
             override: 'vite: ^7.3.0'
           - os: ubuntu-latest
-            node_version: 24
+            node_version: 26
             override: "'@oxvg/napi': 0.0.8"
           - os: ubuntu-latest
-            node_version: 24
+            node_version: 26
             override: "'@oxvg/napi': 0.0.9"
       fail-fast: false
 
@@ -113,7 +113,7 @@ jobs:
         if: failure()
         with:
           name: test-project-${{ matrix.os }}-${{ matrix.node_version }}
-          path: test/fixtures
+          path: packages/plugin/test/fixtures
 
   # vitest, tsdown and pnpm refuse the oldest Node versions `engines` accepts, so
   # those only build a fixture through the built plugin with plain `node`
@@ -132,10 +132,10 @@ jobs:
 
       - uses: pnpm/action-setup@v4
 
-      - name: Set node version to 24
+      - name: Set node version to 26
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Override vite
@@ -155,11 +155,11 @@ jobs:
           node-version: ${{ matrix.node_version }}
 
       - name: Smoke
-        run: node scripts/smoke.mjs
+        run: node packages/plugin/scripts/smoke.mjs
 
   coverage:
     runs-on: ubuntu-latest
-    name: 'Coverage: node-24, ubuntu-latest'
+    name: 'Coverage: node-26, ubuntu-latest'
 
     steps:
       - uses: actions/checkout@v4
@@ -168,10 +168,10 @@ jobs:
 
       - uses: pnpm/action-setup@v4
 
-      - name: Set node version to 24
+      - name: Set node version to 26
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Install
@@ -190,7 +190,7 @@ jobs:
 
   docs:
     runs-on: ubuntu-latest
-    name: 'Docs: node-24, ubuntu-latest'
+    name: 'Docs: node-26, ubuntu-latest'
 
     steps:
       - uses: actions/checkout@v4
@@ -199,10 +199,10 @@ jobs:
 
       - uses: pnpm/action-setup@v4
 
-      - name: Set node version to 24
+      - name: Set node version to 26
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Install
@@ -213,17 +213,17 @@ jobs:
 
   demos:
     runs-on: ubuntu-latest
-    name: 'Demos: node-24, ubuntu-latest'
+    name: 'Demos: node-26, ubuntu-latest'
 
     steps:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
 
-      - name: Set node version to 24
+      - name: Set node version to 26
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Install
@@ -242,7 +242,7 @@ jobs:
 
   lint:
     runs-on: ubuntu-latest
-    name: 'Lint: node-24, ubuntu-latest'
+    name: 'Lint: node-26, ubuntu-latest'
 
     steps:
       - uses: actions/checkout@v4
@@ -251,10 +251,10 @@ jobs:
 
       - uses: pnpm/action-setup@v4
 
-      - name: Set node version to 24
+      - name: Set node version to 26
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Install
@@ -262,6 +262,9 @@ jobs:
 
       - name: Lint
         run: pnpm lint
+
+      - name: Lint CSS
+        run: pnpm lint:css
 
       - name: Typecheck
         run: pnpm typecheck

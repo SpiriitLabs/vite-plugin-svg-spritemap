@@ -3,6 +3,9 @@ import { defineConfig } from 'vite'
 import Inspect from 'vite-plugin-inspect'
 
 export default defineConfig({
+  devtools: {
+    apply: 'serve',
+  },
   // base: '/public/dist',
   build: {
     sourcemap: true,
