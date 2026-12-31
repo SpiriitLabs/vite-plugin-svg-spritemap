@@ -43,6 +43,7 @@ export function createDevtoolsSnapshot(shared: Shared, root: string, vue: boolea
     view: output !== false && output.view && output.use,
     ...(mixin && { mixin }),
     ...(vue && output !== false && { vue: true as const }),
+    ...(output === false && { noOutput: true as const }),
     icons,
   }
 }

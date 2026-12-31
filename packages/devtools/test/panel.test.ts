@@ -1264,6 +1264,70 @@ describe('devtools panel, an icon the stylesheet leaves out', () => {
   })
 })
 
+describe('devtools panel, output: false', () => {
+  let panelUrl: string
+
+  beforeAll(async () => {
+    const panel = await startPanel({
+      root: getPath('./fixtures/basic'),
+      server: { port: 5214 },
+      plugins: [
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/names/ok.svg'), {
+          output: false,
+          styles: getPath('./fixtures/basic/styles/spritemap-devtools-no-output.scss'),
+        }),
+        VitePluginSvgSpritemap(getPath('./fixtures/basic/flags/FR.svg'), {
+          route: { name: 'flags', url: '/__flags' },
+        }),
+      ],
+    })
+    await setupDevtools(panel.plugins)
+    panelUrl = panel.url
+    return () => panel.server.close()
+  })
+
+  it('offers no <use> for the icons of a spritemap the build leaves out', async () => {
+    const page = await newClipboardPage(browser)
+    await page.goto(panelUrl)
+
+    const card = (name: string) => byName(page, 'icon-card', name)
+    const formats = () => page.locator('.copy-format').evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.format))
+    await card('ok').locator('.icon-card__button').click()
+    await expect.poll(formats).toEqual(['name', 'symbol', 'mixin'])
+    await card('FR').locator('.icon-card__button').click()
+    await expect.poll(formats).toEqual(['name', 'symbol', 'use', 'img', 'css'])
+
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('group', { name: 'Copy as' }).getByText('<use>').click()
+    await page.keyboard.press('Escape')
+
+    await card('FR').locator('.icon-card__copy').click()
+    await expect.poll(() => readClipboard(page)).toBe('<svg><use href="/__flags#sprite-FR"/></svg>')
+    // A card without a <use> copies the name instead
+    await card('ok').locator('.icon-card__copy').click()
+    await expect.poll(() => readClipboard(page)).toBe('ok')
+
+    await page.context().close()
+  })
+
+  it('leaves <use> out of Copy as when no spritemap has an output', async () => {
+    const page = await browser.newPage()
+    await page.route(`${panelUrl}api`, async (route) => {
+      const spritemaps = await fetchSpritemaps(panelUrl)
+      await route.fulfill({
+        json: spritemaps.filter(({ name }) => name !== 'flags'),
+      })
+    })
+    await page.goto(panelUrl)
+    await page.getByRole('button', { name: 'Settings' }).click()
+
+    const labels = page.getByRole('group', { name: 'Copy as' }).locator('label')
+    await expect.poll(() => labels.allTextContents()).toEqual(['Name', 'Symbol id'])
+
+    await page.close()
+  })
+})
+
 describe('devtools panel, an id to escape', () => {
   let panelUrl: string
   const id = `it's "a" & <b>`

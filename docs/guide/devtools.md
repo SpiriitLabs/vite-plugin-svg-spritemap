@@ -65,7 +65,7 @@ The panel updates live when an svg is added, changed or deleted.
 | --- | --- | --- |
 | Name | `spiriit` | |
 | Symbol id | `sprite-spiriit` | |
-| `<use>` | `<svg><use href="/__spritemap#sprite-spiriit"/></svg>` | |
+| `<use>` | `<svg><use href="/__spritemap#sprite-spiriit"/></svg>` | an [`output`](/options/output) |
 | `<img>` | `<img src="/__spritemap#sprite-spiriit-view" width="118" height="38" alt="">` | [`output.view`](/options/output#output-view) and [`output.use`](/options/output#output-use) |
 | CSS | `url('/__spritemap#sprite-spiriit-view')` | [`output.view`](/options/output#output-view) and [`output.use`](/options/output#output-use) |
 | Mixin | `@include sprite('spiriit');` | a [stylesheet](/guide/styles) |

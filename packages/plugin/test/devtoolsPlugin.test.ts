@@ -49,7 +49,7 @@ describe('createDevtoolsSnapshot', () => {
     expect(createDevtoolsSnapshot(shared, '/', false).themable).toBe(false)
   })
 
-  it('tells whether fragments, a mixin and Vue components are available', () => {
+  it('tells whether an output, fragments, a mixin and Vue components are available', () => {
     const snapshot = (options: UserOptions, vue = false): DevtoolsSpritemap => createDevtoolsSnapshot({
       svgManager: null,
       options: createOptions(options).options,
@@ -63,6 +63,9 @@ describe('createDevtoolsSnapshot', () => {
     expect('vue' in snapshot({})).toBe(false)
     // Without an output, the Vue plugin has no symbol to point at
     expect('vue' in snapshot({ output: false }, true)).toBe(false)
+
+    expect(snapshot({ output: false }).noOutput).toBe(true)
+    expect('noOutput' in snapshot({})).toBe(false)
 
     expect(snapshot({ output: false }).view).toBe(false)
     expect(snapshot({

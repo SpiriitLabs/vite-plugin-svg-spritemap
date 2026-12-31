@@ -38,6 +38,8 @@ export interface DevtoolsSpritemap {
   mixin?: { lang: 'scss' | 'less' | 'styl', name: string }
   /** Set when `@vitejs/plugin-vue` is in the config, so an icon loads as a component (`*.svg?use`) */
   vue?: true
+  /** Set when the build emits no spritemap (`output: false`): a `<use>` of its route would only work in dev */
+  noOutput?: true
   icons: DevtoolsIcon[]
 }
 
